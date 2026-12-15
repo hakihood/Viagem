@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Viagem\Cadastre\CadastreModule;
+use Viagem\Offers\OffersModule;
 use Viagem\Parcels\ParcelsModule;
 use Viagem\Platform\PlatformModule;
 use Viagem\Ruian\RuianModule;
@@ -17,4 +18,5 @@ return [
     new RuianModule(),
     new CadastreModule(),
     new ParcelsModule(),
+    new OffersModule(),
 ];
