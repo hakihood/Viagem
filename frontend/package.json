@@ -10,6 +10,7 @@
     "format": "oxfmt",
     "format:check": "oxfmt --check",
     "test": "vitest run",
+    "e2e:data": "docker compose run --rm -T -e DB_NAME=viagem -e RUIAN_SOURCE=tests/Fixtures/ruian tools bin/console ruian:import --municipality=572659 --date=2026-11-30",
     "e2e": "playwright test",
     "lighthouse": "lhci autorun",
     "prepare": "lefthook install"
