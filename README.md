@@ -37,6 +37,15 @@ Import zároveň vyřízne z denního sestavení Protomaps podkladovou mapu okre
 docker compose exec app php bin/console basemap:extract
 ```
 
+Stejně import vyřízne terén z Mapterhorn pro 3D, asi 48 MB, a nakreslí mozaiku parcel pro úvodní stránku. Jiný zdroj terénu vybere proměnná `TERRAIN_SOURCE` s adresou nebo složkou, kde je `download_urls.json` a archivy. Kdo má data naimportovaná z dřívější verze, doplní terén a mozaiku příkazy:
+
+```sh
+docker compose exec app php bin/console terrain:extract
+docker compose exec app php bin/console landing:mosaic
+```
+
+Bez terénu a mozaiky aplikace funguje dál, jen úvodní stránka nemá scénu a 3D ukazuje rovinu.
+
 Vrstvy LPIS, záplavová území Q100 a chráněná území pro importované obce stáhne příkaz:
 
 ```sh
@@ -252,6 +261,21 @@ Na celém okrese Jičín a mobilním profilu Lighthouse jsme naměřili:
 - LCP mapy dříve 7,2 s, teď 0,8 s
 
 LCP je teď na vyhledávacím poli, které se vykreslí před mapou. Skóre dál sráží spuštění knihovny MapLibre. Jedna úloha na hlavním vlákně trvá asi 1,8 s a celkové blokování je asi 2,5 s. Bez menší knihovny map nebo kreslení mimo hlavní vlákno se to zlepšit nedá.
+
+### Úvodní stránka ve 3D
+
+- **Nejdřív text, potom scéna.** Nadpis, text a tlačítko do mapy jsou obyčejné HTML. Three.js, terén a mozaika se stahují, až když je stránka na obrazovce a prohlížeč nemá co dělat.
+- **Mozaika** není z dlaždic mapy, ty jsou pro první návštěvu moc těžké. Server při importu nakreslí jeden obrázek, kde pixel je kód druhu pozemku. Barvy přidá až prohlížeč ze stejného seznamu jako mapa. Obrázek kreslíme v PHP bez knihovny GD. Ta by obarvila i pixely, kterých se parcela jen dotkne, a malé parcely by vypadaly větší.
+- **Dekódování a výpočet povrchu** běží ve web workeru, aby stránka šla posouvat.
+- **Snímky** kreslíme, jen když se něco hýbe. Stojící scéna nestojí nic. S omezeným pohybem v systému se nakreslí jen první pohled.
+- **Plátno** si vytváříme sami přes `createRoot` z React Three Fiber. Hotová komponenta `Canvas` přidá do balíku celé three.js, zabalený byl 245 kB, teď má 183 kB. Knihovnu drei jsme proto nepoužili, otáčení náhledu je přímo z three.js.
+
+### 3D na mapě
+
+- **Ve 2D mapa za 3D neplatí.** Terén i zvednuté parcely se do mapy přidají až po zapnutí 3D a po vypnutí zase zmizí. Hlídají to testy.
+- **Výška parcely** roste s odmocninou výměry nebo ceny, protože parcely mají od 1 m² po víc než kilometr čtvereční. Čtyřikrát větší parcela je dvakrát vyšší. S filtrem se zvednou jen vyhovující parcely.
+- **Vzdálené dlaždice** mají výměru zaokrouhlenou ([ADR 0009](docs/adr/0009-lehke-vzdalene-dlazdice-parcel.md)), výška v nich je proto jen přibližná.
+MEASURE
 
 ### Cena podle BPEJ a třídy ochrany
 

@@ -265,7 +265,46 @@ Podkladová mapa kolem parcel: krajina, silnice a vodní toky. Je to výřez z d
 
 ## 3D terén Mapterhorn
 
-Zatím nevyplněno.
+Z terénu kreslíme úvodní stránku, 3D pohled mapy a 3D náhled parcely. Mapterhorn vydává výšky z otevřených dat jako dlaždice. Pro Česko je má z modelu DMR 4G od ČÚZK.
+
+**Adresa:** `https://download.mapterhorn.com/planet.pmtiles` pro přiblížení 0 až 12 a `https://download.mapterhorn.com/6-34-21.pmtiles` pro přiblížení 13 a dál. Který archiv pokrývá okres, zjistíme ze seznamu `https://download.mapterhorn.com/download_urls.json`. Postup popisuje [mapterhorn.com/data-access](https://mapterhorn.com/data-access/).
+
+**Licence:** Mapterhorn k datům vlastní licenci nepřidává: „No, Mapterhorn does not add its own license to the aggregated dataset.“ O vlastním serveru píše: „Yes, you can download the PMTiles archives and self-host them.“ Obojí je na [mapterhorn.com/faq](https://mapterhorn.com/faq/). Zdroj pro Česko uvádí v [attribution.json](https://download.mapterhorn.com/attribution.json) jako „Digital Terrain Model of the Czech Republic, 4th generation (DMR 4G)“ s licencí „CC-BY 4.0“.
+
+**Uvedení zdroje:** „© Mapterhorn“ s odkazem na [mapterhorn.com/attribution](https://mapterhorn.com/attribution) a „ČÚZK, [rok]“. Mapa ukazuje Mapterhorn jen se zapnutým 3D.
+
+**Datum dat:** den, kdy Mapterhorn archiv vydal, podle hlavičky `Last-Modified`. Archiv `planet.pmtiles` je z 11. 9. 2026. Model DMR 4G převzal Mapterhorn v roce 2025 (`access_year`). Samotný model vznikl z leteckého skenování v letech 2009 až 2013.
+
+**Zpracování:**
+
+- `pmtiles extract` vyřízne z obou archivů stejný obdélník jako u podkladové mapy a `pmtiles merge` je spojí do jednoho souboru. Pro okres Jičín má 48 MB.
+- Bereme přiblížení 0 až 13. Pixel tam má na zemi asi 6 m a model ČÚZK má bod po 5 m. Přiblížení 14 by přidalo dalších 124 MB a skoro žádný detail.
+- Výšky v metrech jsou v barvách obrázku (kódování terrarium):
+
+$$h = 256 \cdot R + G + \frac{B}{256} - 32\,768$$
+
+- Nejnižší a nejvyšší místo parcely počítá prohlížeč z bodů mřížky uvnitř parcely a z jejích lomových bodů.
+- Výšky zvětšujeme, aby byly vidět. Na úvodní stránce 6×, na mapě 1,5× a v náhledu parcely 2×. Stránka to všude píše.
+
+**Známé odchylky:**
+
+- ČÚZK uvádí u DMR 4G „úplnou střední chybou výšky 0,3 m v odkrytém terénu a 1 m v zalesněném terénu“ ve výškovém systému Bpv. Zdroj: popis služby [dmr4g](https://ags.cuzk.gov.cz/arcgis2/rest/services/dmr4g/ImageServer?f=json).
+- Mapterhorn výšky zaokrouhluje podle přiblížení: do přiblížení 11 na 1 m, v přiblížení 12 na 50 cm a v přiblížení 13 na 25 cm. Zdroj: [popis zpracování](https://github.com/mapterhorn/mapterhorn/blob/main/pipelines/README.md).
+- Výšky z našeho výřezu jsme s modelem ČÚZK nesrovnávali. Služba ČÚZK dotaz na výšky bodů odmítla. Proto u výšky parcely píšeme „asi“.
+- Je to terén bez budov a lesa.
+
+## Mozaika parcel na úvodní stránce
+
+Obrázek okresu, kde každý pixel nese druh pozemku. Kreslíme ho sami z parcel RÚIAN, takže licence, uvedení zdroje i datum jsou stejné jako u parcel.
+
+**Zpracování:**
+
+- Obrázek má na šířku 2 048 pixelů. V okrese Jičín má pixel na zemi asi 22 m a soubor 244 kB.
+- Pixel patří parcele, ve které leží jeho střed. Parcela menší než pixel proto v obrázku často chybí, ale podíl druhů pozemku zůstává správný.
+- Obrázek se kreslí znovu po každém importu i denní změně, spolu s počty parcel, obcí a katastrálních území.
+- Podíl zemědělské půdy je součet výměr druhů pozemku 2 až 7 děleno součet výměr všech parcel. K 30. 11. 2026 je to 600 401 928 m² z 886 856 243 m², tedy 68 %.
+
+**Známé odchylky:** úvodní stránka zaokrouhluje podíl na celá procenta.
 
 ## Základní mapa ČÚZK
 
@@ -392,6 +431,8 @@ Odkud pochází verze knihoven a jejich požadavky uvedené v README. Ověřeno 
 - symfony/console 8.2: https://packagist.org/packages/symfony/console
 - react-router 8.5, vyžaduje React `>=19.2.7`: https://www.npmjs.com/package/react-router
 - pmtiles 1.31.2, nástroj pro výřez podkladové mapy: https://github.com/protomaps/go-pmtiles/releases
+- three 0.187.0, licence MIT: https://www.npmjs.com/package/three
+- @react-three/fiber 9.8.2, licence MIT, vyžaduje React `>=19 <19.4`: https://www.npmjs.com/package/@react-three/fiber
 - pmtiles 4.5.0 pro prohlížeč, licence BSD-3-Clause: https://www.npmjs.com/package/pmtiles
 - @protomaps/basemaps 5.7.2, styl podkladové mapy, licence BSD-3-Clause: https://www.npmjs.com/package/@protomaps/basemaps
 - Písmo Noto Sans Regular a Medium pro popisky mapy, soubory glyfů z https://github.com/protomaps/basemaps-assets. Licence: „This Font Software is licensed under the SIL Open Font License, Version 1.1.“ Bereme jen rozsahy znaků 0 až 511 a 8192 až 8447, stačí na češtinu a čísla parcel.
