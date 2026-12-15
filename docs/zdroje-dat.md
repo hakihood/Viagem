@@ -381,6 +381,19 @@ Stránka `/ochrana-osobnich-udaju` a text souhlasu u nabídky k prodeji. Data ne
 
 Stránku neposoudil právník. Před ostrým provozem ji musí zkontrolovat Viagem.
 
+## Nasazení
+
+Údaje v [nasazeni.md](nasazeni.md). Ověřeno 16. 12. 2026.
+
+- Automatické HTTPS v Caddy: doména musí mít záznam A nebo AAAA na server, porty 80 a 443 musí být dostupné zvenku a datová složka trvalá. Certifikát vydá Let's Encrypt, když selže, zkusí ZeroSSL. HTTP přesměruje na HTTPS. Názvy `.localhost` dostanou certifikát z místní certifikační autority Caddy. https://caddyserver.com/docs/automatic-https
+- FrankenPHP v produkci: `SERVER_NAME` s doménou zapne HTTPS, s `:80` ho vypne. Certifikáty drží svazek na `/data`, nastavení na `/config`. Let's Encrypt holou IP adresu nepodporuje. https://frankenphp.dev/docs/production/
+- `COMPOSE_FILE` v souboru `.env` vybere soubory Compose. Ověřili jsme to příkazem `docker compose config` s Docker Compose 5.6.1.
+- Formule Homebrew `postgresql@18` 18.7, `postgis` 3.7.0, `php@8.5` 8.5.13, `composer` 2.11.4 (závisí na `php`, tedy 8.6.0), `caddy` 2.11.9, `node` 26.15.0 a `pmtiles` 1.31.2, všechny z homebrew/core: https://formulae.brew.sh/api/formula/<název>.json
+- `php@8.5` je keg-only a sestavuje se s `--enable-fpm`, `--enable-pcntl`, `--with-pdo-pgsql` a `--with-zip`: https://github.com/Homebrew/homebrew-core/blob/main/Formula/p/php@8.5.rb
+- `postgresql@18` je keg-only a založí cluster příkazem `initdb` bez volby `--auth`: https://github.com/Homebrew/homebrew-core/blob/main/Formula/p/postgresql@18.rb. Bez ní initdb povolí místní přihlášení metodou trust: https://www.postgresql.org/docs/18/app-initdb.html
+- FrankenPHP z Homebrew (`dunglas/frankenphp/frankenphp` 1.14.1) závisí na `shivammathur/php/php-zts`, které je PHP 8.6.0: https://github.com/dunglas/homebrew-frankenphp a https://github.com/shivammathur/homebrew-php
+- Rozšíření brotli 0.21.1 na PECL: https://pecl.php.net/package/brotli
+
 ## Knihovny a nástroje
 
 Odkud pochází verze knihoven a jejich požadavky uvedené v README. Ověřeno 15. 12. 2026.
