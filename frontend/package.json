@@ -14,7 +14,8 @@
     "e2e": "playwright test",
     "lighthouse": "lhci autorun",
     "prepare": "lefthook install",
-    "perf": "node scripts/perf.mjs"
+    "perf": "node scripts/perf.mjs",
+    "perf:fps": "node scripts/fps.mjs"
   },
   "dependencies": {
     "@protomaps/basemaps": "5.7.2",

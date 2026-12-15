@@ -7,7 +7,8 @@
  * - the time the PHP worker takes to serve a tile, from its Server-Timing header
  *
  * Usage: npm run perf, with the stack running on BASE_URL (http://localhost:8080 by default)
- * and the fixture data loaded (npm run e2e:data). With --json it prints JSON instead of a table.
+ * and data loaded: the fixture (npm run e2e:data), or the full okres with its overlays. With
+ * --json it prints JSON instead of a table.
  */
 
 import { execFileSync } from "node:child_process";
@@ -18,7 +19,7 @@ import { brotliCompressSync } from "node:zlib";
 
 const BASE_URL = process.env.BASE_URL ?? "http://localhost:8080";
 const PAGES = ["/", "/mapa"];
-const TILE_LAYERS = ["parcels", "municipalities", "cadastral_areas"];
+const MAP_LAYERS_DIRECTORY = "src/map/layers";
 const LIGHTHOUSE_DIRECTORY = ".lighthouseci";
 
 /** The targets of the spec (issue #1), for the table. */
@@ -38,6 +39,16 @@ function met(ok) {
 function percentile(values, share) {
   const sorted = values.toSorted((a, b) => a - b);
   return sorted[Math.min(sorted.length - 1, Math.ceil(share * sorted.length) - 1)] ?? 0;
+}
+
+/** Every tile layer the map loads, read from its layer modules, so a new one is never missed. */
+function tileLayers() {
+  const names = readdirSync(MAP_LAYERS_DIRECTORY).flatMap((file) =>
+    [
+      ...readFileSync(join(MAP_LAYERS_DIRECTORY, file), "utf8").matchAll(/"\/api\/tiles\/(\w+)"/g),
+    ].map(([, name]) => name),
+  );
+  return [...new Set(names)];
 }
 
 /** Builds the frontend and sums its JavaScript, as it is and compressed with brotli. */
@@ -127,7 +138,7 @@ function tilesCovering([west, south, east, north], z) {
 async function measureTiles() {
   const layers = [];
   const times = [];
-  for (const layer of TILE_LAYERS) {
+  for (const layer of tileLayers()) {
     // One request at a time, so the worker's time is not the time it waits for others.
     // oxlint-disable-next-line no-await-in-loop
     const tileJson = JSON.parse((await get(`/api/tiles/${layer}`)).body.toString());
