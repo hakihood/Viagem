@@ -1,6 +1,10 @@
 import type { Map as MapLibreMap } from "maplibre-gl";
 import { type ReactNode, useCallback, useMemo, useState } from "react";
 import { FilterChips } from "../map/FilterChips";
+import { failedLayer } from "../map/layerChoice";
+import { LayerNotice } from "../map/LayerNotice";
+import { mapLayers } from "../map/layers";
+import { LayersControl } from "../map/LayersControl";
 import { MapShell } from "../map/MapShell";
 import { MapView } from "../map/MapView";
 import { applyParcelFilter } from "../map/layers/parcels";
@@ -14,6 +18,13 @@ export default function MapPage() {
   const [sheetContent, setSheetContent] = useState<ReactNode>(null);
   const [map, setMap] = useState<MapLibreMap | null>(null);
   const [filter, setFilter] = useState<ParcelFilter>(NO_FILTER);
+  const [failed, setFailed] = useState<string | null>(null);
+  // Every failed tile reports, the notice names the layer once.
+  const onSourceError = useCallback((sourceId: string) => {
+    const layer = failedLayer(mapLayers, sourceId);
+    if (layer !== null) setFailed(layer.label);
+  }, []);
+  const closeNotice = useCallback(() => setFailed(null), []);
   // Read before the map starts writing its view into the hash.
   const [viewInUrl] = useState(() => window.location.hash !== "");
   // Stable controls, so the map's click routing is built once.
@@ -47,7 +58,7 @@ export default function MapPage() {
     <main>
       <h1 className="sr-only">Mapa parcel okresu Jičín</h1>
       <MapShell
-        map={<MapView sheet={sheet} onReady={onReady} />}
+        map={<MapView sheet={sheet} onReady={onReady} onSourceError={onSourceError} />}
         search={
           map === null ? undefined : (
             <>
@@ -56,6 +67,8 @@ export default function MapPage() {
             </>
           )
         }
+        controls={map === null ? undefined : <LayersControl map={map} layers={mapLayers} />}
+        notice={failed === null ? undefined : <LayerNotice label={failed} onClose={closeNotice} />}
         sheet={sheetContent === null ? undefined : sheetContent}
       />
     </main>

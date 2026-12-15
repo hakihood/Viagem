@@ -23,9 +23,11 @@ interface MapViewProps {
   sheet: SheetControls;
   /** Called once the style is loaded, so its layers can be changed. */
   onReady?: (map: MapLibreMap) => void;
+  /** Called with the id of a source that failed to load, for example a tile of a service. */
+  onSourceError?: (sourceId: string) => void;
 }
 
-export function MapView({ sheet, onReady }: MapViewProps) {
+export function MapView({ sheet, onReady, onSourceError }: MapViewProps) {
   const container = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<MapLibreMap | null>(null);
 
@@ -39,7 +41,11 @@ export function MapView({ sheet, onReady }: MapViewProps) {
       style: buildStyle(mapLayers),
       center: INITIAL_CENTER,
       zoom: INITIAL_ZOOM,
-      attributionControl: { compact: true },
+      // The credits of each layer come with its source, the page lists them all.
+      attributionControl: {
+        compact: true,
+        customAttribution: '<a href="/zdroje-dat">Zdroje dat</a>',
+      },
       // The view lives in the URL hash, so a shared or reloaded URL shows the same place.
       hash: true,
     });
@@ -60,6 +66,18 @@ export function MapView({ sheet, onReady }: MapViewProps) {
       map.off("load", ready);
     };
   }, [map, onReady]);
+
+  useEffect(() => {
+    if (map === null || onSourceError === undefined) return undefined;
+    // MapLibre adds the id of the source to errors of its tiles.
+    const report = (event: object) => {
+      if ("sourceId" in event && typeof event.sourceId === "string") onSourceError(event.sourceId);
+    };
+    map.on("error", report);
+    return () => {
+      map.off("error", report);
+    };
+  }, [map, onSourceError]);
 
   useEffect(() => {
     if (map === null) return undefined;

@@ -20,8 +20,17 @@ export interface ParcelDetail {
   /** Bonitované díly with their výměra in m² as published in RÚIAN. */
   bpej: { code: string; area: number }[];
   bounds: Bounds;
+  /** Díly půdních bloků from LPIS on the parcel, with the overlap in m². */
+  lpis: { block: string; culture: string; area: number }[];
+  /** Záplavová území Q100 the parcel lies in, by stream, with the overlap in m². */
+  floodZones: { stream: string; area: number }[];
+  /** Protected areas the parcel lies in, with the overlap in m². */
+  protectedAreas: { kind: ProtectedAreaKind; category: string; name: string; area: number }[];
   cadastre: { url: string; fallbackUrl: string };
 }
+
+/** The feature types of the WFS of AOPK ČR we import. */
+export type ProtectedAreaKind = "vzchu" | "mzchu" | "evl" | "po";
 
 export interface SearchResult {
   type: "parcel" | "municipality" | "address";

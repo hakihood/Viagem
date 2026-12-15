@@ -1,5 +1,6 @@
 import { lazy, Suspense } from "react";
 import { BrowserRouter, Route, Routes } from "react-router";
+import { DataSourcesPage } from "./routes/DataSourcesPage";
 import { LandingPage } from "./routes/LandingPage";
 import { NotFoundPage } from "./routes/NotFoundPage";
 
@@ -19,6 +20,7 @@ export function App() {
             </Suspense>
           }
         />
+        <Route path="/zdroje-dat" element={<DataSourcesPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </BrowserRouter>
