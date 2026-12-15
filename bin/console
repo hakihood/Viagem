@@ -1,0 +1,12 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+use Viagem\Kernel\Application;
+
+require __DIR__ . '/../vendor/autoload.php';
+
+$console = Application::bootRegistered(getenv())->console();
+
+exit($console->run());

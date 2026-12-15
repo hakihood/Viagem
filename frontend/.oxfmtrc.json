@@ -1,0 +1,6 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "printWidth": 100,
+  "sortTailwindcss": { "stylesheet": "./src/index.css" },
+  "ignorePatterns": ["dist", "test-results", "playwright-report", ".lighthouseci"]
+}

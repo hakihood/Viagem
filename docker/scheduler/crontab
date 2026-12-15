@@ -1,0 +1,3 @@
+# Scheduled console commands, run by supercronic in the scheduler service.
+# Each module that needs a job appends its own line below, for example:
+# 0 1 * * * php /app/bin/console <command>

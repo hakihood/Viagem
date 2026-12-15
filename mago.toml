@@ -1,0 +1,12 @@
+# Mago formats (PER Coding Style, Mago's default) and lints the PHP code.
+# Static types are PHPStan's job, so Mago's analyzer is not used.
+version = "1.66.3"
+php-version = "8.5"
+
+[source]
+paths = ["bin/console", "config", "public/index.php", "src", "tests"]
+includes = ["vendor"]
+
+[formatter]
+
+[linter]
