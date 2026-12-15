@@ -50,54 +50,53 @@ export default function AdminMapTools({ map, filter, onChange, onSelect }: Admin
 
   return (
     <div className="flex flex-col items-end gap-2">
-      {open && (
-        <section
-          id={panel}
-          aria-label="Nástroje admina"
-          className="flex max-h-[60vh] w-72 flex-col gap-3 overflow-y-auto rounded-2xl bg-white p-3 text-sm shadow-lg"
-        >
-          <AcquisitionColours map={map} />
-          <h2 className="font-semibold">Zvýraznit zemědělskou půdu</h2>
-          <label className="flex flex-col gap-1">
-            Základní cena podle BPEJ od (Kč)
-            <input
-              type="number"
-              min={0}
-              step={10_000}
-              inputMode="numeric"
-              value={filter.minPrice ?? ""}
-              onChange={changePrice}
-              className="min-h-11 rounded-lg border border-black/20 px-3"
-            />
-          </label>
-          <label className="flex flex-col gap-1">
-            BPEJ nebo jeho začátek
-            <input
-              type="text"
-              inputMode="numeric"
-              value={filter.bpej}
-              onChange={changeBpej}
-              placeholder="například 310"
-              className="min-h-11 rounded-lg border border-black/20 px-3"
-            />
-          </label>
-          <fieldset className="flex flex-wrap gap-x-3">
-            <legend className="mb-1">Třída ochrany</legend>
-            {ROMAN.map((label, index) => (
-              <label key={label} className="flex min-h-11 items-center gap-1">
-                <input
-                  type="checkbox"
-                  value={index + 1}
-                  checked={filter.classes.has(index + 1)}
-                  onChange={toggleClass}
-                />
-                {label}
-              </label>
-            ))}
-          </fieldset>
-          <BlockFinder map={map} />
-        </section>
-      )}
+      <section
+        id={panel}
+        hidden={!open}
+        aria-label="Nástroje admina"
+        className="flex max-h-[60vh] w-72 flex-col gap-3 overflow-y-auto rounded-2xl bg-white p-3 text-sm shadow-lg"
+      >
+        <AcquisitionColours map={map} />
+        <h2 className="font-semibold">Zvýraznit zemědělskou půdu</h2>
+        <label className="flex flex-col gap-1">
+          Základní cena podle BPEJ od (Kč)
+          <input
+            type="number"
+            min={0}
+            step={10_000}
+            inputMode="numeric"
+            value={filter.minPrice ?? ""}
+            onChange={changePrice}
+            className="min-h-11 rounded-lg border border-black/20 px-3"
+          />
+        </label>
+        <label className="flex flex-col gap-1">
+          BPEJ nebo jeho začátek
+          <input
+            type="text"
+            inputMode="numeric"
+            value={filter.bpej}
+            onChange={changeBpej}
+            placeholder="například 310"
+            className="min-h-11 rounded-lg border border-black/20 px-3"
+          />
+        </label>
+        <fieldset className="flex flex-wrap gap-x-3">
+          <legend className="mb-1">Třída ochrany</legend>
+          {ROMAN.map((label, index) => (
+            <label key={label} className="flex min-h-11 items-center gap-1">
+              <input
+                type="checkbox"
+                value={index + 1}
+                checked={filter.classes.has(index + 1)}
+                onChange={toggleClass}
+              />
+              {label}
+            </label>
+          ))}
+        </fieldset>
+        <BlockFinder map={map} />
+      </section>
       {onSelect !== undefined && (
         <button
           type="button"

@@ -150,15 +150,20 @@ test("the admin makes a kampaň with a lasso and follows the stav výkupu", asyn
     expect(await countPixels(page, CONTACTED_COLOUR)).toBeGreaterThan(2000);
   }).toPass({ timeout: 15_000 });
 
+  // Closing the tools should leave the map available for work in the chosen colours.
+  await page.getByRole("button", { name: "Admin", exact: true }).click();
   await status.selectOption("jedná se");
   await page.getByText("Historie stavu").click();
   await expect(
     page.getByRole("list", { name: "Historie stavu výkupu" }).getByRole("listitem").first(),
   ).toContainText("jedná se");
+  // The field is in the lower half of the map, behind the parcel detail.
+  await page.getByRole("button", { name: "Zavřít detail" }).click();
   await expect(async () => {
     expect(await countPixels(page, NEGOTIATING_COLOUR)).toBeGreaterThan(2000);
   }).toPass({ timeout: 15_000 });
 
+  await page.getByRole("button", { name: "Admin", exact: true }).click();
   await page.getByRole("checkbox", { name: "Barvit podle stavu výkupu" }).uncheck();
   await expect(async () => {
     expect(await countPixels(page, CONTACTED_COLOUR)).toBe(0);
