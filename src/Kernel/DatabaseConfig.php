@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Viagem\Kernel;
 
 use PDO;
+use Pdo\Pgsql;
 use SensitiveParameter;
 
 /**
@@ -40,9 +41,9 @@ final readonly class DatabaseConfig
         return new self($this->host, $this->port, $database, $this->user, $this->password);
     }
 
-    public function connect(): PDO
+    public function connect(): Pgsql
     {
-        return new PDO(
+        return new Pgsql(
             sprintf('pgsql:host=%s;port=%d;dbname=%s', $this->host, $this->port, $this->database),
             $this->user,
             $this->password,

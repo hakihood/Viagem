@@ -2,7 +2,8 @@
 
 # PHP runtime shared by every PHP stage: FrankenPHP with the extensions we need.
 FROM dunglas/frankenphp:1.14.1-php8.5 AS php-base
-RUN install-php-extensions pdo_pgsql
+# zip reads the RÚIAN archives, brotli compresses the stored vector tiles, pcntl builds them in parallel.
+RUN install-php-extensions brotli pcntl pdo_pgsql zip
 WORKDIR /app
 
 # Development tools: PHP CLI with Composer. The repository is bind mounted at /app.

@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "f7d7ffc73a9ae976d30ce29ca4a4989e",
+    "content-hash": "3a52b69223d71d733e8008be97a278ad",
     "packages": [
         {
             "name": "laminas/laminas-httphandlerrunner",
@@ -5164,8 +5164,16 @@
     "prefer-lowest": false,
     "platform": {
         "php": "~8.5.0",
+        "ext-brotli": "*",
+        "ext-curl": "*",
+        "ext-dom": "*",
+        "ext-libxml": "*",
+        "ext-pcntl": "*",
         "ext-pdo": "*",
-        "ext-pdo_pgsql": "*"
+        "ext-pdo_pgsql": "*",
+        "ext-posix": "*",
+        "ext-xmlreader": "*",
+        "ext-zip": "*"
     },
     "platform-dev": {},
     "plugin-api-version": "2.11.0"
