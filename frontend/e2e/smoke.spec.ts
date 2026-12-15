@@ -13,6 +13,15 @@ test("a visitor goes from the landing page to the map shell", async ({ page }) =
   await expect(page).toHaveURL("/mapa");
   await expect(page.getByRole("heading", { name: "Mapa parcel okresu Jičín" })).toBeAttached();
   await expect(page.locator(".maplibregl-canvas")).toBeVisible();
+  // The map fills the whole screen. MapLibre's own CSS once overrode our
+  // positioning and left the map 0 px tall, which a visible canvas did not reveal.
+  const viewport = page.viewportSize();
+  expect(await page.getByTestId("map").boundingBox()).toEqual({
+    x: 0,
+    y: 0,
+    width: viewport?.width,
+    height: viewport?.height,
+  });
   await expect(page.getByRole("search", { name: "Hledání" })).toBeAttached();
   await expect(page.getByRole("navigation", { name: "Ovládání mapy" })).toBeAttached();
 

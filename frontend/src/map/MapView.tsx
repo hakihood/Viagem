@@ -52,5 +52,11 @@ export function MapView({ onLayerClick = NO_HANDLERS, onNothingClicked }: MapVie
     return createClickDispatcher(map, onLayerClick, onNothingClicked);
   }, [map, onLayerClick, onNothingClicked]);
 
-  return <div ref={container} className="absolute inset-0" data-testid="map" />;
+  // MapLibre's CSS sets position: relative on its container and beats Tailwind's
+  // layered utilities, so the positioning lives on a wrapper MapLibre never touches.
+  return (
+    <div className="absolute inset-0" data-testid="map">
+      <div ref={container} className="size-full" />
+    </div>
+  );
 }
