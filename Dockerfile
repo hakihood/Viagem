@@ -4,6 +4,19 @@
 FROM dunglas/frankenphp:1.14.1-php8.5 AS php-base
 # zip reads the RÚIAN archives, brotli compresses the stored vector tiles, pcntl builds them in parallel.
 RUN install-php-extensions brotli pcntl pdo_pgsql zip
+# pmtiles cuts the basemap of the okres out of a Protomaps build.
+ARG TARGETARCH
+ARG PMTILES_VERSION=1.31.2
+RUN case "$TARGETARCH" in \
+        amd64) arch=x86_64 sha=3ed7dbf4ec2e6dfe5e25b6f70d1ffc932729f93c86db353bf514dd71010a312f ;; \
+        arm64) arch=arm64 sha=f8bd47e7ea866863489cad588fbaf2f31f42e5821f7a03f009b3769f05801cb1 ;; \
+        *) echo "unsupported architecture $TARGETARCH" && exit 1 ;; \
+    esac \
+    && curl -fsSLo /tmp/pmtiles.tar.gz \
+        "https://github.com/protomaps/go-pmtiles/releases/download/v${PMTILES_VERSION}/go-pmtiles_${PMTILES_VERSION}_Linux_${arch}.tar.gz" \
+    && echo "$sha  /tmp/pmtiles.tar.gz" | sha256sum -c - \
+    && tar -xzf /tmp/pmtiles.tar.gz -C /usr/local/bin pmtiles \
+    && rm /tmp/pmtiles.tar.gz
 WORKDIR /app
 
 # Development tools: PHP CLI with Composer. The repository is bind mounted at /app.

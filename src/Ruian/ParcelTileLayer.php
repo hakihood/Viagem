@@ -5,13 +5,18 @@ declare(strict_types=1);
 namespace Viagem\Ruian;
 
 use Viagem\Tiles\TileLayer;
-use Viagem\Tiles\TileStore;
 
 /**
  * The public tile layer of parcels. The feature id is the RÚIAN id of the parcel.
  */
 final class ParcelTileLayer
 {
+    /**
+     * Parcel numbers are only legible this close, so farther tiles leave them out. The area
+     * stays in every tile, because the map filters parcels by it at every zoom.
+     */
+    public const int NUMBERS_FROM_ZOOM = 15;
+
     public static function create(): TileLayer
     {
         return new TileLayer(
@@ -25,17 +30,34 @@ final class ParcelTileLayer
                 (SELECT 'ČÚZK, ' || extract(year FROM dataset_date) FROM dataset WHERE name = 'ruian'),
                 'ČÚZK'
             )",
-            features: sprintf(
-                'SELECT
+            // Every parcel is in every tile it reaches, at every zoom. A parcel too small for
+            // the grid of a far tile, which ST_AsMVTGeom would drop, stays as a point. Close
+            // tiles add one point per parcel at its RÚIAN definition point, which carries
+            // the number once even when tile edges cut the parcel.
+            features: sprintf('SELECT
                     id,
-                    ST_AsMVTGeom(geom_3857, envelope, %d, %d) AS geom,
+                    coalesce(
+                        ST_AsMVTGeom(geom_3857, envelope, extent, buffer),
+                        CASE WHEN z < %1$d THEN
+                            ST_AsMVTGeom(ST_PointOnSurface(geom_3857), envelope, extent, buffer)
+                        END
+                    ) AS geom,
                     land_type,
                     area,
-                    label AS number
-                FROM parcel JOIN tile ON geom_3857 && buffered',
-                TileStore::EXTENT,
-                TileStore::BUFFER,
-            ),
+                    CASE WHEN z >= %1$d THEN label END AS number
+                FROM parcel JOIN tile ON geom_3857 && buffered
+                UNION ALL
+                SELECT id, ST_AsMVTGeom(label_point, envelope, extent, buffer), land_type, area, label
+                FROM tile
+                    JOIN parcel ON geom_3857 && envelope
+                    CROSS JOIN ST_Transform(definition_point, 3857) AS label_point
+                WHERE z >= %1$d AND ST_Intersects(label_point, envelope)
+                -- Neighbours in the tile look alike, so brotli packs them better.
+                ORDER BY land_type, id', self::NUMBERS_FROM_ZOOM),
+            // Measured on the densest tiles of okres Jičín: a grid of 256 units keeps them at
+            // about half the size with 4096. One unit is then 2 to 4 pixels, which a
+            // mosaic of filled parcels hides. Outlines show from zoom 14, so does the fine grid.
+            extents: [0 => 256, 13 => 512, 14 => 4_096],
         );
     }
 }

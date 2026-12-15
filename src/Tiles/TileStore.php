@@ -15,11 +15,11 @@ use Throwable;
  */
 final readonly class TileStore
 {
-    /** Tile coordinates run from 0 to EXTENT. */
-    public const int EXTENT = 4_096;
-
-    /** Geometry is kept this far outside the tile, so outlines do not show the tile edges. */
-    public const int BUFFER = 64;
+    /**
+     * Geometry is kept this share of the extent outside the tile, so outlines do not show
+     * the tile edges.
+     */
+    private const int BUFFER_SHARE = 64;
 
     /** Serialises rebuilds, for example of a nightly sync and an import run by hand. */
     private const int LOCK_KEY = 72_616_702;
@@ -190,19 +190,31 @@ final readonly class TileStore
 
     private static function tileSql(TileLayer $layer): string
     {
+        $extents = $layer->extents;
+        krsort($extents);
+        $extent = 'CASE';
+        foreach ($extents as $zoom => $units) {
+            $extent .= sprintf(' WHEN :z >= %d THEN %d', $zoom, $units);
+        }
+
         return sprintf(
             "WITH tile AS MATERIALIZED (
                 SELECT
                     CAST(:z AS integer) AS z,
+                    extent,
+                    extent / %2\$d AS buffer,
                     ST_TileEnvelope(:z, :x, :y) AS envelope,
-                    ST_TileEnvelope(:z, :x, :y, margin => %F) AS buffered
+                    ST_TileEnvelope(:z, :x, :y, margin => %3\$F) AS buffered
+                FROM (SELECT %4\$s END AS extent) AS grid
             ),
-            features AS (%s)
-            SELECT ST_AsMVT(features, '%s', %d, 'geom', 'id') FROM features WHERE geom IS NOT NULL",
-            self::BUFFER / self::EXTENT,
+            features AS (%1\$s)
+            SELECT ST_AsMVT(features, '%5\$s', (SELECT extent FROM tile), 'geom', 'id')
+            FROM features WHERE geom IS NOT NULL",
             $layer->features,
+            self::BUFFER_SHARE,
+            1 / self::BUFFER_SHARE,
+            $extent,
             $layer->name,
-            self::EXTENT,
         );
     }
 

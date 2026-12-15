@@ -15,15 +15,20 @@ use Symfony\Component\Console\Output\OutputInterface;
 use Viagem\Platform\Datasets;
 use Viagem\Tiles\TileStore;
 
-#[AsCommand(name: 'ruian:import', description: 'Imports parcels, addresses and boundaries of an obec from RÚIAN')]
+#[AsCommand(
+    name: 'ruian:import',
+    description: 'Imports parcels, addresses and boundaries of every obec in an okres, or of single obce, from RÚIAN',
+)]
 final class ImportCommand extends Command
 {
     /**
+     * @param Closure(): DistrictCatalogue $catalogue
      * @param Closure(): RuianImporter $importer
      * @param Closure(): Datasets $datasets
      * @param Closure(): TileStore $tiles
      */
     public function __construct(
+        private readonly Closure $catalogue,
         private readonly Closure $importer,
         private readonly Closure $datasets,
         private readonly Closure $tiles,
@@ -34,16 +39,24 @@ final class ImportCommand extends Command
     #[Override]
     protected function configure(): void
     {
-        $this->addOption(
-            'municipality',
-            mode: InputOption::VALUE_REQUIRED | InputOption::VALUE_IS_ARRAY,
-            description: 'RÚIAN code of the obec, repeat for more of them',
-        )->addOption(
-            'date',
-            mode: InputOption::VALUE_REQUIRED,
-            description: 'Last day of the month to import',
-            default: 'last day of previous month',
-        );
+        $this
+            ->addOption(
+                'district',
+                mode: InputOption::VALUE_REQUIRED,
+                description: 'RÚIAN code of the okres whose obce to import',
+                default: (string) DistrictCatalogue::DEFAULT_DISTRICT,
+            )
+            ->addOption(
+                'municipality',
+                mode: InputOption::VALUE_REQUIRED | InputOption::VALUE_IS_ARRAY,
+                description: 'RÚIAN code of a single obec instead of the okres, repeat for more of them',
+            )
+            ->addOption(
+                'date',
+                mode: InputOption::VALUE_REQUIRED,
+                description: 'Last day of the month to import',
+                default: 'last day of previous month',
+            );
     }
 
     #[Override]
@@ -54,9 +67,10 @@ final class ImportCommand extends Command
         /** @var string $date */
         $date = $input->getOption('date');
         if ($municipalities === []) {
-            $output->writeln('<error>Name at least one obec with --municipality=<code>.</error>');
-
-            return Command::INVALID;
+            /** @var string $district */
+            $district = $input->getOption('district');
+            $municipalities = ($this->catalogue)()->municipalities((int) $district);
+            $output->writeln(sprintf('Okres %d: %d obce', (int) $district, count($municipalities)));
         }
 
         $importer = ($this->importer)();

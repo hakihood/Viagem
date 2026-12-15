@@ -13,9 +13,24 @@ use UnexpectedValueException;
 final class MvtDecoder
 {
     /**
-     * @return array<string, array<int, array<string, string|int>>> properties by layer name and feature id
+     * @return array<string, array<int, array<string, string|int|float>>> properties by layer name and feature id
      */
     public static function decode(string $tile): array
+    {
+        return array_map(static fn(array $features): array => array_column(
+            $features,
+            column_key: 'properties',
+            index_key: 'id',
+        ), self::features($tile));
+    }
+
+    /**
+     * Like decode(), but keeps every feature with its geometry type, so a layer may hold a
+     * polygon and a point with the same id.
+     *
+     * @return array<string, list<array{id: int, type: string, properties: array<string, string|int|float>}>>
+     */
+    public static function features(string $tile): array
     {
         $layers = [];
         foreach (Protobuf::fields($tile) as [$field, $layer]) {
@@ -30,7 +45,7 @@ final class MvtDecoder
     }
 
     /**
-     * @return array{string, array<int, array<string, string|int>>}
+     * @return array{string, list<array{id: int, type: string, properties: array<string, string|int|float>}>}
      */
     private static function layer(string $bytes): array
     {
@@ -54,18 +69,7 @@ final class MvtDecoder
             throw new UnexpectedValueException('The tile does not follow version 2 of the specification.');
         }
 
-        $decoded = [];
-        foreach ($features as $fields) {
-            $feature = array_column($fields, column_key: 1, index_key: 0);
-            if ($feature[3] !== 3 || ($feature[4] ?? '') === '') {
-                throw new UnexpectedValueException('Every feature must be a polygon with a geometry.');
-            }
-            $properties = [];
-            foreach (array_chunk(Protobuf::varints((string) ($feature[2] ?? '')), length: 2) as [$key, $value]) {
-                $properties[$keys[$key]] = $values[$value];
-            }
-            $decoded[(int) $feature[1]] = $properties;
-        }
+        $decoded = array_map(static fn(array $fields): array => MvtFeature::decode($fields, $keys, $values), $features);
 
         return [$name, $decoded];
     }

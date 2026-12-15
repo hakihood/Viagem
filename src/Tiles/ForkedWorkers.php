@@ -18,6 +18,8 @@ final readonly class ForkedWorkers
 {
     private const string DONE = 'done';
 
+    private const int A_DAY = 86_400;
+
     public function __construct(
         private DatabaseConfig $database,
         private int $count,
@@ -44,6 +46,9 @@ final readonly class ForkedWorkers
                 $this->work($jobs, $index, $start, $theirs);
             }
             fclose($theirs);
+            // A worker reports only at its end, which on a whole okres comes long after the
+            // default socket timeout.
+            stream_set_timeout($ours, seconds: self::A_DAY);
             $workers[$process] = $ours;
         }
 
@@ -51,8 +56,12 @@ final readonly class ForkedWorkers
         foreach ($workers as $process => $socket) {
             $message = stream_get_contents($socket);
             pcntl_waitpid($process, $status);
+            /** @var int $status */
             if ($message !== self::DONE) {
-                $failures[] = $message === '' || $message === false ? 'A worker process died.' : $message;
+                $failures[] =
+                    $message === '' || $message === false
+                        ? sprintf('A worker process died with %s.', self::cause($status))
+                        : $message;
             }
         }
         if ($failures !== []) {
@@ -83,6 +92,13 @@ final readonly class ForkedWorkers
 
         posix_kill(posix_getpid(), SIGKILL);
         exit();
+    }
+
+    private static function cause(int $status): string
+    {
+        return pcntl_wifsignaled($status)
+            ? sprintf('signal %d', pcntl_wtermsig($status))
+            : sprintf('exit code %d', pcntl_wexitstatus($status));
     }
 
     /**

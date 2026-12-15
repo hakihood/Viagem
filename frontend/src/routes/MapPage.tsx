@@ -1,6 +1,7 @@
 import type { Map as MapLibreMap } from "maplibre-gl";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FilterChips } from "../map/FilterChips";
+import { Legend } from "../map/Legend";
 import { MapShell } from "../map/MapShell";
 import { MapView } from "../map/MapView";
 import { applyParcelFilter, showOfferParcels } from "../map/layers/parcels";
@@ -101,15 +102,18 @@ export default function MapPage() {
           )
         }
         controls={
-          selection === null && (
-            <button
-              type="button"
-              onClick={startOffer}
-              className="min-h-11 rounded-full bg-ink px-5 font-medium text-paper shadow-lg"
-            >
-              Nabídnout k prodeji
-            </button>
-          )
+          <>
+            <Legend />
+            {selection === null && (
+              <button
+                type="button"
+                onClick={startOffer}
+                className="min-h-11 self-end rounded-full bg-ink px-5 font-medium text-paper shadow-lg"
+              >
+                Nabídnout k prodeji
+              </button>
+            )}
+          </>
         }
         sheet={
           selection !== null ? (

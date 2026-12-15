@@ -1,7 +1,9 @@
 import type { ExpressionSpecification, FilterSpecification, Map as MapLibreMap } from "maplibre-gl";
 import { openParcel } from "../../parcels/openParcel";
 import { NOTHING_SELECTED, SELECTED_PARCEL_LAYER } from "../../parcels/selection";
+import { LAND_TYPES, UNKNOWN_LAND_TYPE_COLOR } from "../landTypes";
 import { matchExpression, type ParcelFilter } from "../parcelFilter";
+import { REGULAR } from "./fonts";
 import type { MapLayerModule } from "./types";
 
 /** The layers that mark the parcels of a nabídka k prodeji. */
@@ -12,37 +14,23 @@ const OFFER_COLOUR = "#1d4ed8";
 /** How much of its colour a parcel keeps when the filter chips leave it out. */
 const DIMMED_OPACITY = 0.2;
 
-/** Colours by the code of druh pozemku, see docs/research/overene-zdroje.md. */
+const [first, ...others] = LAND_TYPES;
 const colorByLandType: ExpressionSpecification = [
   "match",
   ["get", "land_type"],
-  2, // orná půda
-  "#ead9a8",
-  3, // chmelnice
-  "#c3c76f",
-  4, // vinice
-  "#b99cc4",
-  5, // zahrada
-  "#b5d99c",
-  6, // ovocný sad
-  "#8fc47f",
-  7, // trvalý travní porost
-  "#d3e6b1",
-  10, // lesní pozemek
-  "#7ba678",
-  11, // vodní plocha
-  "#93c3de",
-  13, // zastavěná plocha a nádvoří
-  "#d99a86",
-  14, // ostatní plocha
-  "#cdc8be",
-  "#ffffff", // a code we do not know yet
+  first.code,
+  first.color,
+  ...others.flatMap(({ code, color }) => [code, color]),
+  UNKNOWN_LAND_TYPE_COLOR,
 ];
 
 /**
- * Every parcel, coloured by druh pozemku. The feature id is the RÚIAN id of the parcel,
- * the attributes are land_type, area and number. A click opens the parcel's detail,
- * or in the selection mode of a nabídka k prodeji selects the parcel.
+ * Every parcel, coloured by druh pozemku, at every zoom. From afar the parcels are a calm
+ * mosaic of colours, closer in their outlines fade in, and close up they show their numbers.
+ * The feature id is the RÚIAN id of the parcel. Every tile carries land_type and area,
+ * close tiles (zoom 15 and more) also the number and a label point for every parcel.
+ * A click opens the parcel's detail, or in the selection mode of a nabídka k prodeji
+ * selects the parcel.
  */
 export const parcels: MapLayerModule = {
   id: "parcels",
@@ -54,7 +42,8 @@ export const parcels: MapLayerModule = {
       type: "fill",
       source: "parcels",
       "source-layer": "parcels",
-      paint: { "fill-color": colorByLandType },
+      // Without antialiasing the hairlines between thousands of tiny parcels do not shimmer.
+      paint: { "fill-color": colorByLandType, "fill-antialias": false },
     },
     {
       id: "parcels-outline",
@@ -62,7 +51,27 @@ export const parcels: MapLayerModule = {
       source: "parcels",
       "source-layer": "parcels",
       minzoom: 13,
-      paint: { "line-color": "#6b6459", "line-width": 0.5 },
+      paint: {
+        "line-color": "#6b6459",
+        "line-width": ["interpolate", ["linear"], ["zoom"], 13, 0.3, 17, 1],
+        "line-opacity": ["interpolate", ["linear"], ["zoom"], 13, 0, 15, 1],
+      },
+    },
+    {
+      id: "parcels-number",
+      type: "symbol",
+      source: "parcels",
+      "source-layer": "parcels",
+      minzoom: 16,
+      // One point per parcel at its definition point, so the number is not repeated per tile.
+      filter: ["==", ["geometry-type"], "Point"],
+      layout: {
+        "text-field": ["get", "number"],
+        "text-font": REGULAR,
+        "text-size": ["interpolate", ["linear"], ["zoom"], 16, 10, 19, 14],
+        "text-padding": 1,
+      },
+      paint: { "text-color": "#3d3830", "text-halo-color": "#ffffff", "text-halo-width": 1 },
     },
     {
       id: OFFER_FILL_LAYER,

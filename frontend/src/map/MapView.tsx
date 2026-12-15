@@ -1,8 +1,9 @@
 import "maplibre-gl/dist/maplibre-gl.css";
-import { Map as MapLibreMap, setWorkerUrl } from "maplibre-gl";
+import { addProtocol, Map as MapLibreMap, setWorkerUrl } from "maplibre-gl";
 // MapLibre looks for its worker next to its own module, which bundling breaks,
 // so Vite bundles the worker and we hand MapLibre its URL.
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
+import { Protocol } from "pmtiles";
 import { useEffect, useRef, useState } from "react";
 import { createClickDispatcher } from "./clickDispatcher";
 import { clickHandlersFor } from "./layerClicks";
@@ -10,6 +11,8 @@ import { buildStyle, mapLayers } from "./layers";
 import { NO_OFFER_SELECTION, type OfferSelectionMode, type SheetControls } from "./layers/types";
 
 setWorkerUrl(workerUrl);
+// The basemap is one PMTiles file, which MapLibre reads in parts with range requests.
+addProtocol("pmtiles", new Protocol().tile);
 
 /**
  * Approximate centre of okres Jičín as [longitude, latitude], picked by hand and
