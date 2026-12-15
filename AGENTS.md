@@ -23,4 +23,6 @@ Single-context: GLOSSARY.md + docs/adr/ at the repo root. See `docs/agents/domai
 
 ## Work in progress
 
-Spec #1 is unfinished. Before any work on it, read the "Handoff" comments: `gh issue view 1 --json comments`, and the same for #10 and #11. The unmerged work is only in local branches `fix-map-rendering`, `ticket-10` and `ticket-11`, with worktrees in `.claude/worktrees/` that may hold uncommitted changes. Continue there, do not restart the tickets and do not delete the worktrees. Remove this section once PR #15 is ready for review.
+Spec #1 is unfinished. Before any work on it, read the "Handoff" comments: `gh issue view 1 --json comments`, and the same for #10 and #11. The unmerged work is in branches `fix-map-rendering`, `ticket-10` and `ticket-11`, also checked out in `.claude/worktrees/`. Continue there and do not restart the tickets.
+
+The last agent ran out of time for the tests and pushed these branches without the pre-push hook. Run the full checks and tests on a branch before merging it into `spec-1-parcel-map`. Remove this section once PR #15 is ready for review.
