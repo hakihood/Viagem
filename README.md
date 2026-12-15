@@ -25,6 +25,8 @@ Aplikace běží na http://localhost:8080, mapa na http://localhost:8080/mapa. P
 
 Výchozí nastavení je lokální ukázka (`APP_DEMO=1`).
 
+Když je port 8080 obsazený, zvolte jiný proměnnou `HTTP_PORT`, třeba v souboru `.env` s řádkem `HTTP_PORT=8090`. Testům v prohlížeči a příkazu `npm run dev` pak předejte adresu v proměnné `BASE_URL`.
+
 ## Vývoj
 
 Hooky pro git a nástroje frontendu nainstaluje:
