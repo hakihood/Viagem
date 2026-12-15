@@ -268,14 +268,13 @@ LCP je teď na vyhledávacím poli, které se vykreslí před mapou. Skóre dál
 - **Mozaika** není z dlaždic mapy, ty jsou pro první návštěvu moc těžké. Server při importu nakreslí jeden obrázek, kde pixel je kód druhu pozemku. Barvy přidá až prohlížeč ze stejného seznamu jako mapa. Obrázek kreslíme v PHP bez knihovny GD. Ta by obarvila i pixely, kterých se parcela jen dotkne, a malé parcely by vypadaly větší.
 - **Dekódování a výpočet povrchu** běží ve web workeru, aby stránka šla posouvat.
 - **Snímky** kreslíme, jen když se něco hýbe. Stojící scéna nestojí nic. S omezeným pohybem v systému se nakreslí jen první pohled.
-- **Plátno** si vytváříme sami přes `createRoot` z React Three Fiber. Hotová komponenta `Canvas` přidá do balíku celé three.js, zabalený byl 245 kB, teď má 183 kB. Knihovnu drei jsme proto nepoužili, otáčení náhledu je přímo z three.js.
+- **Plátno** si vytváříme sami přes `createRoot` z React Three Fiber. Hotová komponenta `Canvas` přidá do balíku celé three.js, zabalený byl 245 kB, teď má 182 kB. Knihovnu drei jsme proto nepoužili, otáčení náhledu je přímo z three.js.
 
 ### 3D na mapě
 
 - **Ve 2D mapa za 3D neplatí.** Terén i zvednuté parcely se do mapy přidají až po zapnutí 3D a po vypnutí zase zmizí. Hlídají to testy.
 - **Výška parcely** roste s odmocninou výměry nebo ceny, protože parcely mají od 1 m² po víc než kilometr čtvereční. Čtyřikrát větší parcela je dvakrát vyšší. S filtrem se zvednou jen vyhovující parcely.
 - **Vzdálené dlaždice** mají výměru zaokrouhlenou ([ADR 0009](docs/adr/0009-lehke-vzdalene-dlazdice-parcel.md)), výška v nich je proto jen přibližná.
-MEASURE
 
 ### Cena podle BPEJ a třídy ochrany
 
