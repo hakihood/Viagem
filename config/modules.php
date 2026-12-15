@@ -11,6 +11,7 @@ use Viagem\Parcels\ParcelsModule;
 use Viagem\Platform\PlatformModule;
 use Viagem\Ruian\RuianModule;
 use Viagem\Tiles\TilesModule;
+use Viagem\Valuation\ValuationModule;
 
 /*
  * The registered modules, in dependency order. Adding a module is one line here.
@@ -22,6 +23,7 @@ return [
     new CadastreModule(),
     new AdminModule(),
     new OverlaysModule(),
+    new ValuationModule(),
     new ParcelsModule(),
     new OffersModule(),
     new BasemapModule(),

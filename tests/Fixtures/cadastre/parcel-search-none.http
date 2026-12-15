@@ -1,0 +1,4 @@
+HTTP/2 200 
+content-type: application/json; charset=utf-8
+
+{"data":[],"zpravy":[{"kod":101,"typZavaznosti":"Informace","text":"Vyhledávací podmínce Parcela [TypParcely:PKN; KatuzeKod:659541; DruhCislovaniParcely:PozemkovaParcela; ParcelniCislo:99999; PoddeleniCislaParcely:; PuvodParcely:] nevyhovují žádná data"}],"aktualnostDatK":"2026-12-15T14:20:00","provedenoVolani":5}

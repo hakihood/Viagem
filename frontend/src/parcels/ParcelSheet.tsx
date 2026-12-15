@@ -1,5 +1,7 @@
 import type { Map as MapLibreMap } from "maplibre-gl";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useContext, useEffect, useState } from "react";
+import { AdminContext } from "../admin/AdminContext";
+import { AdminParcelSections } from "./AdminParcelSections";
 import { fetchParcel, type ParcelDetail, type ProtectedAreaKind } from "./api";
 import { selectParcel } from "./selection";
 
@@ -54,6 +56,7 @@ export function ParcelSheet({ parcelId, map, zoomTo, onClose }: ParcelSheetProps
   }, [map, parcelId, zoomTo]);
 
   const current = state?.parcelId === parcelId ? state : null;
+  const admin = useContext(AdminContext);
 
   return (
     <article aria-label="Detail parcely" className="flex flex-col gap-4">
@@ -74,6 +77,9 @@ export function ParcelSheet({ parcelId, map, zoomTo, onClose }: ParcelSheetProps
           ×
         </button>
       </div>
+      {current !== null && "detail" in current && admin && (
+        <AdminParcelSections parcelId={parcelId} />
+      )}
       {current !== null && "detail" in current && <Details detail={current.detail} />}
     </article>
   );

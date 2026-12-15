@@ -8,6 +8,11 @@ x-app-environment: &app-environment
   DB_NAME: ${DB_NAME:-viagem}
   DB_USER: ${DB_USER:-viagem}
   DB_PASSWORD: ${DB_PASSWORD:-viagem}
+  # Key to the ČÚZK cadastre REST API. Without it the admin gets links to Nahlížení do KN.
+  CADASTRE_API_KEY: ${CADASTRE_API_KEY:-}
+  CADASTRE_API_URL: ${CADASTRE_API_URL:-https://api-kn.cuzk.gov.cz}
+  # Seconds to wait for an answer of the cadastre REST API.
+  CADASTRE_API_TIMEOUT: ${CADASTRE_API_TIMEOUT:-5}
 
 services:
   db:

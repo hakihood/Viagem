@@ -89,11 +89,54 @@ Každou noc doplníme změny parcel ze souborů změn RÚIAN. Jednou za měsíc 
 
 ## Ceny podle BPEJ
 
-Zatím nevyplněno.
+Admin vidí u zemědělské parcely základní cenu podle BPEJ. Veřejnost ji nevidí ([ADR 0004](adr/0004-udaje-katastru-jen-pro-admina.md)).
+
+**Adresa:** číselník ČÚZK `https://services.cuzk.gov.cz/sestavy/cis/SC_BPEJ.zip`, soubor CSV se sloupci `KOD;CENA;POPIS;PLATNOST_OD;PLATNOST_DO`. Ceny jsou v Kč za m².
+
+**Právní základ:** vyhláška č. 441/2013 Sb., § 6 odst. 1 až 3 a příloha 4. Ceny v číselníku se shodují s přílohou 4, ověřeno 15. 12. 2026 (podklad v `docs/research/overene-zdroje.md`).
+
+**Licence:** stránka číselníků ani archiv licenci neuvádějí. Ceny jsou součástí vyhlášky, ta jako právní předpis autorskou ochranu nemá.
+
+**Uvedení zdroje:** u ceny uvádíme právní základ „§ 6 odst. 1 až 3 vyhlášky č. 441/2013 Sb.“.
+
+**Datum dat:** staženo 15. 12. 2026.
+
+**Zpracování:**
+
+- Bereme 2 995 kódů bez data `PLATNOST_DO` a jejich `CENA`. Kódy, které už neplatí, vynecháváme. Jsou v migraci `src/Valuation/migrations/20261215170000_create_bpej_code_lists.sql`.
+- Cenu počítáme jen pro druhy pozemku 2 až 7 (orná půda, chmelnice, vinice, zahrada, ovocný sad, trvalý travní porost). Je to součet výměr bonitovaných dílů násobených cenou jejich BPEJ (§ 6 odst. 3).
+- Pro jiný druh pozemku a pro parcelu bez bonitovaného dílu s cenou ukazujeme „z BPEJ nelze určit“.
+- Výměry dílů bereme po dorovnání zaokrouhlení o 1 nebo 2 m² (viz oddíl o RÚIAN). Díl, kterému jsme výměru dorovnali, má proto v ceně o tolik m² víc, než uvádí RÚIAN.
+- Když díly nepokryjí parcelu, oceníme jen pokrytou část a ukážeme, kolik m² v ceně chybí.
+- Na mapě admina je cena zaokrouhlená na celé Kč.
+
+**Známé odchylky:**
+
+- Nepočítáme přirážky a srážky podle § 6 odst. 4 a přílohy 5. Část z nich je na úvaze znalce.
+- § 6 odst. 1 platí, jen když územní plán nepočítá s jiným než zemědělským využitím. Územní plán neznáme, proto cena předpokládá, že pozemek zůstane zemědělský. Detail to u ceny píše.
+- Nejde o úřední ani tržní cenu.
 
 ## Třídy ochrany zemědělské půdy
 
-Zatím nevyplněno.
+Admin vidí třídu ochrany I až V u každého bonitovaného dílu a může podle ní zvýraznit parcely na mapě.
+
+**Adresa:** tabulky 1 až 5 přílohy vyhlášky č. 48/2011 Sb. Text jsme převzali z `https://www.zakonyprolidi.cz/cs/2011-48`, znění účinné od 1. 1. 2024.
+
+**Licence:** právní předpis autorskou ochranu nemá.
+
+**Uvedení zdroje:** „vyhláška č. 48/2011 Sb.“
+
+**Datum dat:** staženo 15. 12. 2026.
+
+**Zpracování:**
+
+- Tabulky mají 108, 231, 501, 852 a 1 303 kódů, dohromady 2 995. Jsou to přesně platné kódy číselníku `SC_BPEJ`.
+- Třídy jsou ve stejné migraci jako ceny, uložené jako čísla 1 až 5.
+- Parcela s díly v různých třídách má všechny jejich třídy. Filtr na mapě ji zvýrazní, když má díl v kterékoli zvolené třídě.
+
+**Známé odchylky:**
+
+- Text jsme nevzali ze Sbírky zákonů, ale z jejího přepisu na zakonyprolidi.cz. Shodu jsme ověřili počtem kódů proti číselníku ČÚZK.
 
 ## Druhy pozemku, způsoby využití a způsoby ochrany
 
@@ -276,7 +319,30 @@ Vrstva přes mapu. Prohlížeč ji načítá přímo ze služby WMS ČÚZK.
 
 ## REST API katastru nemovitostí
 
-Zatím nevyplněno.
+Admin vidí u parcely číslo listu vlastnictví a plomby. Bez klíče k API dostane jen odkaz do Nahlížení do KN.
+
+**Adresa:** `https://api-kn.cuzk.gov.cz`, specifikace `https://api-kn.cuzk.gov.cz/swagger/v1.0/swagger.json`. Používáme `GET /api/v1/Parcely/{id}`, `GET /api/v1/Parcely/Vyhledani` a `GET /api/v1/AplikacniSluzby/StavUctu`.
+
+**Podmínky:** API je zdarma, klíč se posílá v hlavičce `ApiKey` a nesmí být na zařízení klienta. Limit je 500 volání denně pro osobu a 1 000 pro firmu a nelze ho navýšit. ČÚZK uvádí, že API neposkytuje osobní údaje. Šířit údaje katastru lze jen se souhlasem ČÚZK (§ 53 katastrálního zákona), proto je vidí jen admin.
+
+**Uvedení zdroje:** „Z REST API katastru“ a stav dat, který API uvádí v `aktualnostDatK`.
+
+**Datum dat:** živá data ke dni dotazu.
+
+**Zpracování:**
+
+- Klíč čte server z proměnné prostředí `CADASTRE_API_KEY`. Bez ní a se zástupným textem `SEM_VLOZTE_KLIC` se API nevolá.
+- Parcelu hledáme podle id z RÚIAN. Když ho API nezná (404), hledáme ji podle katastrálního území a parcelního čísla přes `Parcely/Vyhledani`.
+- Z odpovědi bereme `lv.cislo`, `rizeniPlomby`, `aktualnostDatK` a `provedenoVolani`. Typy řízení pojmenováváme podle specifikace (V vklad, Z záznam, PGP potvrzení geometrického plánu, PD podací deník, ZPV pomocné řízení V).
+- Odpověď s parcelou nebo s jistotou, že parcela neexistuje, držíme 24 hodin. Limit volání z `StavUctu` zjišťujeme jednou za 24 hodin. Zbývající volání ukazujeme jako `limitVolani` minus `provedenoVolani`.
+- Vyčerpaný limit (429), odmítnutý klíč (401 a 403), chybu serveru a odpověď po více než 5 sekundách ukážeme jako srozumitelnou poznámku s odkazem do Nahlížení. Takové odpovědi nedržíme.
+
+**Známé odchylky:**
+
+- Id parcely v API je totéž co id parcely z RÚIAN. Ověřeno 15. 12. 2026 na st. 11/4 a 1042/16 v k. ú. Jičín. Hledání podle parcelního čísla je proto jen záloha.
+- Testy přehrávají odpovědi nahrané 15. 12. 2026 skriptem `tests/Fixtures/cadastre/record.php`. Žádná z nahraných parcel neměla plombu, čtení plomb proto stojí jen na specifikaci API.
+- Nevíme, jestli se volání `StavUctu` počítá do limitu. Proto ho voláme jen jednou denně.
+- Údaje v cache mohou být až 24 hodin staré. Číslo zbývajících volání z cache je ke chvíli dotazu.
 
 ## Nahlížení do katastru nemovitostí
 

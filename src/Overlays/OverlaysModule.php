@@ -67,6 +67,10 @@ final class OverlaysModule implements Module
         $container->get(ParcelListeners::class)->add(static function () use ($container): void {
             $container->get(LpisLinks::class)->recompute();
         });
+        $container->set(
+            ParcelLandUsers::class,
+            static fn(Container $c): ParcelLandUsers => new ParcelLandUsers($c->get(PDO::class)),
+        );
         $container->get(\Viagem\Tiles\TileLayers::class)->add(TileLayers::lpis());
         $container->get(\Viagem\Tiles\TileLayers::class)->add(TileLayers::floodZones());
         $container->get(\Viagem\Tiles\TileLayers::class)->add(TileLayers::protectedAreas());
