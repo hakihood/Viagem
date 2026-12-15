@@ -43,6 +43,14 @@ final class ParcelsModule implements Module
                 $c->get(ParcelLandUsers::class),
             ),
         );
+        $container->set(
+            FarmlandBlocks::class,
+            static fn(Container $c): FarmlandBlocks => new FarmlandBlocks($c->get(PDO::class)),
+        );
+        $container->set(
+            BlocksHandler::class,
+            static fn(Container $c): BlocksHandler => new BlocksHandler($c->get(FarmlandBlocks::class)),
+        );
         $container->set(Search::class, static fn(Container $c): Search => new Search($c->get(PDO::class)));
         $container->set(
             SearchHandler::class,
@@ -55,6 +63,7 @@ final class ParcelsModule implements Module
     {
         $router->get('/api/parcels/{id:number}', new LazyHandler($container, ParcelDetailHandler::class));
         $router->get('/api/admin/parcels/{id:number}', new AdminOnly($container, AdminParcelHandler::class));
+        $router->get('/api/admin/blocks', new AdminOnly($container, BlocksHandler::class));
         $router->get('/api/search', new LazyHandler($container, SearchHandler::class));
     }
 

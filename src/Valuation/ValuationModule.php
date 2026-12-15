@@ -7,6 +7,7 @@ namespace Viagem\Valuation;
 use League\Route\Router;
 use Override;
 use PDO;
+use Viagem\Admin\AdminOnly;
 use Viagem\Kernel\Container;
 use Viagem\Kernel\Module;
 
@@ -23,10 +24,21 @@ final class ValuationModule implements Module
             ParcelValuation::class,
             static fn(Container $c): ParcelValuation => new ParcelValuation($c->get(PDO::class)),
         );
+        $container->set(
+            ParcelAttributes::class,
+            static fn(Container $c): ParcelAttributes => new ParcelAttributes($c->get(PDO::class)),
+        );
+        $container->set(
+            AttributesHandler::class,
+            static fn(Container $c): AttributesHandler => new AttributesHandler($c->get(ParcelAttributes::class)),
+        );
     }
 
     #[Override]
-    public function routes(Router $router, Container $container): void {}
+    public function routes(Router $router, Container $container): void
+    {
+        $router->get('/api/admin/parcels/attributes', new AdminOnly($container, AttributesHandler::class));
+    }
 
     #[Override]
     public function commands(Container $container): array
