@@ -54,3 +54,25 @@ export function publishEvidence({ cwd, repository, directory, files }) {
     rmSync(scratch, { recursive: true, force: true });
   }
 }
+
+/**
+ * The screenshots of a walkthrough as a Markdown table for the pull request: one row per step,
+ * desktop next to mobile.
+ * @param {{ step: string, caption: string, screen: string, file: string }[]} shots
+ * @param {Record<string, string>} urls the link of every file by its name
+ */
+export function screenshotGallery(shots, urls) {
+  const steps = [...new Map(shots.map((shot) => [shot.step, shot.caption])).entries()];
+  const image = (step, screen, width) => {
+    const shot = shots.find((candidate) => candidate.step === step && candidate.screen === screen);
+    return shot ? `<img src="${urls[shot.file]}" width="${width}">` : "";
+  };
+  return [
+    "| Step | Desktop | Mobile |",
+    "|---|---|---|",
+    ...steps.map(
+      ([step, caption]) =>
+        `| ${caption} | ${image(step, "desktop", 480)} | ${image(step, "mobile", 160)} |`,
+    ),
+  ].join("\n");
+}

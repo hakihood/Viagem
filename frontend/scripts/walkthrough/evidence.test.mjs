@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeEach, expect, test } from "vitest";
-import { publishEvidence } from "./evidence.mjs";
+import { publishEvidence, screenshotGallery } from "./evidence.mjs";
 
 let repository = "";
 let screenshots = "";
@@ -62,6 +62,24 @@ test("keeps only screenshots on pr-evidence, none of the app's history", () => {
     "pr-15/head/map-mobile.png",
   ]);
   expect(git("rev-list", "--count", commit)).toBe("1");
+});
+
+test("lays the screenshots out as a table, desktop next to mobile, in the order of the steps", () => {
+  // The first two steps of a real run of run.mjs, as walkthrough.json lists them.
+  const shots = [
+    { step: "landing", caption: "Landing page", screen: "desktop", file: "landing-desktop.png" },
+    { step: "map", caption: "The map of the okres", screen: "desktop", file: "map-desktop.png" },
+    { step: "landing", caption: "Landing page", screen: "mobile", file: "landing-mobile.png" },
+    { step: "map", caption: "The map of the okres", screen: "mobile", file: "map-mobile.png" },
+  ];
+  const urls = Object.fromEntries(shots.map(({ file }) => [file, `https://example.com/${file}`]));
+
+  expect(screenshotGallery(shots, urls).split("\n")).toEqual([
+    "| Step | Desktop | Mobile |",
+    "|---|---|---|",
+    '| Landing page | <img src="https://example.com/landing-desktop.png" width="480"> | <img src="https://example.com/landing-mobile.png" width="160"> |',
+    '| The map of the okres | <img src="https://example.com/map-desktop.png" width="480"> | <img src="https://example.com/map-mobile.png" width="160"> |',
+  ]);
 });
 
 test("adds to the screenshots already there", () => {
