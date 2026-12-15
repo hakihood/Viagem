@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Viagem\Ruian;
 
+use Closure;
+use PDO;
 use Pdo\Pgsql;
 use Throwable;
 
@@ -16,9 +18,29 @@ final readonly class RuianStore
     /** Arcs become lines that stay within one centimetre, the precision of the source. */
     private const float ARC_TOLERANCE = 0.01;
 
+    /** Serialises imports and syncs, for example the monthly import and the nightly sync. */
+    private const int LOCK_KEY = 72_616_701;
+
     public function __construct(
         private Pgsql $pdo,
     ) {}
+
+    /**
+     * Runs $work while no other import or sync runs, waiting for one that does.
+     *
+     * @template T
+     * @param Closure(): T $work
+     * @return T
+     */
+    public function exclusively(Closure $work): mixed
+    {
+        $this->pdo->exec(sprintf('SELECT pg_advisory_lock(%d)', self::LOCK_KEY));
+        try {
+            return $work();
+        } finally {
+            $this->pdo->exec(sprintf('SELECT pg_advisory_unlock(%d)', self::LOCK_KEY));
+        }
+    }
 
     /**
      * Stores everything RÚIAN says about one obec. What the rows no longer contain is deleted.
@@ -41,6 +63,55 @@ final readonly class RuianStore
         }
 
         return $counts;
+    }
+
+    /**
+     * @return list<int> the codes of the imported katastrální území
+     */
+    public function cadastralAreas(): array
+    {
+        $statement = $this->pdo->prepare('SELECT code FROM cadastral_area ORDER BY code');
+        $statement->execute();
+
+        /** @var list<int> */
+        return $statement->fetchAll(PDO::FETCH_COLUMN);
+    }
+
+    /**
+     * Applies one change file: stores its parcels, which replace ours or are new, and
+     * deletes the parcels it lists as zaniklé.
+     *
+     * @param iterable<RuianRow> $rows parcels in the imported katastrální území, with their bonitované díly
+     * @param list<int> $deleted ids of zaniklé parcels, of the whole country
+     */
+    public function applyChanges(iterable $rows, array $deleted): ChangeCounts
+    {
+        $this->pdo->beginTransaction();
+        try {
+            $changed = new StagingTables($this->pdo)->fill($rows)[RuianTable::Parcel->value];
+            $added = $this->count('
+                SELECT count(*) FROM parcel_staged staged WHERE NOT EXISTS (SELECT FROM parcel WHERE id = staged.id)
+            ');
+            $this->merge();
+
+            $delete = $this->pdo->prepare('DELETE FROM parcel WHERE id = ANY(CAST(:ids AS bigint[]))');
+            $delete->execute(['ids' => sprintf('{%s}', implode(',', $deleted))]);
+            $this->pdo->commit();
+        } catch (Throwable $exception) {
+            $this->pdo->rollBack();
+
+            throw $exception;
+        }
+
+        return new ChangeCounts(added: $added, updated: $changed - $added, deleted: $delete->rowCount());
+    }
+
+    private function count(string $sql): int
+    {
+        $statement = $this->pdo->prepare($sql);
+        $statement->execute();
+
+        return (int) $statement->fetchColumn();
     }
 
     /**

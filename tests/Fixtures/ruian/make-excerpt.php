@@ -26,6 +26,13 @@ const CIRCLES = [
     'OB_573728' => [
         [-675_096.0, -1_015_852.0, 80.0], // Veliš, 68/2 and 337/7 have no BPEJ on 343 m² and 10 m² of their area
     ],
+    'OB_573060' => [
+        [-677_457.0, -1_022_327.0, 60.0], // Pševes, 26 that the change file of 2026-12-01 splits into 26/1 and 26/2
+        [-681_450.0, -1_022_185.0, 40.0], // Kopidlno, 910/1 that gives 47 m² to the new 910/4 on the same day
+    ],
+    'OB_573124' => [
+        [-674_725.0, -1_006_625.0, 50.0], // Libuň, 170/1 under a díl of LPIS, split on 2026-12-01
+    ],
 ];
 
 /** @var list<string> $argv */

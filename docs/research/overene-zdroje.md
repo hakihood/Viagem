@@ -46,6 +46,12 @@ Soubor změn za celou ČR: `https://vdp.cuzk.gov.cz/vymenny_format/soucasna/YYYY
 * Vychází kolem 00:03 místního času (hlavička Last-Modified).
 * Dny bez změn nemají soubor (FAQ VFR, otázka 17).
 * Dostupné asi 92 dní zpět (ověřeno sondou). FAQ slibuje jen od prvního dne předchozího měsíce, spoléhat lze na 1 až 2 měsíce.
+* `PredchoziSoubor` je název souboru, například `20261130_ST_ZKSH.xml.zip` v souboru 20261201.
+* Den bez souboru vrací HTTP 404. Za 5. 12. 2026 soubor není, soubor 20261206 má `PredchoziSoubor` 20261204.
+* Návaznost na soubory obcí FAQ nepopisuje. Ověřeno v hlavičkách: `20261130_OB_572659_UKSH` má `TransakceDo` 8644996, stejně jako `20261130_ST_ZKSH`. Soubor 20261201 má `TransakceOd` 8644997.
+* Zaniklé prvky: `vf:ZaniklePrvky/vf:ZaniklyPrvek` s `TypPrvkuKod`, `PrvekId` a `IdTransakce` (FAQ VFR, otázka 18). Kód `PA` je v číselníku `https://services.cuzk.cz/sestavy/cis/CS_TYP_PRVKU.zip` „Pozemek v podobě parcely“.
+* Parcela v souboru změn nese jen `KatastralniUzemi/Kod`, ne obec ani okres. Na okres ji proto filtrujeme podle naimportovaných katastrálních území.
+* Soubor 20261214: 6 276 parcel, 1 309 zaniklých prvků, zabalený 4,2 MB, rozbalený 20,5 MB.
 
 ## Ceny podle BPEJ a třídy ochrany
 

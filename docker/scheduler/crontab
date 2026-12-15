@@ -1,6 +1,13 @@
 # Scheduled console commands, run by supercronic in the scheduler service.
 # Each module that needs a job appends its own line below, for example:
 # 0 1 * * * php /app/bin/console <command>
+# Times are UTC, the time zone of the container.
 
 # Nabídky k prodeji are kept for 12 months, then purged every night.
 30 2 * * * php /app/bin/console offers:purge
+
+# RÚIAN: the change file of a day is out a few minutes after midnight Prague time.
+0 1 * * * php /app/bin/console ruian:sync
+# The monthly files of every obec are out during the night to the 1st. The full import
+# applies the change files since the end of the month right after, see ADR 0008.
+0 2 2 * * php /app/bin/console ruian:sync --full-import

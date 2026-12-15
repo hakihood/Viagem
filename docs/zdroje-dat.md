@@ -62,7 +62,31 @@ Počty platí pro data k 30. 11. 2026.
 
 ## Denní změny RÚIAN
 
-Zatím nevyplněno.
+Každou noc doplníme změny parcel ze souborů změn RÚIAN. Jednou za měsíc naimportujeme celý okres znovu ze souborů obcí.
+
+**Adresa:** `https://vdp.cuzk.gov.cz/vymenny_format/soucasna/RRRRMMDD_ST_ZKSH.xml.zip`. Jeden soubor za den pro celou ČR. Soubor za 14. 12. 2026 má zabalený 4,2 MB a rozbalený 20,5 MB.
+
+**Licence a uvedení zdroje:** stejné jako u parcel výše, data ČÚZK pod CC BY 4.0, „ČÚZK, [rok]“.
+
+**Datum dat:** den posledního použitého souboru změn, například 1. 12. 2026 po souboru `20261201_ST_ZKSH`. Po měsíčním importu je to poslední den měsíce. Datum vrací `/api/datasets` a mapa ho ukazuje.
+
+**Kdy soubory vychází:** soubor za den D má hlavičku Last-Modified kolem 00:03 místního času dne D+1. Soubory obcí k poslednímu dni měsíce vychází během noci na 1. den dalšího měsíce. Soubor Jičína k 30. 11. 2026 má Last-Modified 02:05 místního času, soubor Veliše až 03:23. Plánovač proto spouští změny denně v 01:00 UTC a měsíční import 2. dne v měsíci ve 02:00 UTC.
+
+**Zpracování:**
+
+- Soubory jdou po sobě podle prvku `PredchoziSoubor` v hlavičce, ten obsahuje název předchozího souboru (FAQ VFR, otázka 29). Podle čísel transakcí to nejde, jejich návaznost ČÚZK nezaručuje.
+- Den bez změn soubor nemá (FAQ VFR, otázka 17). Server na něj odpoví 404 a my den přeskočíme. Například za 5. 12. 2026 soubor není a soubor za 6. 12. navazuje na 4. 12.
+- Soubor změn navazuje na soubory obcí. Soubory obcí k 30. 11. 2026 končí transakcí 8644996, stejně jako soubor změn `20261130_ST_ZKSH`. Soubor `20261201_ST_ZKSH` začíná transakcí 8644997 a jeho `PredchoziSoubor` je `20261130_ST_ZKSH.xml.zip`. Po importu k poslednímu dni měsíce proto pokračujeme prvním souborem změn, jehož předchozí soubor není novější než ten den.
+- Když je předchozí soubor novější než naše data, nějaký soubor chybí. Pak naimportujeme celý okres ze souborů obcí za minulý měsíc a pokračujeme od nich.
+- Soubory změn starší než první den předchozího měsíce ČÚZK nenabízí (FAQ VFR, otázka 17). Když by navazující soubor byl starší, rovnou importujeme celý okres.
+- Změněná parcela je v souboru celá i s geometrií a bonitovanými díly. Bereme ji, jen když leží v katastrálním území, které máme naimportované. Nahradí naši parcelu, nebo přibude.
+- Zaniklé prvky mají jen typ, id a transakci (FAQ VFR, otázka 18). Mažeme ty s typem `PA`, v číselníku ČÚZK `CS_TYP_PRVKU` je to „Pozemek v podobě parcely“.
+- Po každé změně znovu spočítáme, které díly půdních bloků LPIS leží na kterých parcelách, a postavíme nové dlaždice.
+
+**Známé odchylky:**
+
+- **Jen parcely.** Ze souborů změn bereme jen parcely a jejich zánik. Změny adres, ulic, budov a hranic obcí a katastrálních území přijdou až s měsíčním importem, takže mohou být až měsíc staré.
+- **Měsíční import vrací data o den zpět, ale jen na chvíli.** Měsíční import nahraje stav k poslednímu dni měsíce a hned potom znovu použije soubory změn od 1. dne, takže výsledek je aktuální.
 
 ## Ceny podle BPEJ
 

@@ -29,6 +29,18 @@ final readonly class Datasets
     }
 
     /**
+     * @return DateTimeImmutable|null the day the data describe, null before the first import
+     */
+    public function date(string $name): ?DateTimeImmutable
+    {
+        $statement = $this->pdo->prepare('SELECT dataset_date FROM dataset WHERE name = :name');
+        $statement->execute(['name' => $name]);
+        $date = $statement->fetchColumn();
+
+        return is_string($date) ? new DateTimeImmutable($date) : null;
+    }
+
+    /**
      * @return array<string, array{date: string}> by dataset name
      */
     public function all(): array

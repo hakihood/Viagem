@@ -7,6 +7,7 @@ namespace Viagem\Ruian;
 use League\Route\Router;
 use Override;
 use Pdo\Pgsql;
+use Viagem\Kernel\Clock;
 use Viagem\Kernel\Container;
 use Viagem\Kernel\Environment;
 use Viagem\Kernel\Module;
@@ -47,6 +48,25 @@ final class RuianModule implements Module
                 $c->get(RuianStore::class),
             ),
         );
+        $container->set(
+            DistrictImport::class,
+            static fn(Container $c): DistrictImport => new DistrictImport(
+                $c->get(DistrictCatalogue::class),
+                $c->get(RuianImporter::class),
+                $c->get(Datasets::class),
+            ),
+        );
+        $container->set(
+            ChangeSync::class,
+            static fn(Container $c): ChangeSync => new ChangeSync(
+                $c->get(VfrSource::class),
+                $c->get(RuianStore::class),
+                $c->get(DistrictImport::class),
+                $c->get(Datasets::class),
+                $c->get(Clock::class),
+            ),
+        );
+        $container->set(ParcelListeners::class, static fn(): ParcelListeners => new ParcelListeners());
         $container->set(AfterImport::class, static fn(): AfterImport => new AfterImport());
         $layers = $container->get(TileLayers::class);
         $layers->add(ParcelTileLayer::create());
@@ -62,11 +82,17 @@ final class RuianModule implements Module
     {
         return [
             new ImportCommand(
-                static fn(): DistrictCatalogue => $container->get(DistrictCatalogue::class),
-                static fn(): RuianImporter => $container->get(RuianImporter::class),
-                static fn(): Datasets => $container->get(Datasets::class),
+                static fn(): DistrictImport => $container->get(DistrictImport::class),
+                static fn(): RuianStore => $container->get(RuianStore::class),
+                static fn(): ParcelListeners => $container->get(ParcelListeners::class),
                 static fn(): TileStore => $container->get(TileStore::class),
                 static fn(): AfterImport => $container->get(AfterImport::class),
+            ),
+            new SyncCommand(
+                static fn(): ChangeSync => $container->get(ChangeSync::class),
+                static fn(): RuianStore => $container->get(RuianStore::class),
+                static fn(): ParcelListeners => $container->get(ParcelListeners::class),
+                static fn(): TileStore => $container->get(TileStore::class),
             ),
         ];
     }
