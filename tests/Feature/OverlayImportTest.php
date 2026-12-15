@@ -72,7 +72,10 @@ it('credits LPIS with the day of the export', function (): void {
 });
 
 it('serves the flood zones Q100 as tiles named by their stream', function (): void {
-    $app = TestApp::bootWithParcels();
+    // Repeat this test against the national file to check the app's memory budget:
+    // docker compose run --rm -e TEST_Q100_SOURCE=/app/data/HEIS tools php -d memory_limit=128M vendor/bin/pest --filter=Q100
+    $source = getenv('TEST_Q100_SOURCE');
+    $app = TestApp::bootWithParcels(environment: $source === false ? [] : ['Q100_SOURCE' => $source]);
     TestApp::importOverlays($app);
 
     // The tile of st. 2164 in KÚ Jičín, 15.3487 E 50.4444 N, by the Cidlina north of the square.
