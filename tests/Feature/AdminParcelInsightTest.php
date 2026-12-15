@@ -101,3 +101,27 @@ it('answers 404 for an unknown parcel', function (): void {
 
     expect($response->getStatusCode())->toBe(404);
 });
+
+it('names the uživatel půdy of each díl on a parcel and how much land they farm', function (): void {
+    $app = TestApp::bootWithParcels(environment: ['APP_DEMO' => '1']);
+    TestApp::importOverlays($app);
+
+    // 1725/3 in KÚ Jičín lies on two díly of uživatel půdy 93403 (ID_UZ in the LPIS attribute
+    // tables). Their 15 díly in the excerpt have a VYMERA of 69,67 ha together.
+    expect(admin_insight($app, id: 2_526_538_604)['lpis'])->toBe([
+        [
+            'block' => '660-1010 9202/6',
+            'culture' => 'standardní orná půda',
+            'area' => 211,
+            'landUser' => 93_403,
+            'landUserArea' => 69.67,
+        ],
+        [
+            'block' => '660-1010 9202/8',
+            'culture' => 'úhor',
+            'area' => 23,
+            'landUser' => 93_403,
+            'landUserArea' => 69.67,
+        ],
+    ]);
+});

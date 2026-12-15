@@ -12,6 +12,7 @@ use Viagem\Cadastre\CadastreGateway;
 use Viagem\Kernel\Container;
 use Viagem\Kernel\LazyHandler;
 use Viagem\Kernel\Module;
+use Viagem\Overlays\ParcelLandUsers;
 use Viagem\Overlays\ParcelOverlays;
 use Viagem\Valuation\ParcelValuation;
 
@@ -37,7 +38,10 @@ final class ParcelsModule implements Module
         );
         $container->set(
             AdminParcelHandler::class,
-            static fn(Container $c): AdminParcelHandler => new AdminParcelHandler($c->get(ParcelValuation::class)),
+            static fn(Container $c): AdminParcelHandler => new AdminParcelHandler(
+                $c->get(ParcelValuation::class),
+                $c->get(ParcelLandUsers::class),
+            ),
         );
         $container->set(Search::class, static fn(Container $c): Search => new Search($c->get(PDO::class)));
         $container->set(
