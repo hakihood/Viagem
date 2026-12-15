@@ -25,6 +25,10 @@ interface Module
     public function routes(Router $router, Container $container): void;
 
     /**
+     * Returns the module's console commands. A command takes its services from the
+     * container when it runs and not in its constructor, so building the console
+     * (for example for `bin/console list`) never opens a database connection.
+     *
      * @return list<Command> the module's console commands
      */
     public function commands(Container $container): array;

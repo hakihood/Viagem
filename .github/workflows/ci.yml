@@ -76,7 +76,7 @@ jobs:
         run: docker compose up --detach --build --wait
 
       - name: Install browsers
-        run: npx playwright install --with-deps chromium firefox
+        run: npx playwright install --with-deps chrome firefox
 
       - name: Playwright smoke journey in Chrome and Firefox
         run: npm run e2e

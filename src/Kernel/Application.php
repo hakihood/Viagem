@@ -75,12 +75,14 @@ final readonly class Application implements RequestHandlerInterface
 
     /**
      * Builds the console on demand, so the HTTP worker never creates command objects.
+     * Building it never touches the database: commands take their services when they run.
      */
     public function console(): Console
     {
+        $container = $this->container;
         $console = new Console('viagem');
         $console->setAutoExit(false);
-        $console->addCommand(new MigrateCommand($this->container->get(Migrator::class)));
+        $console->addCommand(new MigrateCommand(static fn(): Migrator => $container->get(Migrator::class)));
         foreach ($this->modules as $module) {
             foreach ($module->commands($this->container) as $command) {
                 $console->addCommand($command);

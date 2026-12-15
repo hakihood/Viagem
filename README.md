@@ -23,12 +23,7 @@ Příkaz spustí tři služby:
 
 Aplikace běží na http://localhost:8080, mapa na http://localhost:8080/mapa. Při startu se samy použijí čekající migrace databáze.
 
-Výchozí nastavení je lokální ukázka (`APP_DEMO=1`). Pro server nastavte v prostředí nebo v souboru `.env`:
-
-- `APP_DEMO=0`
-- `SERVER_NAME=vase-domena.cz`, Caddy pak sám získá certifikát od Let's Encrypt
-- `HTTP_PORT=80` a `HTTPS_PORT=443`
-- `DB_PASSWORD` s vlastním heslem
+Výchozí nastavení je lokální ukázka (`APP_DEMO=1`).
 
 ## Vývoj
 
@@ -85,7 +80,7 @@ Rozhodnutí, překvapení a co bychom příště udělali jinak.
 
 ### Knihovny pro HTTP a směrování
 
-Bez frameworku ([ADR 0001](docs/adr/0001-php-bez-frameworku.md)) stojí backend na čtyřech malých knihovnách. Verze ověřené na Packagist 15. 12. 2026:
+Bez frameworku ([ADR 0001](docs/adr/0001-php-bez-frameworku.md)) stojí backend na čtyřech malých knihovnách. Verze jsme ověřili na Packagist 15. 12. 2026, odkazy jsou v [docs/zdroje-dat.md](docs/zdroje-dat.md):
 
 - **league/route 7.0**: router podle PSR-15 nad FastRoute. Obslužné třídy jsou obyčejné `RequestHandlerInterface`, takže je skládáme ručně jako všechno ostatní. Samotný FastRoute by potřeboval vlastní lepidlo k PSR-15. Symfony Routing je větší a PSR-15 sám neumí. Slim je už mikroframework.
 - **nyholm/psr7 1.8 a nyholm/psr7-server 1.1**: malá a rychlá implementace PSR-7 a PSR-17 bez dalších závislostí. Požadavek se staví z globálních proměnných, což funguje i ve workeru FrankenPHP pro každý požadavek zvlášť.
@@ -102,7 +97,7 @@ Worker FrankenPHP drží jedno spojení do databáze po celou dobu běhu. Když 
 
 ### Trasy frontendu
 
-Mapa má vlastní adresu `/mapa`. Úvodní adresa `/` zůstává pro úvodní stránku. Trasy obsluhuje React Router 8.5, který podle npm podporuje React od 19.2.7, tedy i naši verzi 19.3. Knihovnu MapLibre stahuje prohlížeč až s otevřením mapy, takže úvodní stránku nezdržuje.
+Mapa má vlastní adresu `/mapa`. Úvodní adresa `/` zůstává pro úvodní stránku. Trasy obsluhuje React Router 8.5, který podle npm podporuje React od 19.2.7, tedy i naši verzi 19.3 (zdroj v [docs/zdroje-dat.md](docs/zdroje-dat.md)). Knihovnu MapLibre stahuje prohlížeč až s otevřením mapy, takže úvodní stránku nezdržuje.
 
 ### Nástroje PHP v kontejneru
 
@@ -114,9 +109,4 @@ MapLibre 6 hledá soubor svého workeru vedle vlastního modulu. Po sestavení p
 
 ### Výkon mapy zatím pod cílem
 
-Lighthouse v mobilním profilu, jeden běh změřený lokálně 15. 12. 2026:
-
-- úvodní stránka má skóre výkonu 1 a LCP 0,76 s
-- stránka mapy má skóre výkonu 0,72 a LCP 0,76 s
-
-Skóre mapy sráží doba blokování hlavního vlákna 2 180 ms. Z toho 2 013 ms připadá na spuštění balíčku s knihovnou MapLibre. CI na to zatím jen upozorní.
+Stránku mapy zpomaluje spuštění balíčku s knihovnou MapLibre, které blokuje hlavní vlákno. Lighthouse CI na to zatím jen upozorní. Aktuální čísla jsou v posledním pull requestu.

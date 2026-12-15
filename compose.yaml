@@ -1,7 +1,6 @@
 name: viagem
 
-# Defaults describe the local demo. Production overrides them through environment
-# variables (see README): APP_DEMO=0, SERVER_NAME=<domain>, real passwords.
+# Defaults describe the local demo. The production profile comes with its own ticket.
 x-app-environment: &app-environment
   APP_DEMO: ${APP_DEMO:-1}
   DB_HOST: db
@@ -30,15 +29,9 @@ services:
     build:
       context: .
       target: app
-    environment:
-      <<: *app-environment
-      SERVER_NAME: ${SERVER_NAME:-:80}
+    environment: *app-environment
     ports:
       - "${HTTP_PORT:-8080}:80"
-      - "${HTTPS_PORT:-8443}:443"
-    volumes:
-      - caddy-data:/data
-      - caddy-config:/config
     depends_on:
       db:
         condition: service_healthy
@@ -72,5 +65,3 @@ services:
 
 volumes:
   db-data:
-  caddy-data:
-  caddy-config:

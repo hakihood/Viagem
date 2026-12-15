@@ -28,36 +28,37 @@ function fakeMap(renderedTopmostFirst: ClickedFeature[]) {
   return { map, click };
 }
 
-const parcel: ClickedFeature = { layer: { id: "parcels-fill" }, properties: { id: 1 } };
-const boundary: ClickedFeature = { layer: { id: "boundaries" }, properties: { id: 2 } };
+// Structural stubs only: the dispatcher reads nothing but the layer id.
+const upperFeature: ClickedFeature = { layer: { id: "upper-layer" }, properties: {} };
+const lowerFeature: ClickedFeature = { layer: { id: "lower-layer" }, properties: {} };
 
 describe("click dispatcher", () => {
   it("sends a click to the handler of the topmost clicked layer only", () => {
-    const { map, click } = fakeMap([parcel, boundary]);
-    const onParcel = vi.fn<LayerClickHandler>();
-    const onBoundary = vi.fn<LayerClickHandler>();
-    createClickDispatcher(map, { "parcels-fill": onParcel, boundaries: onBoundary });
+    const { map, click } = fakeMap([upperFeature, lowerFeature]);
+    const onUpper = vi.fn<LayerClickHandler>();
+    const onLower = vi.fn<LayerClickHandler>();
+    createClickDispatcher(map, { "upper-layer": onUpper, "lower-layer": onLower });
 
     click();
 
-    expect(onParcel).toHaveBeenCalledWith(parcel);
-    expect(onBoundary).not.toHaveBeenCalled();
+    expect(onUpper).toHaveBeenCalledWith(upperFeature);
+    expect(onLower).not.toHaveBeenCalled();
   });
 
   it("ignores layers without a handler", () => {
-    const { map, click } = fakeMap([parcel, boundary]);
-    const onBoundary = vi.fn<LayerClickHandler>();
-    createClickDispatcher(map, { boundaries: onBoundary });
+    const { map, click } = fakeMap([upperFeature, lowerFeature]);
+    const onLower = vi.fn<LayerClickHandler>();
+    createClickDispatcher(map, { "lower-layer": onLower });
 
     click();
 
-    expect(onBoundary).toHaveBeenCalledWith(boundary);
+    expect(onLower).toHaveBeenCalledWith(lowerFeature);
   });
 
   it("reports a click on no handled layer", () => {
     const { map, click } = fakeMap([]);
     const onNothing = vi.fn<() => void>();
-    createClickDispatcher(map, { "parcels-fill": vi.fn<LayerClickHandler>() }, onNothing);
+    createClickDispatcher(map, { "upper-layer": vi.fn<LayerClickHandler>() }, onNothing);
 
     click();
 
@@ -65,13 +66,13 @@ describe("click dispatcher", () => {
   });
 
   it("stops dispatching once disposed", () => {
-    const { map, click } = fakeMap([parcel]);
-    const onParcel = vi.fn<LayerClickHandler>();
-    const dispose = createClickDispatcher(map, { "parcels-fill": onParcel });
+    const { map, click } = fakeMap([upperFeature]);
+    const onUpper = vi.fn<LayerClickHandler>();
+    const dispose = createClickDispatcher(map, { "upper-layer": onUpper });
 
     dispose();
     click();
 
-    expect(onParcel).not.toHaveBeenCalled();
+    expect(onUpper).not.toHaveBeenCalled();
   });
 });

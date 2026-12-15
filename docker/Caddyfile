@@ -7,9 +7,8 @@
 	}
 }
 
-# SERVER_NAME is ":80" for the local demo (plain HTTP) and a domain in production,
-# where Caddy obtains a certificate from Let's Encrypt automatically.
-{$SERVER_NAME::80} {
+# Plain HTTP on port 80 inside the container.
+:80 {
 	root * /app/public
 	encode zstd br gzip
 

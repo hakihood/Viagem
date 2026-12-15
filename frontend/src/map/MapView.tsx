@@ -11,7 +11,7 @@ setWorkerUrl(workerUrl);
 
 /**
  * Approximate centre of okres Jičín as [longitude, latitude], picked by hand and
- * never shown to users. Later the map fits the district's real bounds.
+ * never shown to users. Later the map fits the real bounds of the okres.
  */
 const INITIAL_CENTER: [number, number] = [15.4, 50.43];
 const INITIAL_ZOOM = 9;
