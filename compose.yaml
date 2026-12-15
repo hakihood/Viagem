@@ -47,7 +47,7 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
-  # PHP tooling for development and CI: Composer, Mago, PHPStan, Rector and Pest.
+  # PHP tooling for development and the git hooks: Composer, Mago, PHPStan, Rector and Pest.
   # Not started by `docker compose up`, run it with `docker compose run --rm tools ...`.
   tools:
     profiles: [tools]

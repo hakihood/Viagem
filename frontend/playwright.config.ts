@@ -7,9 +7,8 @@ export default defineConfig({
   testDir: "./e2e",
   workers: 1,
   fullyParallel: false,
-  forbidOnly: Boolean(process.env.CI),
   retries: 0,
-  reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
+  reporter: "list",
   use: {
     baseURL: process.env.BASE_URL ?? "http://localhost:8080",
     trace: "retain-on-failure",

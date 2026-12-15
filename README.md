@@ -54,12 +54,12 @@ npm run format      # oxfmt
 npm run typecheck
 npm test            # Vitest
 npm run e2e         # Playwright v Chrome a Firefoxu proti Compose
-npm run lighthouse  # Lighthouse CI proti Compose
+npm run lighthouse  # Lighthouse proti Compose
 ```
 
-Prohlížeče pro Playwright stáhne `npx playwright install chromium firefox`.
+Playwright používá nainstalovaný Google Chrome. Firefox pro něj stáhne `npx playwright install firefox`.
 
-GitHub Actions spouští stejné kontroly a testy.
+Projekt nemá CI. Hooky lefthook spustí při commitu formát, lint a statickou analýzu. Před pushem spustí zbylé kontroly PHP, testy Pest a Vitest. Test v prohlížeči potřebuje sestavený stack, proto ho před pull requestem spusťte ručně přes `npm run e2e`.
 
 ### Nový modul
 
@@ -99,9 +99,13 @@ Worker FrankenPHP drží jedno spojení do databáze po celou dobu běhu. Když 
 
 Mapa má vlastní adresu `/mapa`. Úvodní adresa `/` zůstává pro úvodní stránku. Trasy obsluhuje React Router 8.5, který podle npm podporuje React od 19.2.7, tedy i naši verzi 19.3 (zdroj v [docs/zdroje-dat.md](docs/zdroje-dat.md)). Knihovnu MapLibre stahuje prohlížeč až s otevřením mapy, takže úvodní stránku nezdržuje.
 
+### Kliknutí do mapy
+
+Co udělá kliknutí na vrstvu, určuje modul té vrstvy ve `frontend/src/map/layers` svou funkcí `onClick`. Dostane mapu a ovládání spodního panelu. Nová klikací vrstva tak přidá soubor a jeden řádek v seznamu vrstev a stránku mapy nemění. Kliknutí mimo klikací vrstvy panel zavře. Až bude kliknutí znamenat v různých režimech různé věci, třeba při výběru parcel, přidá se stav režimu do kontextu kliknutí.
+
 ### Nástroje PHP v kontejneru
 
-Na vývojovém počítači nebylo PHP ani Homebrew. Composer, Mago, PHPStan, Rector a Pest proto běží v kontejneru `tools` ze stejného obrazu FrankenPHP jako aplikace. Lokálně, v hoocích i v CI je tak stejná verze PHP.
+Na vývojovém počítači nebylo PHP ani Homebrew. Composer, Mago, PHPStan, Rector a Pest proto běží v kontejneru `tools` ze stejného obrazu FrankenPHP jako aplikace. Lokálně i v hoocích je tak stejná verze PHP.
 
 ### MapLibre 6 a jeho worker
 
@@ -109,4 +113,4 @@ MapLibre 6 hledá soubor svého workeru vedle vlastního modulu. Po sestavení p
 
 ### Výkon mapy zatím pod cílem
 
-Stránku mapy zpomaluje spuštění balíčku s knihovnou MapLibre, které blokuje hlavní vlákno. Lighthouse CI na to zatím jen upozorní. Aktuální čísla jsou v posledním pull requestu.
+Stránku mapy zpomaluje spuštění balíčku s knihovnou MapLibre, které blokuje hlavní vlákno. Lighthouse na to zatím jen upozorní. Aktuální čísla jsou v posledním pull requestu.

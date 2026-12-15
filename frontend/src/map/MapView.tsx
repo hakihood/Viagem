@@ -4,8 +4,10 @@ import { Map as MapLibreMap, setWorkerUrl } from "maplibre-gl";
 // so Vite bundles the worker and we hand MapLibre its URL.
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import { useEffect, useRef, useState } from "react";
-import { createClickDispatcher, type LayerClickHandler } from "./clickDispatcher";
+import { createClickDispatcher } from "./clickDispatcher";
+import { clickHandlersFor } from "./layerClicks";
 import { buildStyle, mapLayers } from "./layers";
+import type { SheetControls } from "./layers/types";
 
 setWorkerUrl(workerUrl);
 
@@ -17,17 +19,15 @@ const INITIAL_CENTER: [number, number] = [15.4, 50.43];
 const INITIAL_ZOOM = 9;
 
 interface MapViewProps {
-  onLayerClick?: Partial<Record<string, LayerClickHandler>>;
-  onNothingClicked?: () => void;
+  /** Must keep its identity between renders, or the click routing is rebuilt. */
+  sheet: SheetControls;
 }
 
-const NO_HANDLERS: Partial<Record<string, LayerClickHandler>> = {};
-
-export function MapView({ onLayerClick = NO_HANDLERS, onNothingClicked }: MapViewProps) {
+export function MapView({ sheet }: MapViewProps) {
   const container = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<MapLibreMap | null>(null);
 
-  // The map is created once. Changing click handlers must never rebuild it.
+  // The map is created once. Rebuilding the click routing must never rebuild it.
   useEffect(() => {
     const element = container.current;
     if (element === null) throw new Error("Map container is not mounted");
@@ -49,8 +49,9 @@ export function MapView({ onLayerClick = NO_HANDLERS, onNothingClicked }: MapVie
 
   useEffect(() => {
     if (map === null) return undefined;
-    return createClickDispatcher(map, onLayerClick, onNothingClicked);
-  }, [map, onLayerClick, onNothingClicked]);
+    // Each layer module decides what a click on it does. A click on nothing closes the sheet.
+    return createClickDispatcher(map, clickHandlersFor(mapLayers, { map, sheet }), sheet.close);
+  }, [map, sheet]);
 
   // MapLibre's CSS sets position: relative on its container and beats Tailwind's
   // layered utilities, so the positioning lives on a wrapper MapLibre never touches.

@@ -22,3 +22,15 @@ pre-commit:
       root: frontend/
       glob: "*.{ts,tsx}"
       run: npx oxlint --type-aware --deny-warnings && npx tsc --noEmit
+
+# There is no CI service. Before a push the slower checks and the tests run here.
+# The Playwright journey needs the built stack, so it runs by hand (see README).
+pre-push:
+  parallel: true
+  jobs:
+    - name: php checks and tests
+      run: docker compose run --rm -T tools sh -c "composer check && composer test"
+
+    - name: ts unit tests
+      root: frontend/
+      run: npm test
