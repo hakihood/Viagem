@@ -1,4 +1,6 @@
+import type { Map as MapLibreMap } from "maplibre-gl";
 import { type ReactNode, useEffect, useState } from "react";
+import { AcquisitionSection } from "../admin/AcquisitionSection";
 import {
   type AdminParcel,
   type CadastreLookup,
@@ -49,10 +51,16 @@ function area(value: number): string {
 }
 
 /**
- * What only the admin sees about a parcel (ADR 0004): základní cena podle BPEJ, třída
+ * What only the admin sees about a parcel (ADR 0004): stav výkupu, základní cena podle BPEJ, třída
  * ochrany, list vlastnictví and plomby from the cadastre, and the uživatelé půdy.
  */
-export function AdminParcelSections({ parcelId }: { parcelId: number }) {
+export default function AdminParcelSections({
+  parcelId,
+  map,
+}: {
+  parcelId: number;
+  map: MapLibreMap;
+}) {
   const [parcel, setParcel] = useState<AdminParcel | "failed" | null>(null);
   const [cadastre, setCadastre] = useState<CadastreLookup | "failed" | null>(null);
 
@@ -70,6 +78,7 @@ export function AdminParcelSections({ parcelId }: { parcelId: number }) {
   return (
     <section aria-label="Pro admina" className="flex flex-col gap-3 rounded-xl bg-amber-50 p-3">
       <h3 className="text-sm font-semibold tracking-wide text-black/60 uppercase">Pro admina</h3>
+      <AcquisitionSection parcelId={parcelId} map={map} />
       {parcel === null && <output>Načítám cenu a třídu ochrany…</output>}
       {parcel === "failed" && <p>Cenu a třídu ochrany se nepodařilo načíst.</p>}
       {typeof parcel === "object" && parcel !== null && <Valuation valuation={parcel.valuation} />}
