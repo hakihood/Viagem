@@ -169,19 +169,22 @@ Překvapení: `fieldset` je v prohlížeči vždy aspoň tak široký jako jeho 
 
 Okres Jičín má 271 714 parcel. V pohledu na celý okres jich jedna dlaždice nese až 165 000. Aby žádná nechyběla, dostane parcela menší než mřížka dlaždice místo tvaru bod.
 
-Rozpočet 200 kB na dlaždici se v přiblížení 8 až 11 splnit nepodařilo. Na celém okrese jsme naměřili tyto největší dlaždice:
+Rozpočet 200 kB na dlaždici se v přiblížení 8 až 12 splnit nepodařilo. Na celém okrese jsme naměřili tyto největší dlaždice:
 
-- přiblížení 8: 509 kB
-- přiblížení 9: 573 kB
-- přiblížení 10: 740 kB
-- přiblížení 11: 360 kB
-- přiblížení 12 a dál: nejvýš 175 kB
+- přiblížení 8: 945 kB
+- přiblížení 9: 991 kB
+- přiblížení 10: 1 156 kB
+- přiblížení 11: 520 kB
+- přiblížení 12: 234 kB
+- přiblížení 13 a dál: nejvýš 176 kB
 
 Co dlaždice zlehčilo:
 
 - hrubší mřížka v přiblížení 8 až 13, dlaždice klesly asi na polovinu
-- vzdálené dlaždice nemají výměru ani číslo parcely, výměra sama brala přes 40 %
+- vzdálené dlaždice nemají číslo parcely
 - parcely v dlaždici řadíme podle druhu pozemku a id, brotli je pak lépe zabalí
+
+Výměru nesou všechny dlaždice, protože z ní filtr na mapě zvýrazňuje parcely v celém okrese. Bez výměry by největší dlaždice měly 509, 573, 740, 360 a 175 kB. Výměra zaokrouhlená na dvě platné číslice by ušetřila jen asi 8 %.
 
 Zbytek tvoří hlavně id parcel, které dlaždice nést musí, aby šlo parcely později obarvit a zvýraznit. Dál by pomohlo jen parcely slučovat nebo vynechat, a to zadání nedovoluje ([ADR 0003](docs/adr/0003-dlazdice-predem-v-postgresu.md)).
 
