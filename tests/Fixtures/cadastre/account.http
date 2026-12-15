@@ -1,4 +1,4 @@
 HTTP/2 200 
 content-type: application/json; charset=utf-8
 
-{"idSluzby":"cdd68f9e-9c72-4553-9711-527573313404","aktualniObdobi":"2026.12.15","provedenoVolani":4,"limitVolani":500,"expiraceApiKey":"2027-06-13T14:15:09"}
+{"idSluzby":"REDACTED","aktualniObdobi":"2026.12.15","provedenoVolani":4,"limitVolani":500,"expiraceApiKey":"2027-06-13T14:15:09"}
