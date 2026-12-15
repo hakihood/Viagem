@@ -63,6 +63,8 @@ services:
       DB_NAME: viagem_test
     volumes:
       - .:/app
+      # The served map files of the app, so console commands run here reach them.
+      - map-data:/app/data
     depends_on:
       db:
         condition: service_healthy
