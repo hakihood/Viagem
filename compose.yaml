@@ -1,0 +1,67 @@
+name: viagem
+
+# Defaults describe the local demo. The production profile comes with its own ticket.
+x-app-environment: &app-environment
+  APP_DEMO: ${APP_DEMO:-1}
+  DB_HOST: db
+  DB_PORT: 5432
+  DB_NAME: ${DB_NAME:-viagem}
+  DB_USER: ${DB_USER:-viagem}
+  DB_PASSWORD: ${DB_PASSWORD:-viagem}
+
+services:
+  db:
+    image: postgis/postgis:18-3.7
+    environment:
+      POSTGRES_DB: ${DB_NAME:-viagem}
+      POSTGRES_USER: ${DB_USER:-viagem}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-viagem}
+    volumes:
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+  app:
+    build:
+      context: .
+      target: app
+    environment: *app-environment
+    ports:
+      - "${HTTP_PORT:-8080}:80"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  scheduler:
+    build:
+      context: .
+      target: scheduler
+    environment: *app-environment
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # PHP tooling for development and the git hooks: Composer, Mago, PHPStan, Rector and Pest.
+  # Not started by `docker compose up`, run it with `docker compose run --rm tools ...`.
+  tools:
+    profiles: [tools]
+    build:
+      context: .
+      target: tools
+    environment:
+      <<: *app-environment
+      DB_NAME: viagem_test
+    volumes:
+      - .:/app
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  db-data:

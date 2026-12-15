@@ -1,0 +1,63 @@
+import "maplibre-gl/dist/maplibre-gl.css";
+import { Map as MapLibreMap, setWorkerUrl } from "maplibre-gl";
+// MapLibre looks for its worker next to its own module, which bundling breaks,
+// so Vite bundles the worker and we hand MapLibre its URL.
+import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
+import { useEffect, useRef, useState } from "react";
+import { createClickDispatcher } from "./clickDispatcher";
+import { clickHandlersFor } from "./layerClicks";
+import { buildStyle, mapLayers } from "./layers";
+import type { SheetControls } from "./layers/types";
+
+setWorkerUrl(workerUrl);
+
+/**
+ * Approximate centre of okres Jičín as [longitude, latitude], picked by hand and
+ * never shown to users. Later the map fits the real bounds of the okres.
+ */
+const INITIAL_CENTER: [number, number] = [15.4, 50.43];
+const INITIAL_ZOOM = 9;
+
+interface MapViewProps {
+  /** Must keep its identity between renders, or the click routing is rebuilt. */
+  sheet: SheetControls;
+}
+
+export function MapView({ sheet }: MapViewProps) {
+  const container = useRef<HTMLDivElement>(null);
+  const [map, setMap] = useState<MapLibreMap | null>(null);
+
+  // The map is created once. Rebuilding the click routing must never rebuild it.
+  useEffect(() => {
+    const element = container.current;
+    if (element === null) throw new Error("Map container is not mounted");
+
+    const created = new MapLibreMap({
+      container: element,
+      style: buildStyle(mapLayers),
+      center: INITIAL_CENTER,
+      zoom: INITIAL_ZOOM,
+      attributionControl: { compact: true },
+    });
+    setMap(created);
+
+    return () => {
+      setMap(null);
+      created.remove();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (map === null) return undefined;
+    // Each layer module decides what a click on it does. A click on nothing closes the sheet.
+    return createClickDispatcher(map, clickHandlersFor(mapLayers, { map, sheet }), sheet.close);
+  }, [map, sheet]);
+
+  // MapLibre's CSS sets position: relative on its container and beats Tailwind's
+  // layered utilities, so the positioning lives on a wrapper MapLibre never touches.
+  return (
+    <div className="absolute inset-0" data-testid="map">
+      <div ref={container} className="size-full" />
+    </div>
+  );
+}

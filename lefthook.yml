@@ -1,0 +1,36 @@
+# Git hooks. Installed by `npm install` in frontend/ (its prepare script).
+# PHP tools run in the Compose `tools` container, so no local PHP is needed.
+pre-commit:
+  parallel: true
+  jobs:
+    - name: php format
+      glob: ["*.php", "bin/console"]
+      run: docker compose run --rm --no-deps -T tools vendor/bin/mago fmt {staged_files}
+      stage_fixed: true
+
+    - name: php lint and static analysis
+      glob: ["*.php", "bin/console", "phpstan.neon", "mago.toml", "rector.php"]
+      run: docker compose run --rm --no-deps -T tools sh -c "vendor/bin/mago lint && vendor/bin/phpstan analyse --no-progress --memory-limit=1G"
+
+    - name: ts format
+      root: frontend/
+      glob: "*.{ts,tsx,js,json,css,html,md}"
+      run: npx oxfmt {staged_files}
+      stage_fixed: true
+
+    - name: ts lint and types
+      root: frontend/
+      glob: "*.{ts,tsx}"
+      run: npx oxlint --type-aware --deny-warnings && npx tsc --noEmit
+
+# There is no CI service. Before a push the slower checks and the tests run here.
+# The Playwright journey needs the built stack, so it runs by hand (see README).
+pre-push:
+  parallel: true
+  jobs:
+    - name: php checks and tests
+      run: docker compose run --rm -T tools sh -c "composer check && composer test"
+
+    - name: ts unit tests
+      root: frontend/
+      run: npm test

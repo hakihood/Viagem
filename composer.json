@@ -1,0 +1,54 @@
+{
+    "name": "hakihood/viagem",
+    "description": "Parcel map of okres Jičín for land acquisition",
+    "type": "project",
+    "license": "proprietary",
+    "require": {
+        "php": "~8.5.0",
+        "ext-pdo": "*",
+        "ext-pdo_pgsql": "*",
+        "laminas/laminas-httphandlerrunner": "^2.15",
+        "league/route": "^7.0",
+        "nyholm/psr7": "^1.8",
+        "nyholm/psr7-server": "^1.1",
+        "symfony/console": "^8.2"
+    },
+    "require-dev": {
+        "carthage-software/mago": "1.66.3",
+        "pestphp/pest": "^5.4",
+        "phpstan/phpstan": "^2.4",
+        "phpstan/phpstan-strict-rules": "^2.1",
+        "rector/rector": "^2.9"
+    },
+    "autoload": {
+        "psr-4": {
+            "Viagem\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Viagem\\Tests\\": "tests/"
+        }
+    },
+    "config": {
+        "sort-packages": true,
+        "allow-plugins": {
+            "carthage-software/mago": true,
+            "pestphp/pest-plugin": true
+        }
+    },
+    "scripts": {
+        "format": "mago fmt",
+        "format:check": "mago fmt --check",
+        "lint": "mago lint",
+        "analyse": "phpstan analyse --memory-limit=1G",
+        "rector": "rector process --dry-run",
+        "test": "pest",
+        "check": [
+            "@format:check",
+            "@lint",
+            "@analyse",
+            "@rector"
+        ]
+    }
+}

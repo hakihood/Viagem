@@ -1,0 +1,9 @@
+vendor/
+node_modules/
+.env
+/frontend/dist/
+/frontend/test-results/
+/frontend/playwright-report/
+/frontend/.lighthouseci/
+.phpunit.cache/
+.phpstan-cache/
