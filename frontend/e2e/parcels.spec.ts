@@ -58,18 +58,27 @@ test("tapping an obec in the whole district view zooms to all of it", async ({ p
   });
   await page.goto("/mapa");
   await expect(page.locator(".maplibregl-canvas")).toBeVisible();
-  await page.waitForTimeout(2000);
-  // Zastavěná plocha a nádvoří, the colour of the buildings around the square.
-  const building = [0xd9, 0x9a, 0x86];
-  const before = await countPixels(page, building);
 
-  // Zoomed in to the obec, its buildings cover many times more of the screen. The tap is
-  // repeated until the boundary tiles have arrived.
+  // The map writes its view into the hash as zoom/latitude/longitude once it stops moving.
+  const view = () => new URL(page.url()).hash.slice(1).split("/").map(Number);
+  await page.waitForFunction(() => window.location.hash !== "");
+  const initial = await page.evaluate(() => window.location.hash);
   const { x, y } = squareOnScreen(page);
+  // Tap again only when the map did not move, as the boundary tiles may have been late.
   await expect(async () => {
     await page.mouse.click(x, y);
-    await page.waitForTimeout(1500);
-    expect(await countPixels(page, building)).toBeGreaterThan(Math.max(2000, before * 4));
+    await page.waitForFunction((before) => window.location.hash !== before, initial, {
+      timeout: 4000,
+    });
+  }).toPass({ timeout: 20_000 });
+
+  await expect(async () => {
+    const [zoom, latitude, longitude] = view();
+    // The whole obec Jičín, a few kilometres across, fills the screen around its centre.
+    expect(zoom).toBeGreaterThan(11);
+    expect(zoom).toBeLessThan(14);
+    expect(Math.abs((latitude ?? 0) - SQUARE.latitude)).toBeLessThan(0.05);
+    expect(Math.abs((longitude ?? 0) - SQUARE.longitude)).toBeLessThan(0.05);
   }).toPass({ timeout: 20_000 });
   expect(outside).toEqual([]);
 });
