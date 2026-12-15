@@ -133,6 +133,14 @@ FAQ (https://mapterhorn.com/faq): „Yes, you can download the PMTiles archives 
 
 Licence ČÚZK (Podmínky poskytování prostorových dat ČÚZK): CC BY 4.0 a „prohlížecí služby nad těmito daty musí obsahovat uvedení zdroje ve formátu: „ČÚZK, [rok]“ … v případě šíření upraveného díla, uvést popis úpravy.“
 
+### Překryvné vrstvy, ověřeno 15. 12. 2026
+
+- **LPIS SHP:** `.prj` uvádí `S_JTSK_Krovak_East_North`, typ tvaru PolygonZ (15). Soubor `.cpg` chybí, „Jičín“ má v DBF bajt E8, tedy Windows-1250. Okres Jičín má v exportu z 12. 12. 2026 celkem 9 740 dílů.
+- **Q100:** archiv obsahuje `D03_ZaplUzemi100Vody` (`.shp` 642 MB, PolygonZ, 924 záznamů), `.cpg` s hodnotou UTF-8, `.prj` S-JTSK a metadata `MD_ISVS$ZaplavUzemi.xml`. Metadata uvádějí revizi 31. 8. 2025 a licenci Creative Commons BY 4.0. Sloupce `TOK_ID`, `NAZ_TOK`, `IDVT`, `TOKREC_ID`, `REC_NAZ`, `MAX_UTOKJN`. Soubor `info.txt` upozorňuje, že průběh polygonů je jen orientační.
+- **AOPK WFS:** GetCapabilities nabízí WFS 2.0.0, výchozí CRS `urn:ogc:def:crs:EPSG::5514`, výstup mimo jiné GEOJSON a stránkování (`ImplementsResultPaging`). AccessConstraints „Licence Creative Commons CC BY 4.0“, Fees „žádné“. Typy chráněných území: `Velkoplosna_zvlaste_chranena_uzemi__VZCHU_`, `Maloplosna_zvlaste_chranena_uzemi__MZCHU_`, `Evropsky_vyznamne_lokality`, `Ptaci_oblasti`. Atributy mají mimo jiné `KOD`, `KAT`, `NAZEV`.
+- **ČÚZK dlaždice:** `ZTM_WM` a `ORTOFOTO_WM` vracejí přes `/tile/{z}/{y}/{x}` JPEG a hlavičku `Access-Control-Allow-Origin`. Popis služby uvádí `© ČÚZK`.
+- **Katastrální mapa WMS:** podporuje EPSG:3857, vrstva `KN`, podvrstvy s `MaxScaleDenominator` 5000. Odpověď má `access-control-allow-origin: *`. Pro dlaždici 256 px na přiblížení 16 vrátí jen logo, na přiblížení 17 kresbu.
+
 ## Viagem
 
 * **Firma:** IČO 04817320, Praha 8.
