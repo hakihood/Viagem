@@ -7,6 +7,7 @@ namespace Viagem\Overlays;
 use League\Route\Router;
 use Override;
 use PDO;
+use Viagem\Kernel\Clock;
 use Viagem\Kernel\Container;
 use Viagem\Kernel\Environment;
 use Viagem\Kernel\Module;
@@ -74,11 +75,14 @@ final class OverlaysModule implements Module
     {
         return [
             new ImportCommand(
-                static fn(): LpisImporter => $container->get(LpisImporter::class),
-                static fn(): FloodZoneImporter => $container->get(FloodZoneImporter::class),
-                static fn(): ProtectedAreaImporter => $container->get(ProtectedAreaImporter::class),
+                static fn(): Importers => new Importers(
+                    $container->get(LpisImporter::class),
+                    $container->get(FloodZoneImporter::class),
+                    $container->get(ProtectedAreaImporter::class),
+                ),
                 static fn(): Datasets => $container->get(Datasets::class),
                 static fn(): TileStore => $container->get(TileStore::class),
+                $container->get(Clock::class),
             ),
         ];
     }

@@ -235,6 +235,30 @@ Detail parcely má tlačítko, které parcelu otevře v Nahlížení do KN. Data
 
 **Zpracování:** žádné. Odkaz skládá server z id parcely, stránku nikdy nevolá.
 
+## Ochrana osobních údajů
+
+Stránka `/ochrana-osobnich-udaju` a text souhlasu u nabídky k prodeji. Data nestahujeme, jen citujeme a odkazujeme. Ověřeno 15. 12. 2026.
+
+**Obecné nařízení o ochraně osobních údajů:** nařízení Evropského parlamentu a Rady (EU) 2016/679, české znění z Úředního věstníku L 119 ze 4. 5. 2016. Stáhli jsme ho z Úřadu pro publikace EU, `http://publications.europa.eu/resource/celex/32016R0679` (s hlavičkou `Accept: application/xhtml+xml`). Stránka EUR-Lex automatickým nástrojům vrací prázdnou odpověď.
+
+- čl. 6 odst. 1 písm. a): „subjekt údajů udělil souhlas se zpracováním svých osobních údajů pro jeden či více konkrétních účelů“
+- čl. 7 odst. 3: „Subjekt údajů má právo svůj souhlas kdykoli odvolat.“ a „Odvolat souhlas musí být stejně snadné jako jej poskytnout.“
+- čl. 15 odst. 1: „Subjekt údajů má právo získat od správce potvrzení, zda osobní údaje, které se ho týkají, jsou či nejsou zpracovávány“
+- čl. 17 odst. 1: „Subjekt údajů má právo na to, aby správce bez zbytečného odkladu vymazal osobní údaje“
+- čl. 77 odst. 1: „má každý subjekt údajů právo podat stížnost u některého dozorového úřadu“
+
+**Úřad pro ochranu osobních údajů:** adresa „Pplk. Sochora 27, 170 00 Praha 7“ ze stránky `https://uoou.gov.cz`.
+
+**Viagem:** IČO 04817320 a Praha 8 z `docs/research/overene-zdroje.md`. Plný název firmy jsme neověřili, proto ho stránka neuvádí.
+
+**Naše rozhodnutí, ne údaje ze zákona:**
+
+- Lhůta 12 měsíců pro nabídky k prodeji. Zákon žádnou lhůtu nepředepisuje, stanovila ji specifikace. Stránka to tak i uvádí.
+- Limit 5 nabídek za hodinu z jedné IP adresy a otisk adresy držený hodinu.
+- Text souhlasu a jeho verze `2026-12-15` ve `frontend/src/offers/consent.ts`.
+
+Stránku neposoudil právník. Před ostrým provozem ji musí zkontrolovat Viagem.
+
 ## Knihovny a nástroje
 
 Odkud pochází verze knihoven a jejich požadavky uvedené v README. Ověřeno 15. 12. 2026.

@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
+use Viagem\Admin\AdminModule;
 use Viagem\Cadastre\CadastreModule;
+use Viagem\Offers\OffersModule;
 use Viagem\Overlays\OverlaysModule;
 use Viagem\Parcels\ParcelsModule;
 use Viagem\Platform\PlatformModule;
@@ -17,6 +19,8 @@ return [
     new TilesModule(),
     new RuianModule(),
     new CadastreModule(),
+    new AdminModule(),
     new OverlaysModule(),
     new ParcelsModule(),
+    new OffersModule(),
 ];

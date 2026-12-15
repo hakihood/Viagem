@@ -12,6 +12,7 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
+use Viagem\Kernel\Clock;
 use Viagem\Platform\Datasets;
 use Viagem\Tiles\TileStore;
 
@@ -22,18 +23,15 @@ use Viagem\Tiles\TileStore;
 final class ImportCommand extends Command
 {
     /**
-     * @param Closure(): LpisImporter $lpis
-     * @param Closure(): FloodZoneImporter $floodZones
-     * @param Closure(): ProtectedAreaImporter $protectedAreas
+     * @param Closure(): Importers $importers
      * @param Closure(): Datasets $datasets
      * @param Closure(): TileStore $tiles
      */
     public function __construct(
-        private readonly Closure $lpis,
-        private readonly Closure $floodZones,
-        private readonly Closure $protectedAreas,
+        private readonly Closure $importers,
         private readonly Closure $datasets,
         private readonly Closure $tiles,
+        private readonly Clock $clock,
     ) {
         parent::__construct();
     }
@@ -58,19 +56,20 @@ final class ImportCommand extends Command
             return Command::INVALID;
         }
         $datasets = ($this->datasets)();
+        $importers = ($this->importers)();
 
         $date = new DateTimeImmutable($lpisDate)->setTime(hour: 0, minute: 0);
-        $blocks = ($this->lpis)()->import($date);
+        $blocks = $importers->lpis->import($date);
         $datasets->record('lpis', $date);
         $output->writeln(sprintf('LPIS: %d díly půdních bloků, data as of %s', $blocks, $date->format('Y-m-d')));
 
-        $floodZonesDate = ($this->floodZones)()->import();
+        $floodZonesDate = $importers->floodZones->import();
         $datasets->record('q100', $floodZonesDate);
         $output->writeln(sprintf('Q100: data as of %s', $floodZonesDate->format('Y-m-d')));
 
         // The WFS serves the current data and states no date, so the day of the import stands in.
-        $areas = ($this->protectedAreas)()->import();
-        $today = new DateTimeImmutable('today');
+        $areas = $importers->protectedAreas->import();
+        $today = $this->clock->now()->setTime(hour: 0, minute: 0);
         $datasets->record('protected_areas', $today);
         $output->writeln(sprintf('Protected areas: %d, data as of %s', $areas, $today->format('Y-m-d')));
 

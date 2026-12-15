@@ -43,10 +43,13 @@ final readonly class Application implements RequestHandlerInterface
     /**
      * @param array<string, string> $environment
      * @param list<Module> $modules
+     * @param Clock|null $clock the current time, by default the system's
      */
-    public static function boot(array $environment, array $modules): self
+    public static function boot(array $environment, array $modules, ?Clock $clock = null): self
     {
         $container = new Container();
+        $clock ??= new SystemClock();
+        $container->set(Clock::class, static fn(): Clock => $clock);
         $database = DatabaseConfig::fromEnvironment($environment);
         $container->set(DatabaseConfig::class, static fn(): DatabaseConfig => $database);
         $container->set(Environment::class, static fn(): Environment => new Environment($environment));

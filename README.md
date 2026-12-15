@@ -160,9 +160,23 @@ MapLibre 6 hledá soubor svého workeru vedle vlastního modulu. Po sestavení p
 
 Překvapení: `fieldset` je v prohlížeči vždy aspoň tak široký jako jeho obsah. Řádek filtrů proto nejdřív odsunul celou mapu stranou, když se klikem posunul na poslední tlačítko. Odhalil to až test v prohlížeči. Pomohlo `min-width: 0`.
 
+### Nabídka k prodeji a přihlášení admina
+
+- **Výběr parcel** je režim mapy. Tlačítko „Nabídnout k prodeji“ ho zapne a přidá stav do kontextu kliknutí. Klik na parcelu ji pak přidá do výběru nebo odebere, místo aby otevřel detail. Výměru a číslo bere výběr přímo z dlaždice.
+- **Podíl** se píše zlomkem. Prázdné pole nebo 1/1 znamená celou parcelu. Stejná pravidla platí v prohlížeči i na serveru.
+- **Odkaz pro smazání** nese token za `#`, takže ho prohlížeč nepošle na server ani do logu. Server zná jen jeho SHA-256. Špatný token nesmaže nic.
+- **Spam** zastaví skryté pole, které vyplní jen robot, a limit 5 nabídek za hodinu z jedné IP adresy. Robot dostane stejnou odpověď jako člověk, ale nic se neuloží. FrankenPHP běží bez proxy, takže adresa klienta je adresa spojení. Docker Desktop ale může všem spojením dát adresu své brány. Pak limit platí pro všechny dohromady. Při opakovaném testu v prohlížeči proto pomůže `docker compose exec db psql -U viagem -c "DELETE FROM sale_offer_attempt"`.
+- **Mazání po 12 měsících** dělá příkaz `bin/console offers:purge`, plánovač ho spouští každou noc ve 2:30.
+- **Přihlášení admina** popisuje [ADR 0006](docs/adr/0006-prihlaseni-admina-a-serverove-relace.md). Účet založí `docker compose run --rm tools bin/console admin:create-user <jméno>`, heslo se zeptá dvakrát.
+- **Ukázkový režim** je zapnutý ve výchozím Compose (`APP_DEMO=1`). Bez něj účet admin/admin ani nápověda na formuláři neexistují.
+- **Detail nabídky** pro admina ukáže parcely na mapě a vedle nich podíl. Klik na parcelu otevře její detail, zavření vrátí nabídku.
+- **Text souhlasu** má verzi, kterou server uloží k nabídce. Při změně textu se mění i verze ve `frontend/src/offers/consent.ts`.
+
+Překvapení: parcela st. 11/4 má jen 1 m². Na přiblížení 18 měří na obrazovce asi dva pixely a test v prohlížeči se do ní nestrefil. Proto ji test vybírá na přiblížení 21.
+
 ### Překryvné vrstvy a zdroje dat
 
-- **Shapefile** z LPIS a z HEIS VÚV čteme vlastní malou čtečkou ([ADR 0006](docs/adr/0006-shapefile-ctene-vlastni-ctecku.md)). Celostátní soubor Q100 má 642 MB, čtečka z něj pustí dál jen kroužky kolem importovaných obcí.
+- **Shapefile** z LPIS a z HEIS VÚV čteme vlastní malou čtečkou ([ADR 0007](docs/adr/0007-shapefile-ctene-vlastni-ctecku.md)). Celostátní soubor Q100 má 642 MB, čtečka z něj pustí dál jen kroužky kolem importovaných obcí.
 - **Uživatel půdy** (`ID_UZ`) zůstává jen v databázi. Testy hlídají, že ho nemají dlaždice ani detail parcely ([ADR 0004](docs/adr/0004-udaje-katastru-jen-pro-admina.md)).
 - **Průnik s parcelou** pod 10 m² nebo pod 1 % výměry nebereme v úvahu. Platí pro LPIS, Q100 i chráněná území.
 - **Podkladové mapy a katastrální mapa** ČÚZK načítá prohlížeč přímo ze služeb ČÚZK. Když nejdou, mapa funguje dál a ukáže krátké upozornění. Nad cizí podkladovou mapou skrýváme barvy parcel, obrysy zůstávají.
