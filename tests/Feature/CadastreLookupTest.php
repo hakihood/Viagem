@@ -11,9 +11,8 @@ use Viagem\Tests\Support\TestApp;
 
 /*
  * The cadastre lookup of a parcel for the admin (ADR 0002 and 0004). The REST API is played
- * by CadastreStub with responses recorded from the real API. Responses with data need a real
- * API key to record (tests/Fixtures/cadastre/record.php), the tests that replay them wait
- * for those recordings.
+ * by CadastreStub with responses recorded from the real API on 2026-12-15
+ * (tests/Fixtures/cadastre/record.php), or with a bare status code and no body.
  */
 
 const STUB_HEADER_VALUE = 'key-of-the-test-0f3a9c';
@@ -47,13 +46,6 @@ function app_with_cadastre(CadastreStub $stub, string $timeout = '5', ?Clock $cl
     ]);
 }
 
-function recording_missing(string $name): bool
-{
-    return !is_file(__DIR__ . '/../Fixtures/cadastre/' . $name);
-}
-
-const AWAITS_RECORDING = 'Needs a response of the real API recorded with a key, see tests/Fixtures/cadastre/record.php';
-
 beforeEach(function (): void {
     CadastreStub::start();
 });
@@ -62,8 +54,12 @@ afterEach(function (): void {
     CadastreStub::current()->stop();
 });
 
-it('gives only links to the cadastre without an API key', function (): void {
-    $app = TestApp::bootWithParcels(environment: ['APP_DEMO' => '1', 'CADASTRE_API_KEY' => '']);
+it('gives only links to the cadastre without an API key', function (string $key): void {
+    $app = TestApp::bootWithParcels(environment: [
+        'APP_DEMO' => '1',
+        'CADASTRE_API_KEY' => $key,
+        'CADASTRE_API_URL' => CadastreStub::current()->url,
+    ]);
 
     expect(cadastre_lookup($app))->toBe([
         'status' => 'notConfigured',
@@ -75,7 +71,12 @@ it('gives only links to the cadastre without an API key', function (): void {
         'url' => 'https://nahlizenidokn.cuzk.gov.cz/ZobrazObjekt.aspx?typ=parcela&id=1753233604',
         'fallbackUrl' => 'https://vdp.cuzk.gov.cz/vdp/ruian/parcely/1753233604',
     ]);
-});
+    expect(CadastreStub::current()->requests())->toBe([]);
+})->with([
+    'empty' => [''],
+    // The placeholder in .env until a real key is filled in
+    'placeholder' => ['SEM_VLOZTE_KLIC'],
+]);
 
 it('sends the API key to the cadastre only, and tells when the key is refused', function (): void {
     CadastreStub::current()->replay('/api/v1/Parcely/1753233604', 'parcel-unauthorized.http');
@@ -105,9 +106,14 @@ it('gives up on an API that does not answer in time', function (): void {
     CadastreStub::current()->status('/api/v1/Parcely/1753233604', 200, delay: 3.0);
     $app = app_with_cadastre(CadastreStub::current(), timeout: '1');
 
+    $admin = demo_admin($app);
+
     $started = microtime(as_float: true);
-    expect(cadastre_lookup($app)['status'])->toBe('unavailable');
-    expect(microtime(as_float: true) - $started)->toBeLessThan(2.5);
+    $response = admin_request($app, 'GET', '/api/admin/parcels/1753233604/cadastre', session: $admin);
+    $waited = microtime(as_float: true) - $started;
+
+    expect(json_body($response))->toMatchArray(['status' => 'unavailable']);
+    expect($waited)->toBeLessThan(2.5);
 });
 
 it('asks again after an outage instead of keeping it', function (): void {
@@ -124,7 +130,7 @@ it('looks a parcel up by katastrální území and parcelní číslo when its id
     int $id,
     array $query,
 ): void {
-    CadastreStub::current()->status('/api/v1/Parcely/' . $id, 404);
+    CadastreStub::current()->replay('/api/v1/Parcely/' . $id, 'parcel-not-found.http');
     CadastreStub::current()->status('/api/v1/Parcely/Vyhledani', 500);
     $app = app_with_cadastre(CadastreStub::current());
 
@@ -181,42 +187,59 @@ it('shows the list vlastnictví number, the plomby and the calls left', function
     CadastreStub::current()->replay('/api/v1/AplikacniSluzby/StavUctu', 'account.http');
     $app = app_with_cadastre(CadastreStub::current());
 
-    // Nahlížení do KN shows st. 11/4 on list vlastnictví 10001 (docs/research/overene-zdroje.md).
-    $lookup = cadastre_lookup($app);
-    expect($lookup['status'])->toBe('found');
-    expect($lookup['ownershipSheet'])->toBe(10_001);
-    expect($lookup['plombs'])->toBeArray();
-    expect($lookup['callsMade'])->toBeInt();
-    expect($lookup['callLimit'])->toBeIn([500, 1_000]);
-})->skip(recording_missing('parcel-1753233604.http') || recording_missing('account.http'), AWAITS_RECORDING);
+    // The API knows the parcel by its RÚIAN id. Nahlížení do KN also shows st. 11/4 on list
+    // vlastnictví 10001 (docs/research/overene-zdroje.md). It was the first call of the day.
+    expect(cadastre_lookup($app))->toMatchArray([
+        'status' => 'found',
+        'ownershipSheet' => 10_001,
+        'plombs' => [],
+        'callsMade' => 1,
+        'callLimit' => 500,
+        'dataAsOf' => '2026-12-15T14:00:00',
+    ]);
+});
 
 it('finds a parcel by its parcelní číslo when the API does not know its id', function (): void {
-    CadastreStub::current()->status('/api/v1/Parcely/1753233604', 404);
+    CadastreStub::current()->replay('/api/v1/Parcely/1753233604', 'parcel-not-found.http');
     CadastreStub::current()->replay('/api/v1/Parcely/Vyhledani', 'parcel-search-1753233604.http');
     CadastreStub::current()->replay('/api/v1/AplikacniSluzby/StavUctu', 'account.http');
     $app = app_with_cadastre(CadastreStub::current());
 
-    expect(cadastre_lookup($app))->toMatchArray(['status' => 'found', 'ownershipSheet' => 10_001]);
-})->skip(recording_missing('parcel-search-1753233604.http') || recording_missing('account.http'), AWAITS_RECORDING);
+    expect(cadastre_lookup($app))->toMatchArray(['status' => 'found', 'ownershipSheet' => 10_001, 'callsMade' => 2]);
+});
+
+it('says when the cadastre knows the parcel neither by id nor by parcelní číslo', function (): void {
+    CadastreStub::current()->replay('/api/v1/Parcely/1761072604', 'parcel-not-found.http');
+    CadastreStub::current()->replay('/api/v1/Parcely/Vyhledani', 'parcel-search-none.http');
+    CadastreStub::current()->replay('/api/v1/AplikacniSluzby/StavUctu', 'account.http');
+    $app = app_with_cadastre(CadastreStub::current());
+
+    expect(cadastre_lookup($app, LOOKUP_LAND_PARCEL))->toMatchArray([
+        'status' => 'notFound',
+        'ownershipSheet' => null,
+        'plombs' => [],
+    ]);
+});
 
 it('keeps an answer for 24 hours and asks for the call limit once a day', function (): void {
-    CadastreStub::current()->replay('/api/v1/Parcely/1753233604', 'parcel-1753233604.http');
+    CadastreStub::current()->replay('/api/v1/Parcely/1761072604', 'parcel-1761072604.http');
     CadastreStub::current()->replay('/api/v1/AplikacniSluzby/StavUctu', 'account.http');
     $clock = new FrozenClock('2026-12-15T10:00:00+01:00');
     $app = app_with_cadastre(CadastreStub::current(), clock: $clock);
 
-    cadastre_lookup($app);
+    // 1042/16 in KÚ Jičín is on list vlastnictví 9589 as the API answered.
+    cadastre_lookup($app, LOOKUP_LAND_PARCEL);
     $clock->set('2026-12-16T09:59:00+01:00');
-    expect(cadastre_lookup($app)['ownershipSheet'])->toBe(10_001);
+    expect(cadastre_lookup($app, LOOKUP_LAND_PARCEL))->toMatchArray(['ownershipSheet' => 9_589, 'callLimit' => 500]);
     expect(array_column(CadastreStub::current()->requests(), 'path'))->toBe([
-        '/api/v1/Parcely/1753233604',
+        '/api/v1/Parcely/1761072604',
         '/api/v1/AplikacniSluzby/StavUctu',
     ]);
 
     $clock->set('2026-12-16T10:01:00+01:00');
-    cadastre_lookup($app);
+    cadastre_lookup($app, LOOKUP_LAND_PARCEL);
     expect(array_column(CadastreStub::current()->requests(), 'path'))->toHaveCount(4);
-})->skip(recording_missing('parcel-1753233604.http') || recording_missing('account.http'), AWAITS_RECORDING);
+});
 
 /*
  * The contract with the real API, on demand and with the key from .env:

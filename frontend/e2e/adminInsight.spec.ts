@@ -3,7 +3,8 @@ import { expect, test } from "@playwright/test";
 /** 1042/16 in KÚ Jičín, an ovocný sad of 11 417 m² with three bonitované díly in the fixture. */
 const ORCHARD = 1_761_072_604;
 
-// The stack needs the fixture parcels first: `npm run e2e:data`. It runs without a cadastre API key.
+// The stack needs the fixture parcels first: `npm run e2e:data`. With a cadastre API key in .env
+// the admin sees the list vlastnictví, without one a note.
 test("the admin sees the price, the třída ochrany and the cadastre note of a parcel", async ({
   page,
 }) => {
@@ -26,7 +27,7 @@ test("the admin sees the price, the třída ochrany and the cadastre note of a p
   await expect(admin).toContainText("118 897");
   await expect(admin).toContainText("vyhlášky č. 441/2013 Sb.");
   await expect(admin).toContainText("I, IV");
-  await expect(admin).toContainText("Klíč k API tu není nastavený");
+  await expect(admin).toContainText(/List vlastnictví|Klíč k API tu není nastavený/);
 
   // The admin filters and the block finder.
   await page.getByRole("button", { name: "Admin" }).click();

@@ -307,7 +307,7 @@ Admin vidí u parcely číslo listu vlastnictví a plomby. Bez klíče k API dos
 
 **Zpracování:**
 
-- Klíč čte server z proměnné prostředí `CADASTRE_API_KEY`. Bez ní se API nevolá.
+- Klíč čte server z proměnné prostředí `CADASTRE_API_KEY`. Bez ní a se zástupným textem `SEM_VLOZTE_KLIC` se API nevolá.
 - Parcelu hledáme podle id z RÚIAN. Když ho API nezná (404), hledáme ji podle katastrálního území a parcelního čísla přes `Parcely/Vyhledani`.
 - Z odpovědi bereme `lv.cislo`, `rizeniPlomby`, `aktualnostDatK` a `provedenoVolani`. Typy řízení pojmenováváme podle specifikace (V vklad, Z záznam, PGP potvrzení geometrického plánu, PD podací deník, ZPV pomocné řízení V).
 - Odpověď s parcelou nebo s jistotou, že parcela neexistuje, držíme 24 hodin. Limit volání z `StavUctu` zjišťujeme jednou za 24 hodin. Zbývající volání ukazujeme jako `limitVolani` minus `provedenoVolani`.
@@ -315,7 +315,8 @@ Admin vidí u parcely číslo listu vlastnictví a plomby. Bez klíče k API dos
 
 **Známé odchylky:**
 
-- Zatím jsme neměli klíč. Neověřili jsme proto, že `id` v API je totéž co id parcely z RÚIAN, ani tvar odpovědi s daty. Odpověď bez platného klíče (401) jsme nahráli 15. 12. 2026. Testy odpovědí s daty čekají na nahrávku skriptem `tests/Fixtures/cadastre/record.php`.
+- Id parcely v API je totéž co id parcely z RÚIAN. Ověřeno 15. 12. 2026 na st. 11/4 a 1042/16 v k. ú. Jičín. Hledání podle parcelního čísla je proto jen záloha.
+- Testy přehrávají odpovědi nahrané 15. 12. 2026 skriptem `tests/Fixtures/cadastre/record.php`. Žádná z nahraných parcel neměla plombu, čtení plomb proto stojí jen na specifikaci API.
 - Nevíme, jestli se volání `StavUctu` počítá do limitu. Proto ho voláme jen jednou denně.
 - Údaje v cache mohou být až 24 hodin staré. Číslo zbývajících volání z cache je ke chvíli dotazu.
 

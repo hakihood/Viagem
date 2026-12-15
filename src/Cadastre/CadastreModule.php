@@ -21,13 +21,16 @@ final class CadastreModule implements Module
 {
     public const string API = 'https://api-kn.cuzk.gov.cz';
 
+    /** What .env holds until a real key is filled in. It counts as no key. */
+    public const string KEY_PLACEHOLDER = 'SEM_VLOZTE_KLIC';
+
     #[Override]
     public function wire(Container $container): void
     {
         $container->set(CadastreGateway::class, static function (Container $c): CadastreGateway {
             $environment = $c->get(Environment::class);
             $key = $environment->get('CADASTRE_API_KEY', '');
-            if ($key === '') {
+            if ($key === '' || $key === self::KEY_PLACEHOLDER) {
                 return new LinkOnlyCadastre();
             }
 
