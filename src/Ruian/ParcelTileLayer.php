@@ -12,10 +12,10 @@ use Viagem\Tiles\TileLayer;
 final class ParcelTileLayer
 {
     /**
-     * Parcel numbers are only legible this close. Farther tiles leave them out together with
-     * the area, which would make the tiles of the whole district several times heavier.
+     * Parcel numbers are only legible this close, so farther tiles leave them out. The area
+     * stays in every tile, because the map filters parcels by it at every zoom.
      */
-    public const int DETAILS_FROM_ZOOM = 15;
+    public const int NUMBERS_FROM_ZOOM = 15;
 
     public static function create(): TileLayer
     {
@@ -43,7 +43,7 @@ final class ParcelTileLayer
                         END
                     ) AS geom,
                     land_type,
-                    CASE WHEN z >= %1$d THEN area END AS area,
+                    area,
                     CASE WHEN z >= %1$d THEN label END AS number
                 FROM parcel JOIN tile ON geom_3857 && buffered
                 UNION ALL
@@ -53,7 +53,7 @@ final class ParcelTileLayer
                     CROSS JOIN ST_Transform(definition_point, 3857) AS label_point
                 WHERE z >= %1$d AND ST_Intersects(label_point, envelope)
                 -- Neighbours in the tile look alike, so brotli packs them better.
-                ORDER BY land_type, id', self::DETAILS_FROM_ZOOM),
+                ORDER BY land_type, id', self::NUMBERS_FROM_ZOOM),
             // Measured on the densest tiles of okres Jičín: a grid of 256 units keeps them at
             // about half the size with 4096. One unit is then 2 to 4 pixels, which a
             // mosaic of filled parcels hides. Outlines show from zoom 14, so does the fine grid.

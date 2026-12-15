@@ -71,21 +71,33 @@ Zatím nevyplněno.
 
 Zatím nevyplněno.
 
-## Druhy pozemku
+## Druhy pozemku, způsoby využití a způsoby ochrany
 
-Názvy druhů pozemku v legendě mapy.
+Parcela v RÚIAN nese jen kódy. Názvy k nim bereme z číselníků ČÚZK a ukazujeme je doslova, i se zkratkami, které ČÚZK používá (třeba „pam. rezervace - budova, pozemek v památkové rezervaci“).
 
-**Adresa:** číselník ČÚZK `https://services.cuzk.gov.cz/sestavy/cis/SC_D_POZEMKU.zip`, CSV v kódování Windows-1250 se sloupci `KOD;NAZEV;...`.
+**Adresa:** `https://services.cuzk.gov.cz/sestavy/cis/<číselník>.zip`, číselníky ISKN popisuje stránka https://cuzk.gov.cz/Katastr-nemovitosti/Poskytovani-udaju-z-KN/Ciselniky-ISKN.aspx
 
-**Licence:** data ČÚZK pod CC BY 4.0, viz oddíl o parcelách.
+- druh pozemku: `SC_D_POZEMKU`
+- způsob využití pozemku: `SC_ZP_VYUZITI_POZ`
+- způsob ochrany nemovitosti: `SC_ZP_OCHRANY_NEM`, typy ochrany v `SC_T_OCHRANY_NEM`
 
-**Uvedení zdroje:** „ČÚZK, [rok]“ jako u parcel.
+**Licence:** stránka číselníků ani archivy licenci neuvádějí.
 
-**Datum dat:** číselník stažen 15. 12. 2026.
+**Uvedení zdroje:** názvy jsou součástí údajů o parcele, uvádíme je spolu s RÚIAN jako „ČÚZK, [rok]“.
 
-**Zpracování:** názvy jsou beze změny v `frontend/src/map/landTypes.ts`. Barvy jsou naše.
+**Datum dat:** staženo 15. 12. 2026. Soubory jsou v kódování Windows-1250.
 
-**Známé odchylky:** kód 8 (trvalý travní porost) platil jen do 1. 9. 2000, proto v legendě není. Chmelnice v okrese Jičín žádná není, v legendě je kvůli úplnosti.
+**Zpracování:**
+
+- Číselníky jsou přepsané do migrace `src/Ruian/migrations/20261215130000_create_code_lists.sql` beze změny kódů a názvů.
+- Necháváme i kódy, které už neplatí (třeba druh pozemku 8), protože je mohou nést starší záznamy.
+- Filtr druhu pozemku na mapě nabízí jen platné kódy.
+- Legenda mapy ukazuje platné druhy pozemku. Názvy jsou beze změny v `frontend/src/map/landTypes.ts`, barvy jsou naše.
+
+**Známé odchylky:**
+
+- Chmelnice v okrese Jičín žádná není, v legendě je kvůli úplnosti.
+- RÚIAN nemá vlastní číselník způsobů ochrany, používá kódy katastru. Shodu jsme ověřili na souborech obcí Jičín a Veliš: u všech 10 použitých kódů odpovídá typ ochrany v RÚIAN (`TypOchranyKod`) typu v `SC_ZP_OCHRANY_NEM`.
 
 ## LPIS
 
@@ -141,7 +153,15 @@ Zatím nevyplněno.
 
 ## Nahlížení do katastru nemovitostí
 
-Zatím nevyplněno.
+Detail parcely má tlačítko, které parcelu otevře v Nahlížení do KN. Data odtud nestahujeme, jen na ně odkazujeme.
+
+**Adresa:** `https://nahlizenidokn.cuzk.gov.cz/ZobrazObjekt.aspx?typ=parcela&id=<Id parcely z RÚIAN>`. Oficiální popis formátu neexistuje. Odkaz jsme ověřili ručně v prohlížeči pro st. 11/4 v k. ú. Jičín (id 1753233604).
+
+**Záloha:** stránka parcely ve Veřejném dálkovém přístupu k RÚIAN, `https://vdp.cuzk.gov.cz/vdp/ruian/parcely/<Id>`. Detail ji nabízí pod tlačítkem pro případ, že Nahlížení nefunguje.
+
+**Podmínky:** „jakékoli získávání nebo vytěžování dat automatizovanými prostředky není dovoleno.“ Proto jde jen o odkaz, který otevře člověk sám.
+
+**Zpracování:** žádné. Odkaz skládá server z id parcely, stránku nikdy nevolá.
 
 ## Knihovny a nástroje
 
