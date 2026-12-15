@@ -32,17 +32,52 @@ final readonly class VfrSource
     public function municipality(int $code, DateTimeImmutable $date, callable $use): mixed
     {
         $name = sprintf('%s_OB_%d_UKSH.xml.zip', $date->format('Ymd'), $code);
+
+        return $this->open(
+            $name,
+            $use,
+            missing: static fn(): never => throw new RuntimeException(sprintf('%s does not exist.', $name)),
+        );
+    }
+
+    /**
+     * Hands a local copy of the change file of the whole country for one day to $use.
+     *
+     * @template T
+     * @param callable(VfrFile): T $use
+     * @return T|null null when there is no file for the day, which ČÚZK does on days without
+     *     changes (FAQ VFR, question 17), and for today until the file is out after midnight
+     */
+    public function changes(DateTimeImmutable $day, callable $use): mixed
+    {
+        return $this->open(self::changeFileName($day), $use, missing: static fn(): null => null);
+    }
+
+    public static function changeFileName(DateTimeImmutable $day): string
+    {
+        return sprintf('%s_ST_ZKSH.xml.zip', $day->format('Ymd'));
+    }
+
+    /**
+     * @template T
+     * @template M
+     * @param callable(VfrFile): T $use
+     * @param callable(): M $missing called when the server or the directory has no such file
+     * @return T|M
+     */
+    private function open(string $name, callable $use, callable $missing): mixed
+    {
         if (is_dir($this->location)) {
-            return $use(new VfrFile($this->location . '/' . $name));
+            $path = $this->location . '/' . $name;
+
+            return is_file($path) ? $use(new VfrFile($path)) : $missing();
         }
 
         $directory = sprintf('%s/vfr-%s', sys_get_temp_dir(), bin2hex(random_bytes(8)));
         mkdir($directory);
         $path = $directory . '/' . $name;
         try {
-            self::download($this->location . '/' . $name, $path);
-
-            return $use(new VfrFile($path));
+            return self::download($this->location . '/' . $name, $path) ? $use(new VfrFile($path)) : $missing();
         } finally {
             if (is_file($path)) {
                 unlink($path);
@@ -51,7 +86,10 @@ final readonly class VfrSource
         }
     }
 
-    private static function download(string $url, string $path): void
+    /**
+     * @return bool false when the server answers 404 Not Found
+     */
+    private static function download(string $url, string $path): bool
     {
         $file = fopen($path, mode: 'wb');
         $request = curl_init($url);
@@ -69,7 +107,13 @@ final readonly class VfrSource
         $done = curl_exec($request);
         fclose($file);
         if ($done === false) {
+            if (curl_getinfo($request, CURLINFO_RESPONSE_CODE) === 404) {
+                return false;
+            }
+
             throw new RuntimeException(sprintf('Cannot download %s: %s', $url, curl_error($request)));
         }
+
+        return true;
     }
 }

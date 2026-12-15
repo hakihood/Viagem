@@ -149,6 +149,14 @@ Ostatní části aplikace si pamatují jen id parcely bez cizího klíče. Katas
 
 Překvapilo nás, že bonitované díly někdy nepokryjí celou parcelu. Rozdíl 1 nebo 2 m² je zaokrouhlení. Větší rozdíl znamená, že část parcely BPEJ opravdu nemá, a ten necháváme být. Čísla jsou v [docs/zdroje-dat.md](docs/zdroje-dat.md).
 
+### Denní změny z RÚIAN
+
+Plánovač každou noc spustí `ruian:sync`. Ten stáhne soubory změn od data našich dat a použije je po sobě. Když soubor v řadě chybí, naimportuje celý okres znovu. Měsíční import je `ruian:sync --full-import`, takže po něm hned přijdou změny od začátku měsíce. Proč stav synchronizace je datum dat, popisuje [ADR 0008](docs/adr/0008-denni-zmeny-navazuji-na-datum-dat.md).
+
+Překvapilo nás, že návaznost na soubory obcí FAQ ČÚZK nepopisuje. Ověřili jsme ji na číslech transakcí v hlavičkách. Soubory obcí k 30. 11. končí stejnou transakcí jako soubor změn za 30. 11.
+
+Ze souborů změn bereme jen parcely. Adresy a hranice se obnoví s měsíčním importem.
+
 ### Dlaždice a brotli
 
 Dlaždice jsou v databázi zabalené metodou brotli. Chrome i Firefox ji ale přijímají jen přes HTTPS a na localhostu, ověřili jsme to v obou. Když mapu otevřete z telefonu přes adresu počítače v místní síti, server dlaždici přebalí do gzipu.

@@ -12,6 +12,7 @@ use Viagem\Kernel\Container;
 use Viagem\Kernel\Environment;
 use Viagem\Kernel\Module;
 use Viagem\Platform\Datasets;
+use Viagem\Ruian\ParcelListeners;
 use Viagem\Tiles\TileStore;
 
 /**
@@ -62,6 +63,10 @@ final class OverlaysModule implements Module
             ParcelOverlays::class,
             static fn(Container $c): ParcelOverlays => new ParcelOverlays($c->get(PDO::class)),
         );
+        $container->set(LpisLinks::class, static fn(Container $c): LpisLinks => new LpisLinks($c->get(PDO::class)));
+        $container->get(ParcelListeners::class)->add(static function () use ($container): void {
+            $container->get(LpisLinks::class)->recompute();
+        });
         $container->get(\Viagem\Tiles\TileLayers::class)->add(TileLayers::lpis());
         $container->get(\Viagem\Tiles\TileLayers::class)->add(TileLayers::floodZones());
         $container->get(\Viagem\Tiles\TileLayers::class)->add(TileLayers::protectedAreas());

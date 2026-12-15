@@ -21,6 +21,8 @@ const CADASTRAL_AREAS = [
     // obec Veliš
     778_133, // Veliš u Jičína
     778_141, // Vesec u Jičína
+    // obec Libuň, only the katastrální území with the parcels of the change file
+    683_523, // Libuň
 ];
 
 /** @var list<string> $argv */

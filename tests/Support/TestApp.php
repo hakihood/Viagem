@@ -81,7 +81,7 @@ final class TestApp
     /**
      * Runs a console command that must succeed and returns its output.
      *
-     * @param array<string, string|list<string>> $input
+     * @param array<string, string|bool|list<string>> $input
      */
     public static function run(Application $app, array $input): string
     {
