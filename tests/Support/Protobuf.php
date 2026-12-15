@@ -19,7 +19,9 @@ final class Protobuf
     ) {}
 
     /**
-     * @return list<array{int, string|int}> field number and value of each field
+     * Fixed size values are read as the floating point numbers vector tiles keep in them.
+     *
+     * @return list<array{int, string|int|float}> field number and value of each field
      */
     public static function fields(string $bytes): array
     {
@@ -31,7 +33,9 @@ final class Protobuf
                 $tag >> 3,
                 match ($tag & 7) {
                     0 => $reader->varint(),
+                    1 => self::number('e', $reader->take(8)),
                     2 => $reader->take($reader->varint()),
+                    5 => self::number('g', $reader->take(4)),
                     default => throw new UnexpectedValueException('Wire type not used by our tiles.'),
                 },
             ];
@@ -52,6 +56,14 @@ final class Protobuf
         }
 
         return $values;
+    }
+
+    private static function number(string $format, string $bytes): float
+    {
+        /** @var array{1: float} $unpacked */
+        $unpacked = unpack($format, $bytes);
+
+        return $unpacked[1];
     }
 
     private function varint(): int

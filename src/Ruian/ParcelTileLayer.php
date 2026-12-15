@@ -5,13 +5,15 @@ declare(strict_types=1);
 namespace Viagem\Ruian;
 
 use Viagem\Tiles\TileLayer;
-use Viagem\Tiles\TileStore;
 
 /**
  * The public tile layer of parcels. The feature id is the RÚIAN id of the parcel.
  */
 final class ParcelTileLayer
 {
+    /** Parcel numbers are only legible this close, so farther tiles leave them out. */
+    public const int NUMBERS_FROM_ZOOM = 15;
+
     public static function create(): TileLayer
     {
         return new TileLayer(
@@ -25,17 +27,18 @@ final class ParcelTileLayer
                 (SELECT 'ČÚZK, ' || extract(year FROM dataset_date) FROM dataset WHERE name = 'ruian'),
                 'ČÚZK'
             )",
-            features: sprintf(
-                'SELECT
+            // Every parcel is in every tile it reaches, at every zoom. A parcel too small for
+            // the grid of the tile, which ST_AsMVTGeom would drop, stays as a point.
+            features: sprintf('SELECT
                     id,
-                    ST_AsMVTGeom(geom_3857, envelope, %d, %d) AS geom,
+                    coalesce(
+                        ST_AsMVTGeom(geom_3857, envelope, extent, buffer),
+                        ST_AsMVTGeom(ST_PointOnSurface(geom_3857), envelope, extent, buffer)
+                    ) AS geom,
                     land_type,
                     area,
-                    label AS number
-                FROM parcel JOIN tile ON geom_3857 && buffered',
-                TileStore::EXTENT,
-                TileStore::BUFFER,
-            ),
+                    CASE WHEN z >= %d THEN label END AS number
+                FROM parcel JOIN tile ON geom_3857 && buffered', self::NUMBERS_FROM_ZOOM),
         );
     }
 }

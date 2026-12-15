@@ -196,3 +196,134 @@ it('has no layer, tile or version that was not built', function (string $path): 
     'column outside the pyramid' => '/api/tiles/VERSION/parcels/16/65536/22102',
     'number too large for the database' => '/api/tiles/VERSION/parcels/16/99999999999999999999/22102',
 ]);
+
+/**
+ * The tiles of one zoom that cover the bounds of a TileJSON, with the formula on
+ * https://wiki.openstreetmap.org/wiki/Slippy_map_tilenames
+ *
+ * @param list<float> $bounds west, south, east, north
+ * @return list<list<int>>
+ */
+function tiles_covering(array $bounds, int $z): array
+{
+    [$west, $south, $east, $north] = $bounds;
+    $column = static fn(float $longitude): int => (int) floor((($longitude + 180) / 360) * (2 ** $z));
+    $row = static fn(float $latitude): int => (int) floor(
+        ((1 - (log(tan(deg2rad($latitude)) + (1 / cos(deg2rad($latitude)))) / M_PI)) / 2) * (2 ** $z),
+    );
+    $tiles = [];
+    foreach (range($column($west), $column($east)) as $x) {
+        foreach (range($row($north), $row($south)) as $y) {
+            $tiles[] = [$z, $x, $y];
+        }
+    }
+
+    return $tiles;
+}
+
+/**
+ * @param list<int> $tile
+ * @return array<string, list<array{id: int, type: string, properties: array<string, string|int|float>}>>
+ */
+function decoded_tile(Application $app, string $template, array $tile): array
+{
+    $response = fetch_tile($app, $template, $tile);
+    if ($response->getStatusCode() === 204) {
+        return [];
+    }
+
+    return MvtDecoder::features((string) brotli_uncompress((string) $response->getBody()));
+}
+
+it('has every parcel in the tiles of every zoom, the whole district view included', function (): void {
+    $app = TestApp::bootWithParcels();
+    $tileJson = tile_json($app, layer: 'parcels');
+
+    foreach (range($tileJson['minzoom'], $tileJson['maxzoom']) as $z) {
+        $ids = [];
+        foreach (tiles_covering($tileJson['bounds'], $z) as $tile) {
+            foreach (decoded_tile($app, $tileJson['tiles'][0], $tile)['parcels'] ?? [] as $parcel) {
+                $ids[$parcel['id']] = true;
+            }
+        }
+        // All 289 parcels of the Jičín excerpt, see RuianImportTest.
+        expect(count($ids))->toBe(289, sprintf('zoom %d', $z));
+    }
+});
+
+it('leaves parcel numbers out of the tiles until the map is zoomed in close', function (): void {
+    $app = TestApp::bootWithParcels();
+    $template = tile_json($app, layer: 'parcels')['tiles'][0];
+
+    $far = decoded_tile($app, $template, tiles_covering([15.3507, 50.436, 15.3507, 50.436], z: 14)[0])['parcels'];
+    $close = decoded_tile($app, $template, tiles_covering([15.3507, 50.436, 15.3507, 50.436], z: 15)[0])['parcels'];
+
+    expect(array_keys($far[0]['properties']))
+        ->toBe(['land_type', 'area'])
+        ->and(array_keys($close[0]['properties']))
+        ->toBe(['land_type', 'area', 'number']);
+});
+
+it('keeps every tile under the 200 kB budget', function (string $layer): void {
+    $app = TestApp::bootWithParcels();
+    $tileJson = tile_json($app, $layer);
+
+    $largest = 0;
+    foreach (range($tileJson['minzoom'], $tileJson['maxzoom']) as $z) {
+        foreach (tiles_covering($tileJson['bounds'], $z) as $tile) {
+            $largest = max($largest, strlen((string) fetch_tile($app, $tileJson['tiles'][0], $tile)->getBody()));
+        }
+    }
+
+    expect($largest)->toBeGreaterThan(0)->toBeLessThan(200_000);
+})->with(['parcels', 'municipalities', 'cadastral_areas']);
+
+it('tells how long the worker took to serve a tile', function (): void {
+    $app = TestApp::bootWithParcels();
+
+    $response = fetch_tile($app, tile_json($app, layer: 'parcels')['tiles'][0], SQUARE_Z16);
+
+    expect($response->getHeaderLine('Server-Timing'))->toMatch('/^tile;dur=\d+(\.\d+)?$/');
+});
+
+it('draws the obce and katastrální území with their names and extents', function (
+    string $layer,
+    int $code,
+    string $name,
+): void {
+    $app = TestApp::bootWithParcels();
+    $tileJson = tile_json($app, $layer);
+
+    // The whole district view.
+    $features = [];
+    foreach (tiles_covering($tileJson['bounds'], z: 9) as $tile) {
+        array_push($features, ...decoded_tile($app, $tileJson['tiles'][0], $tile)[$layer] ?? []);
+    }
+    $ours = array_values(array_filter($features, static fn(array $feature): bool => $feature['id'] === $code));
+    $area = array_values(array_filter($ours, static fn(array $feature): bool => $feature['type'] === 'Polygon'));
+    $label = array_values(array_filter($ours, static fn(array $feature): bool => $feature['type'] === 'Point'));
+
+    expect($label)->toHaveCount(1)->and($label[0]['properties'])->toBe(['name' => $name]);
+
+    // The extent lets a tap zoom to the whole area, also when it spans more tiles.
+    expect($area)->not->toBeEmpty();
+    /** @var array{west: float, south: float, east: float, north: float} $extent */
+    $extent = $area[0]['properties'];
+    ['west' => $west, 'south' => $south, 'east' => $east, 'north' => $north] = $extent;
+    expect($west)
+        ->toBeLessThan(15.3507)
+        ->and($east)
+        ->toBeGreaterThan(15.3507)
+        ->and($south)
+        ->toBeLessThan(50.436)
+        ->and($north)
+        ->toBeGreaterThan(50.436)
+        // Both are a few kilometres across, far less than a tenth of a degree.
+        ->and($east - $west)
+        ->toBeLessThan(0.2)
+        ->and($north - $south)
+        ->toBeLessThan(0.1);
+})->with([
+    'obec' => ['municipalities', TestApp::MUNICIPALITY, 'Jičín'],
+    'katastrální území' => ['cadastral_areas', 659_541, 'Jičín'],
+]);

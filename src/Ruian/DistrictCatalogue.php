@@ -40,7 +40,7 @@ final readonly class DistrictCatalogue
         }
 
         $codes = [];
-        foreach (array_slice(explode("\n", trim(str_replace("\r", '', $csv))), offset: 1) as $line) {
+        foreach (array_slice(explode("\n", trim(str_replace("\r", replace: '', subject: $csv))), offset: 1) as $line) {
             $codes[] = (int) explode(';', $line, limit: 2)[0];
         }
         if ($codes === []) {

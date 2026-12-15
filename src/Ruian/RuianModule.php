@@ -47,7 +47,10 @@ final class RuianModule implements Module
                 $c->get(RuianStore::class),
             ),
         );
-        $container->get(TileLayers::class)->add(ParcelTileLayer::create());
+        $layers = $container->get(TileLayers::class);
+        $layers->add(ParcelTileLayer::create());
+        $layers->add(BoundaryTileLayer::municipalities());
+        $layers->add(BoundaryTileLayer::cadastralAreas());
     }
 
     #[Override]

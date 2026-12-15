@@ -27,6 +27,18 @@ final readonly class TileHandler implements RequestHandlerInterface
     #[Override]
     public function handle(ServerRequestInterface $request): ResponseInterface
     {
+        $started = hrtime(as_number: true);
+        $response = $this->tile($request);
+
+        // The time from the request to the response at the worker, for the performance report.
+        return $response->withHeader('Server-Timing', sprintf(
+            'tile;dur=%.2F',
+            (hrtime(as_number: true) - $started) / 1_000_000,
+        ));
+    }
+
+    private function tile(ServerRequestInterface $request): ResponseInterface
+    {
         $tile = TileId::tryFrom(
             RouteAttribute::integer($request, 'z'),
             RouteAttribute::integer($request, 'x'),
