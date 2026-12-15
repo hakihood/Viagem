@@ -1,0 +1,62 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Viagem\Tiles;
+
+use Nyholm\Psr7\Response;
+use Override;
+use Psr\Http\Message\ResponseInterface;
+use Psr\Http\Message\ServerRequestInterface;
+use Psr\Http\Server\RequestHandlerInterface;
+use Viagem\Kernel\Json;
+use Viagem\Kernel\RouteAttribute;
+
+/**
+ * GET /api/tiles/{version}/{layer}/{z}/{x}/{y}: one vector tile. The version in the URL
+ * changes with the data, so browsers may keep the tile forever.
+ */
+final readonly class TileHandler implements RequestHandlerInterface
+{
+    private const string FOREVER = 'public, max-age=31536000, immutable';
+
+    public function __construct(
+        private TileStore $store,
+    ) {}
+
+    #[Override]
+    public function handle(ServerRequestInterface $request): ResponseInterface
+    {
+        $tile = TileId::tryFrom(
+            RouteAttribute::integer($request, 'z'),
+            RouteAttribute::integer($request, 'x'),
+            RouteAttribute::integer($request, 'y'),
+        );
+        $data = $tile instanceof TileId
+            ? $this->store->tile(
+                RouteAttribute::text($request, 'version'),
+                RouteAttribute::text($request, 'layer'),
+                $tile,
+            )
+            : null;
+        if ($data === null) {
+            return Json::response(['error' => 'not_found'], 404)->withHeader('Cache-Control', 'no-store');
+        }
+        if ($data === '') {
+            return new Response(204, ['Cache-Control' => self::FOREVER]);
+        }
+
+        $headers = [
+            'Content-Type' => 'application/vnd.mapbox-vector-tile',
+            'Cache-Control' => self::FOREVER,
+            'Vary' => 'Accept-Encoding',
+        ];
+        // Browsers ask for brotli only over HTTPS and on localhost. Others get the tile
+        // unpacked, and the web server compresses it with what they know.
+        if (preg_match('/\bbr\b/', $request->getHeaderLine('Accept-Encoding')) !== 1) {
+            return new Response(200, $headers, (string) brotli_uncompress($data));
+        }
+
+        return new Response(200, [...$headers, 'Content-Encoding' => 'br'], $data);
+    }
+}
