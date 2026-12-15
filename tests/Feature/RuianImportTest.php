@@ -23,8 +23,8 @@ it('imports every obec of okres Jičín when no obec is named', function (): voi
 
     $output = TestApp::run($app, ['command' => 'ruian:import', '--date' => '2026-11-30']);
 
-    // The fixture list of the okres holds Jičín and Veliš, the two obce with a fixture file.
-    expect($output)->toContain('Okres 3604: 2 obce')->toContain('Jičín: 289 parcels')->toContain('Veliš: ');
+    // The fixture list of the okres holds the four obce with a fixture file.
+    expect($output)->toContain('Okres 3604: 4 obce')->toContain('Jičín: 289 parcels')->toContain('Veliš: ');
 });
 
 it('imports the obce of the okres it is given', function (): void {

@@ -12,8 +12,8 @@ it('imports the díly půdních bloků of the okres from the LPIS export', funct
 
     $output = TestApp::importOverlays($app);
 
-    // Counted in the attribute tables of the seven katastrální území in the fixture.
-    expect($output)->toContain('LPIS: 263 díly půdních bloků, data as of 2026-12-12');
+    // Counted in the attribute tables of the eight katastrální území in the fixture.
+    expect($output)->toContain('LPIS: 317 díly půdních bloků, data as of 2026-12-12');
 });
 
 it('records how fresh every overlay is', function (): void {
