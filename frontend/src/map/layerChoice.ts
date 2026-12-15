@@ -10,7 +10,7 @@ export interface LayerInfo {
   /** The name in the layers panel. */
   label: string;
   /** Where the data come from, shown behind the ⓘ. */
-  dataSource: DataSourceId;
+  dataSources: readonly DataSourceId[];
   visibleByDefault: boolean;
   /** A short hint under the name, for example from which zoom the layer shows. */
   hint?: string;

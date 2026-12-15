@@ -23,7 +23,7 @@ export const lpis: MapLayerModule = {
       paint: { "line-color": "#9a7d00", "line-width": 1.5 },
     },
   ],
-  info: { group: "overlay", label: "LPIS", dataSource: "lpis", visibleByDefault: false },
+  info: { group: "overlay", label: "LPIS", dataSources: ["lpis"], visibleByDefault: false },
 };
 
 /** Záplavová území Q100. Pieces of one zone meet inside it, so the zone has no outline. */
@@ -42,7 +42,7 @@ export const floodZones: MapLayerModule = {
   info: {
     group: "overlay",
     label: "Záplavová území Q100",
-    dataSource: "q100",
+    dataSources: ["q100"],
     visibleByDefault: false,
   },
 };
@@ -70,7 +70,7 @@ export const protectedAreas: MapLayerModule = {
   info: {
     group: "overlay",
     label: "Chráněná území",
-    dataSource: "protectedAreas",
+    dataSources: ["protectedAreas"],
     visibleByDefault: false,
   },
 };

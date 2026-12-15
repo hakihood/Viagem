@@ -26,7 +26,7 @@ export const cuzkBasemap: MapLayerModule = {
   info: {
     group: "basemap",
     label: "Základní mapa ČÚZK",
-    dataSource: "cuzkBasemap",
+    dataSources: ["cuzkBasemap"],
     visibleByDefault: false,
   },
 };
@@ -46,7 +46,7 @@ export const orthophoto: MapLayerModule = {
   info: {
     group: "basemap",
     label: "Ortofoto ČÚZK",
-    dataSource: "orthophoto",
+    dataSources: ["orthophoto"],
     visibleByDefault: false,
   },
 };
@@ -74,7 +74,7 @@ export const cadastralMap: MapLayerModule = {
   info: {
     group: "overlay",
     label: "Katastrální mapa ČÚZK",
-    dataSource: "cadastralMap",
+    dataSources: ["cadastralMap"],
     visibleByDefault: false,
     hint: "Jen při velkém přiblížení",
   },

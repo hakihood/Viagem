@@ -15,5 +15,10 @@ export const background: MapLayerModule = {
       paint: { "background-color": "#f5f3ee" },
     },
   ],
-  info: { group: "basemap", label: "Naše mapa", dataSource: "ruian", visibleByDefault: true },
+  info: {
+    group: "basemap",
+    label: "Naše mapa",
+    dataSources: ["ruian", "protomaps"],
+    visibleByDefault: true,
+  },
 };

@@ -1,7 +1,7 @@
 import type { Map as MapLibreMap } from "maplibre-gl";
 import { type ChangeEvent, type ReactNode, useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
-import { DATA_SOURCES } from "../dataSources";
+import { DATA_SOURCES, type DataSource } from "../dataSources";
 import { type DatasetDates, fetchDatasets, formatDataDate } from "../datasets";
 import {
   chooseBasemap,
@@ -114,10 +114,6 @@ interface LayerRowProps {
 function LayerRow({ info, dates, children }: LayerRowProps) {
   const [showInfo, setShowInfo] = useState(false);
   const toggleInfo = useCallback(() => setShowInfo((current) => !current), []);
-  const source: { publisher: string; licence: string; dataset?: string; note?: string } =
-    DATA_SOURCES[info.dataSource];
-  const date = source.dataset === undefined ? undefined : dates[source.dataset]?.date;
-
   return (
     <div className="border-t border-black/10 first-of-type:border-t-0">
       <div className="flex items-center gap-2">
@@ -140,23 +136,28 @@ function LayerRow({ info, dates, children }: LayerRowProps) {
           ⓘ
         </button>
       </div>
-      {showInfo && (
-        <dl className="pb-2 text-sm">
-          <dt className="font-medium">Zdroj</dt>
-          <dd>{source.publisher}</dd>
-          <dt className="font-medium">Licence</dt>
-          <dd>{source.licence}</dd>
-          <dt className="font-medium">Stav dat</dt>
-          <dd>
-            {source.dataset === undefined
-              ? "Načítá se živě ze služby"
-              : date === undefined
-                ? "Zatím neimportováno"
-                : `k ${formatDataDate(date)}`}
-          </dd>
-          {source.note !== undefined && <dd className="mt-1 text-black/70">{source.note}</dd>}
-        </dl>
-      )}
+      {showInfo &&
+        info.dataSources.map((id) => {
+          const source: DataSource = DATA_SOURCES[id];
+          const date = source.dataset === undefined ? undefined : dates[source.dataset]?.date;
+          return (
+            <dl key={id} className="pb-2 text-sm">
+              <dt className="font-medium">Zdroj</dt>
+              <dd>{source.publisher}</dd>
+              <dt className="font-medium">Licence</dt>
+              <dd>{source.licence}</dd>
+              <dt className="font-medium">Stav dat</dt>
+              <dd>
+                {source.dataset === undefined
+                  ? "Načítá se živě ze služby"
+                  : date === undefined
+                    ? "Zatím neimportováno"
+                    : `k ${formatDataDate(date)}`}
+              </dd>
+              {source.note !== undefined && <dd className="mt-1 text-black/70">{source.note}</dd>}
+            </dl>
+          );
+        })}
     </div>
   );
 }

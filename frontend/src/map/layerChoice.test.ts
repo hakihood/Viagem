@@ -15,7 +15,7 @@ const modules: ChoosableModule[] = [
     id: OWN_BASEMAP,
     sources: {},
     layers: [{ id: "background" }],
-    info: { group: "basemap", label: "Naše mapa", dataSource: "ruian", visibleByDefault: true },
+    info: { group: "basemap", label: "Naše mapa", dataSources: ["ruian"], visibleByDefault: true },
   },
   {
     id: "photo",
@@ -24,7 +24,7 @@ const modules: ChoosableModule[] = [
     info: {
       group: "basemap",
       label: "Ortofoto",
-      dataSource: "orthophoto",
+      dataSources: ["orthophoto"],
       visibleByDefault: false,
     },
   },
@@ -38,7 +38,7 @@ const modules: ChoosableModule[] = [
     id: "zones",
     sources: { zones: {} },
     layers: [{ id: "zones-fill" }, { id: "zones-line" }],
-    info: { group: "overlay", label: "Záplavy", dataSource: "q100", visibleByDefault: false },
+    info: { group: "overlay", label: "Záplavy", dataSources: ["q100"], visibleByDefault: false },
   },
 ];
 

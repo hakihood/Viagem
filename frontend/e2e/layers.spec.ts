@@ -25,6 +25,10 @@ test("a visitor sees the overlays of a parcel and where every layer comes from",
   await page.getByRole("button", { name: "O vrstvě LPIS" }).click();
   await expect(page.locator("#layers-panel")).toContainText("Ministerstvo zemědělství ČR");
   await expect(page.locator("#layers-panel")).toContainText("k 12. 12. 2026");
+  // Our own map is made of the parcels and the Protomaps basemap, its ⓘ names both.
+  await page.getByRole("button", { name: "O vrstvě Naše mapa" }).click();
+  await expect(page.locator("#layers-panel")).toContainText("Protomaps z dat OpenStreetMap");
+  await expect(page.locator("#layers-panel")).toContainText("k 14. 12. 2026");
 
   await page.getByRole("radio", { name: "Ortofoto ČÚZK" }).check();
   await expect(page.getByRole("status")).toHaveText(/Vrstva Ortofoto ČÚZK se teď nenačetla/);
@@ -42,6 +46,7 @@ test("a visitor sees the overlays of a parcel and where every layer comes from",
     "Záplavová území Q100",
     "Chráněná území",
     "Ortofoto ČÚZK",
+    "Podkladová mapa Protomaps",
   ];
   await Promise.all(
     titles.map(async (title) =>
