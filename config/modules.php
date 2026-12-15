@@ -3,10 +3,14 @@
 declare(strict_types=1);
 
 use Viagem\Platform\PlatformModule;
+use Viagem\Ruian\RuianModule;
+use Viagem\Tiles\TilesModule;
 
 /*
  * The registered modules, in dependency order. Adding a module is one line here.
  */
 return [
     new PlatformModule(),
+    new TilesModule(),
+    new RuianModule(),
 ];

@@ -5,8 +5,8 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
-    // During `npm run dev` the API comes from the Compose stack.
-    proxy: { "/api": "http://localhost:8080" },
+    // During `npm run dev` the API comes from the Compose stack, on BASE_URL when its port differs.
+    proxy: { "/api": process.env.BASE_URL ?? "http://localhost:8080" },
   },
   build: {
     // MapLibre is one large module that only the map route loads.

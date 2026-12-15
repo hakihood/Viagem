@@ -27,11 +27,13 @@ Prvky parcely ověřené v souboru obce Jičín (namespace `pai:` pod `vf:Parcel
 * `ZpusobyVyuzitiPozemku` je jedno celé číslo, ne kolekce
 * `ZpusobyOchranyPozemku` je kolekce `com:ZpusobOchrany` s `Kod` a `TypOchranyKod`
 * `BonitovaneDily` obsahuje `com:BonitovanyDil` s `Vymera` a `BonitovanaJednotkaKod`. Pozor, v datech je překlep `com:IdTranskace`.
-* Geometrie je v `pai:Geometrie`: `DefinicniBod` a `OriginalniHranice`, GML 3.2, EPSG:5514 se zápornými souřadnicemi. Hranice obsahují i oblouky (Arc, Curve).
+* Geometrie je v `pai:Geometrie`: `DefinicniBod` a `OriginalniHranice`, GML 3.2, EPSG:5514 se zápornými souřadnicemi. Hranice obsahují i oblouky (`ArcString`) a kružnice (`Circle`).
 
 Počty v souboru obce Jičín: 16 980 parcel v 5 KÚ, samotné KÚ Jičín 12 307. Bonitované díly má 6 951 parcel, víc dílů 1 452. Díly mají jen druhy pozemku 2, 5, 6 a 7.
 
-Odchylka: u 5 parcel je součet výměr dílů o 1 až 2 m² menší než výměra parcely, nejvýš 0,016 %. Rozdíl dorovnáme na největší díl a uvedeme v dokumentaci.
+Odchylka v obci Jičín: u 5 parcel je součet výměr dílů o 1 až 2 m² menší než výměra parcely, nejvýš 0,016 %. Rozdíl dorovnáme na největší díl a uvedeme v dokumentaci.
+
+Odchylka v celém okrese: součet je menší u 1 143 parcel z 271 714. U 511 parcel chybí 1 nebo 2 m², u 632 víc, nejvýš 76 003 m². Větší rozdíl není zaokrouhlení, ta část parcely BPEJ nemá.
 
 V RÚIAN jsou jen parcely katastru nemovitostí. Citace z dokumentu ČÚZK „Struktura a popis VFR“ v5.0, kapitola 3.3.13: „V RÚIAN se evidují pouze parcely KN, parcely zjednodušené evidence RÚIAN neobsahuje.“ Parcely katastru pokrývají celé KÚ, změřeno na 14 KÚ okresu s nulovým rozdílem. Parcely zjednodušené evidence leží pod nimi.
 

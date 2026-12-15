@@ -17,7 +17,34 @@ Zatím nevyplněno.
 
 ## Parcely a bonitované díly z RÚIAN
 
-Zatím nevyplněno.
+Ze stejného souboru bereme parcely, bonitované díly, adresní místa a hranice obcí a katastrálních území.
+
+**Adresa:** `https://vdp.cuzk.gov.cz/vymenny_format/soucasna/RRRRMMDD_OB_<kód obce>_UKSH.xml.zip`. Jeden soubor za obec, vždy k poslednímu dni měsíce. Popis formátu je v dokumentu ČÚZK „Struktura a popis VFR“ v5.0.
+
+**Licence:** „Český úřad zeměměřický a katastrální (dále jen „ČÚZK“) poskytuje prostorová data spadající do kategorie otevřený dat (včetně metadat) bezúplatně na základě licence Creative Commons CC-BY 4.0.“ Zdroj: [podmínky poskytování prostorových dat ČÚZK](https://cuzk.gov.cz/Predpisy/Podminky-poskytovani-prostor-dat-a-sitovych-sluzeb/Podminky-poskytovani-prostorovych-dat-CUZK.aspx).
+
+**Uvedení zdroje:** „ČÚZK, [rok]“, kde rok patří k datu použitých dat. Mapa ho ukazuje vpravo dole a rok bere z data dat.
+
+**Datum dat:** 30. 11. 2026. Bereme ho z hlavičky souboru (`PlatnostDatK/ISKN`). Datum posledního importu vrací `/api/datasets`.
+
+**Zpracování:**
+
+- Číslo, výměra, druh pozemku, způsob využití a způsob ochrany jsou beze změny.
+- Hranice ukládáme v původním S-JTSK (EPSG:5514) a k nim kopii ve Web Mercatoru (EPSG:3857) pro mapu. Převod dělá PostGIS.
+- Oblouky a kružnice nahrazujeme krátkými úsečkami.
+- Pro dlaždice mapy zaokrouhlujeme souřadnice na mřížku dlaždice.
+- Budovy používáme jen k tomu, abychom k adrese našli část obce. Budovy bez čísla neukládáme.
+
+**Známé odchylky:**
+
+- **Zaokrouhlení bonitovaných dílů.** Součet výměr dílů je někdy o 1 nebo 2 m² menší než výměra parcely. Rozdíl přičteme k největšímu dílu a uložíme, kolik jsme přičetli. V okrese Jičín se to týká 511 parcel z 271 714.
+- **Část parcely bez BPEJ.** Když chybí víc než 2 m², nejde o zaokrouhlení a nic nedoplňujeme. V okrese je takových parcel 632, největší rozdíl je 76 003 m².
+- **Oblouky.** Úsečky se od původního oblouku liší nejvýš o 1 cm. V okrese mají oblouk nebo kružnici hranice 716 parcel.
+- **Převod souřadnic.** Na kontrolním bodu se převod lišil od služby ČÚZK o 4 cm.
+- **Mřížka dlaždic.** V největším přiblížení má krok mřížky na zemi asi 10 cm, v menším přiblížení víc. Tvar na mapě je proto přibližný, výměra je vždy z katastru.
+- **Adresy bez bodu.** Čtyři adresní místa v okrese nemají v RÚIAN souřadnice. Ukládáme je bez polohy.
+
+Počty platí pro data k 30. 11. 2026.
 
 ## Denní změny RÚIAN
 

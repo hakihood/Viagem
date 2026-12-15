@@ -9,6 +9,7 @@ use League\Route\Http\Exception\NotFoundException;
 use League\Route\Router;
 use Override;
 use PDO;
+use Pdo\Pgsql;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
@@ -48,7 +49,10 @@ final readonly class Application implements RequestHandlerInterface
         $container = new Container();
         $database = DatabaseConfig::fromEnvironment($environment);
         $container->set(DatabaseConfig::class, static fn(): DatabaseConfig => $database);
-        $container->set(PDO::class, $database->connect(...));
+        $container->set(Environment::class, static fn(): Environment => new Environment($environment));
+        // One shared connection. Pgsql is for bulk loading with COPY, everything else asks for PDO.
+        $container->set(Pgsql::class, $database->connect(...));
+        $container->set(PDO::class, static fn(Container $c): PDO => $c->get(Pgsql::class));
 
         $migrationDirectories = [];
         foreach ($modules as $module) {

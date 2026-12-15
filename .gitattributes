@@ -1,0 +1,6 @@
+# The stack runs in Linux containers, so text files keep LF even when checked out on Windows.
+* text=auto eol=lf
+*.zip binary
+*.pmtiles binary
+*.mvt binary
+*.br binary
