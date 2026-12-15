@@ -23,11 +23,13 @@ final class ImportCommand extends Command
 {
     /**
      * @param Closure(): LpisImporter $lpis
+     * @param Closure(): FloodZoneImporter $floodZones
      * @param Closure(): Datasets $datasets
      * @param Closure(): TileStore $tiles
      */
     public function __construct(
         private readonly Closure $lpis,
+        private readonly Closure $floodZones,
         private readonly Closure $datasets,
         private readonly Closure $tiles,
     ) {
@@ -59,6 +61,10 @@ final class ImportCommand extends Command
         $blocks = ($this->lpis)()->import($date);
         $datasets->record('lpis', $date);
         $output->writeln(sprintf('LPIS: %d díly půdních bloků, data as of %s', $blocks, $date->format('Y-m-d')));
+
+        $floodZonesDate = ($this->floodZones)()->import();
+        $datasets->record('q100', $floodZonesDate);
+        $output->writeln(sprintf('Q100: data as of %s', $floodZonesDate->format('Y-m-d')));
 
         $output->writeln(sprintf('%d tiles are live.', ($this->tiles)()->rebuild()));
 

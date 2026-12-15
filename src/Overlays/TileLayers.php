@@ -38,4 +38,25 @@ final class TileLayers
             ),
         );
     }
+
+    public static function floodZones(): TileLayer
+    {
+        return new TileLayer(
+            name: 'flood_zones',
+            minZoom: 8,
+            maxZoom: 16,
+            extent: 'SELECT ST_Extent(geom_3857) FROM flood_zone',
+            // The wording of the source, see docs/zdroje-dat.md.
+            attribution: "SELECT 'Záplavová území Q100 © VÚV TGM, v. v. i., CC BY 4.0'",
+            features: sprintf(
+                'SELECT
+                    id,
+                    ST_AsMVTGeom(geom_3857, envelope, %d, %d) AS geom,
+                    stream
+                FROM flood_zone JOIN tile ON geom_3857 && buffered',
+                TileStore::EXTENT,
+                TileStore::BUFFER,
+            ),
+        );
+    }
 }

@@ -51,3 +51,17 @@ it('never shows the uživatel půdy', function (): void {
     // ID_UZ of both díly on 1725/3 in the LPIS attribute table.
     expect((string) $response->getBody())->not->toContain('93403');
 });
+
+it('names the flood zone Q100 a parcel lies in', function (int $id, array $expected): void {
+    $app = TestApp::bootWithParcels();
+    TestApp::importOverlays($app);
+
+    expect(overlay_detail($app, $id)['floodZones'])->toBe($expected);
+})->with([
+    // st. 2164 in KÚ Jičín, 542 m², lies wholly in the zone of the Cidlina.
+    'st. 2164' => [1_756_132_604, [['stream' => 'Cidlina', 'area' => 542]]],
+    // 1185/9, 303 m², touches the zone with less than 10 m².
+    '1185/9' => [98_687_497_010, []],
+    // 1725/3 lies in the fields far from any stream.
+    '1725/3' => [2_526_538_604, []],
+]);

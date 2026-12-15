@@ -21,6 +21,8 @@ final class OverlaysModule implements Module
 {
     public const string LPIS = 'https://mze.gov.cz/public/app/eagriapp/lpisdata';
 
+    public const string Q100 = 'https://heis.vuv.cz/data/webmap/datovesady/isvs/ZaplavUzemi';
+
     #[Override]
     public function wire(Container $container): void
     {
@@ -37,10 +39,19 @@ final class OverlaysModule implements Module
             ),
         );
         $container->set(
+            FloodZoneImporter::class,
+            static fn(Container $c): FloodZoneImporter => new FloodZoneImporter(
+                $c->get(PDO::class),
+                new SourceFile($c->get(Environment::class)->get('Q100_SOURCE', self::Q100)),
+                $c->get(ImportedArea::class),
+            ),
+        );
+        $container->set(
             ParcelOverlays::class,
             static fn(Container $c): ParcelOverlays => new ParcelOverlays($c->get(PDO::class)),
         );
         $container->get(\Viagem\Tiles\TileLayers::class)->add(TileLayers::lpis());
+        $container->get(\Viagem\Tiles\TileLayers::class)->add(TileLayers::floodZones());
     }
 
     #[Override]
@@ -52,6 +63,7 @@ final class OverlaysModule implements Module
         return [
             new ImportCommand(
                 static fn(): LpisImporter => $container->get(LpisImporter::class),
+                static fn(): FloodZoneImporter => $container->get(FloodZoneImporter::class),
                 static fn(): Datasets => $container->get(Datasets::class),
                 static fn(): TileStore => $container->get(TileStore::class),
             ),

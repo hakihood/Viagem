@@ -23,8 +23,8 @@ it('records how fresh every overlay is', function (): void {
     /** @var array<string, array{date: string}> $datasets */
     $datasets = json_body($app->handle(new ServerRequest('GET', '/api/datasets')));
 
-    // LPIS from the name of the export.
-    expect($datasets['lpis'])->toBe(['date' => '2026-12-12']);
+    // LPIS from the name of the export, Q100 the revision date in its metadata file.
+    expect($datasets['lpis'])->toBe(['date' => '2026-12-12'])->and($datasets['q100'])->toBe(['date' => '2025-08-31']);
 });
 
 /**
@@ -69,4 +69,18 @@ it('credits LPIS with the day of the export', function (): void {
     $tileJson = json_body($app->handle(new ServerRequest('GET', '/api/tiles/lpis')));
 
     expect($tileJson['attribution'])->toBe('LPIS, Ministerstvo zemědělství ČR, stav k 12. 12. 2026');
+});
+
+it('serves the flood zones Q100 as tiles named by their stream', function (): void {
+    $app = TestApp::bootWithParcels();
+    TestApp::importOverlays($app);
+
+    // The tile of st. 2164 in KÚ Jičín, 15.3487 E 50.4444 N, by the Cidlina north of the square.
+    $zones = overlay_tile($app, 'flood_zones', [16, 35_562, 22_099]);
+
+    expect($zones)->not->toBeEmpty();
+    foreach ($zones as $zone) {
+        // NAZ_TOK of the only polygon in the fixture.
+        expect($zone)->toBe(['stream' => 'Cidlina']);
+    }
 });
