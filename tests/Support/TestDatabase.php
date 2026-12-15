@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Viagem\Tests\Support;
 
+use Pdo\Pgsql;
 use Viagem\Kernel\DatabaseConfig;
 
 /**
@@ -25,6 +26,14 @@ final class TestDatabase
         $pdo = $config->connect();
         $pdo->exec('DROP SCHEMA IF EXISTS public CASCADE');
         $pdo->exec('CREATE SCHEMA public');
+    }
+
+    /**
+     * A connection of its own, to look at what the app stored.
+     */
+    public static function connect(): Pgsql
+    {
+        return DatabaseConfig::fromEnvironment(getenv())->connect();
     }
 
     private static function createIfMissing(DatabaseConfig $config): void

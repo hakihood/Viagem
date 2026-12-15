@@ -1,0 +1,66 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Viagem\Ruian;
+
+use League\Route\Router;
+use Override;
+use Pdo\Pgsql;
+use Viagem\Kernel\Container;
+use Viagem\Kernel\Environment;
+use Viagem\Kernel\Module;
+use Viagem\Platform\Datasets;
+use Viagem\Tiles\TileLayers;
+use Viagem\Tiles\TileStore;
+
+/**
+ * Parcels, addresses and boundaries from RÚIAN, the public register of ČÚZK.
+ */
+final class RuianModule implements Module
+{
+    #[Override]
+    public function wire(Container $container): void
+    {
+        $container->set(
+            VfrSource::class,
+            static fn(Container $c): VfrSource => new VfrSource($c->get(Environment::class)->get(
+                'RUIAN_SOURCE',
+                VfrSource::CUZK,
+            )),
+        );
+        $container->set(
+            RuianStore::class,
+            static fn(Container $c): RuianStore => new RuianStore($c->get(Pgsql::class)),
+        );
+        $container->set(
+            RuianImporter::class,
+            static fn(Container $c): RuianImporter => new RuianImporter(
+                $c->get(VfrSource::class),
+                $c->get(RuianStore::class),
+            ),
+        );
+        $container->get(TileLayers::class)->add(ParcelTileLayer::create());
+    }
+
+    #[Override]
+    public function routes(Router $router, Container $container): void {}
+
+    #[Override]
+    public function commands(Container $container): array
+    {
+        return [
+            new ImportCommand(
+                static fn(): RuianImporter => $container->get(RuianImporter::class),
+                static fn(): Datasets => $container->get(Datasets::class),
+                static fn(): TileStore => $container->get(TileStore::class),
+            ),
+        ];
+    }
+
+    #[Override]
+    public function migrationsDirectory(): string
+    {
+        return __DIR__ . '/migrations';
+    }
+}
