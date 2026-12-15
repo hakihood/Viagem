@@ -140,6 +140,18 @@ Na vývojovém počítači nebylo PHP ani Homebrew. Composer, Mago, PHPStan, Rec
 
 MapLibre 6 hledá soubor svého workeru vedle vlastního modulu. Po sestavení přes Vite tam není a mapa se nevykreslí. Odhalil to až test v prohlížeči. Řešením je nechat Vite worker sestavit a předat jeho adresu přes `setWorkerUrl`.
 
+### Detail parcely, hledání a filtr
+
+- **Klik na parcelu** jde přes `onClick` modulu vrstvy parcel. Ten otevře spodní panel s detailem. Stránka mapy kliknutí sama neřeší.
+- **Detail** vrací `/api/parcels/<id>` podle id z RÚIAN. Co odpověď obsahuje, určuje role. Zatím existuje jen veřejná. Odkaz do Nahlížení do KN skládá brána katastru (`src/Cadastre`), která zatím umí jen odkazy. Varianta s REST API katastru přijde s vlastním ticketem.
+- **Bonitované díly** v detailu ukazujeme s výměrou, jak ji zveřejňuje RÚIAN. Rozdíl ze zaokrouhlení, který dorovnáváme pro výpočet ceny, veřejnost nevidí.
+- **Adresa v prohlížeči** nese vybranou parcelu v `?parcela=` a pohled mapy za `#`. Pohled zapisuje MapLibre sám. Odkaz bez pohledu mapu přiblíží na parcelu.
+- **Hledání** `/api/search` nebere ohled na velikost písmen ani diakritiku, takže „jicin st. 11/4“ najde st. 11/4 v k. ú. Jičín. U adresy vrací i parcelu pod adresním bodem.
+- **Filtr** podle druhu pozemku a výměry počítá prohlížeč přímo z dlaždic, které obě hodnoty nesou. Není potřeba žádný dotaz na server a zvýraznění platí v celém okrese hned. Spec počítá s koncovým bodem, který vrací id vyhovujících parcel. Ten bude potřeba až pro filtry admina, jejichž hodnoty v dlaždicích nejsou.
+- **Hranice výměry** ve filtru (do 1 000 m², 1 000 až 10 000 m², nad 1 ha) jsme zvolili sami jako kulatá čísla. Nejde o údaj z dat.
+
+Překvapení: `fieldset` je v prohlížeči vždy aspoň tak široký jako jeho obsah. Řádek filtrů proto nejdřív odsunul celou mapu stranou, když se klikem posunul na poslední tlačítko. Odhalil to až test v prohlížeči. Pomohlo `min-width: 0`.
+
 ### Výkon mapy zatím pod cílem
 
 Stránku mapy zpomaluje spuštění balíčku s knihovnou MapLibre, které blokuje hlavní vlákno. Lighthouse na to zatím jen upozorní. Aktuální čísla jsou v posledním pull requestu.

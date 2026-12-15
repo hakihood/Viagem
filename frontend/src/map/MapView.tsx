@@ -21,9 +21,11 @@ const INITIAL_ZOOM = 9;
 interface MapViewProps {
   /** Must keep its identity between renders, or the click routing is rebuilt. */
   sheet: SheetControls;
+  /** Called once the style is loaded, so its layers can be changed. */
+  onReady?: (map: MapLibreMap) => void;
 }
 
-export function MapView({ sheet }: MapViewProps) {
+export function MapView({ sheet, onReady }: MapViewProps) {
   const container = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<MapLibreMap | null>(null);
 
@@ -38,6 +40,8 @@ export function MapView({ sheet }: MapViewProps) {
       center: INITIAL_CENTER,
       zoom: INITIAL_ZOOM,
       attributionControl: { compact: true },
+      // The view lives in the URL hash, so a shared or reloaded URL shows the same place.
+      hash: true,
     });
     setMap(created);
 
@@ -46,6 +50,16 @@ export function MapView({ sheet }: MapViewProps) {
       created.remove();
     };
   }, []);
+
+  useEffect(() => {
+    if (map === null || onReady === undefined) return undefined;
+    const ready = () => onReady(map);
+    if (map.loaded()) ready();
+    else map.once("load", ready);
+    return () => {
+      map.off("load", ready);
+    };
+  }, [map, onReady]);
 
   useEffect(() => {
     if (map === null) return undefined;

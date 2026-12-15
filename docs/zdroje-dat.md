@@ -58,9 +58,31 @@ Zatím nevyplněno.
 
 Zatím nevyplněno.
 
-## Druhy pozemku
+## Druhy pozemku, způsoby využití a způsoby ochrany
 
-Zatím nevyplněno.
+Parcela v RÚIAN nese jen kódy. Názvy k nim bereme z číselníků ČÚZK a ukazujeme je doslova, i se zkratkami, které ČÚZK používá (třeba „pam. rezervace - budova, pozemek v památkové rezervaci“).
+
+**Adresa:** `https://services.cuzk.gov.cz/sestavy/cis/<číselník>.zip`, číselníky ISKN popisuje stránka https://cuzk.gov.cz/Katastr-nemovitosti/Poskytovani-udaju-z-KN/Ciselniky-ISKN.aspx
+
+- druh pozemku: `SC_D_POZEMKU`
+- způsob využití pozemku: `SC_ZP_VYUZITI_POZ`
+- způsob ochrany nemovitosti: `SC_ZP_OCHRANY_NEM`, typy ochrany v `SC_T_OCHRANY_NEM`
+
+**Licence:** stránka číselníků ani archivy licenci neuvádějí.
+
+**Uvedení zdroje:** názvy jsou součástí údajů o parcele, uvádíme je spolu s RÚIAN jako „ČÚZK, [rok]“.
+
+**Datum dat:** staženo 15. 12. 2026. Soubory jsou v kódování Windows-1250.
+
+**Zpracování:**
+
+- Číselníky jsou přepsané do migrace `src/Ruian/migrations/20261215130000_create_code_lists.sql` beze změny kódů a názvů.
+- Necháváme i kódy, které už neplatí (třeba druh pozemku 8), protože je mohou nést starší záznamy.
+- Filtr druhu pozemku na mapě nabízí jen platné kódy.
+
+**Známé odchylky:**
+
+- RÚIAN nemá vlastní číselník způsobů ochrany, používá kódy katastru. Shodu jsme ověřili na souborech obcí Jičín a Veliš: u všech 10 použitých kódů odpovídá typ ochrany v RÚIAN (`TypOchranyKod`) typu v `SC_ZP_OCHRANY_NEM`.
 
 ## LPIS
 
@@ -100,7 +122,15 @@ Zatím nevyplněno.
 
 ## Nahlížení do katastru nemovitostí
 
-Zatím nevyplněno.
+Detail parcely má tlačítko, které parcelu otevře v Nahlížení do KN. Data odtud nestahujeme, jen na ně odkazujeme.
+
+**Adresa:** `https://nahlizenidokn.cuzk.gov.cz/ZobrazObjekt.aspx?typ=parcela&id=<Id parcely z RÚIAN>`. Oficiální popis formátu neexistuje. Odkaz jsme ověřili ručně v prohlížeči pro st. 11/4 v k. ú. Jičín (id 1753233604).
+
+**Záloha:** stránka parcely ve Veřejném dálkovém přístupu k RÚIAN, `https://vdp.cuzk.gov.cz/vdp/ruian/parcely/<Id>`. Detail ji nabízí pod tlačítkem pro případ, že Nahlížení nefunguje.
+
+**Podmínky:** „jakékoli získávání nebo vytěžování dat automatizovanými prostředky není dovoleno.“ Proto jde jen o odkaz, který otevře člověk sám.
+
+**Zpracování:** žádné. Odkaz skládá server z id parcely, stránku nikdy nevolá.
 
 ## Knihovny a nástroje
 
