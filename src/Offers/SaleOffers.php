@@ -14,6 +14,9 @@ use Viagem\Kernel\Clock;
  */
 final readonly class SaleOffers
 {
+    /** The time of submission in UTC as ISO 8601. */
+    private const string SUBMITTED_AT = "to_char(o.submitted_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"+00:00\"')";
+
     public function __construct(
         private PDO $pdo,
         private Clock $clock,
@@ -75,6 +78,81 @@ final readonly class SaleOffers
         $this->pdo->commit();
 
         return $token;
+    }
+
+    /**
+     * @return list<array<string, mixed>> every offer, newest first, with the total výměra of its parcels
+     */
+    public function list(): array
+    {
+        $statement = $this->pdo->prepare(sprintf("
+            SELECT coalesce(json_agg(json_build_object(
+                'id', o.id,
+                'submittedAt', %s,
+                'name', o.name,
+                'email', o.email,
+                'phone', o.phone,
+                'parcelCount', (SELECT count(*) FROM sale_offer_parcel op WHERE op.offer_id = o.id),
+                'area', (
+                    SELECT sum(p.area) FROM sale_offer_parcel op JOIN parcel p ON p.id = op.parcel_id
+                    WHERE op.offer_id = o.id
+                )
+            ) ORDER BY o.submitted_at DESC, o.id DESC), '[]')
+            FROM sale_offer o
+        ", self::SUBMITTED_AT));
+        $statement->execute();
+
+        /** @var list<array<string, mixed>> */
+        return json_decode(strval($statement->fetchColumn()), associative: true, flags: JSON_THROW_ON_ERROR);
+    }
+
+    /**
+     * A parcel the cadastre cancelled since the offer keeps its id, with null for what we no longer know.
+     *
+     * @return array<string, mixed>|null the offer with its parcels in the order the majitel listed them
+     */
+    public function find(int $id): ?array
+    {
+        $statement = $this->pdo->prepare(sprintf("
+            SELECT json_build_object(
+                'id', o.id,
+                'submittedAt', %s,
+                'name', o.name,
+                'email', o.email,
+                'phone', o.phone,
+                'consentVersion', o.consent_version,
+                'parcels', (
+                    SELECT json_agg(json_build_object(
+                        'id', op.parcel_id,
+                        'number', p.label,
+                        'cadastralArea', ca.name,
+                        'area', p.area,
+                        'share', CASE WHEN op.share_numerator IS NOT NULL
+                            THEN op.share_numerator || '/' || op.share_denominator END
+                    ) ORDER BY op.position)
+                    FROM sale_offer_parcel op
+                    LEFT JOIN parcel p ON p.id = op.parcel_id
+                    LEFT JOIN cadastral_area ca ON ca.code = p.cadastral_area_code
+                    WHERE op.offer_id = o.id
+                ),
+                'bounds', (
+                    SELECT json_build_array(ST_XMin(e), ST_YMin(e), ST_XMax(e), ST_YMax(e))
+                    FROM (
+                        SELECT box2d(ST_Transform(ST_Collect(p.geom), 4326)) AS e
+                        FROM sale_offer_parcel op JOIN parcel p ON p.id = op.parcel_id
+                        WHERE op.offer_id = o.id
+                    ) AS extent
+                    WHERE e IS NOT NULL
+                )
+            )
+            FROM sale_offer o
+            WHERE o.id = :id
+        ", self::SUBMITTED_AT));
+        $statement->execute(['id' => $id]);
+        $json = $statement->fetchColumn();
+
+        /** @var array<string, mixed>|null */
+        return is_string($json) ? json_decode($json, associative: true, flags: JSON_THROW_ON_ERROR) : null;
     }
 
     /**
