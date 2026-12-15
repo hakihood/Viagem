@@ -23,6 +23,14 @@ Příkaz spustí tři služby:
 
 Aplikace běží na http://localhost:8080, mapa na http://localhost:8080/mapa. Při startu se samy použijí čekající migrace databáze.
 
+Po prvním spuštění je mapa prázdná. Parcely jedné obce stáhne z ČÚZK a ukáže na mapě příkaz:
+
+```sh
+docker compose exec app php bin/console ruian:import --municipality=572659
+```
+
+Číslo je kód obce v RÚIAN, tady Jičín. Volbu `--municipality` můžete opakovat. Bez volby `--date` se bere konec minulého měsíce.
+
 Výchozí nastavení je lokální ukázka (`APP_DEMO=1`).
 
 Když je port 8080 obsazený, zvolte jiný proměnnou `HTTP_PORT`, třeba v souboru `.env` s řádkem `HTTP_PORT=8090`. Testům v prohlížeči a příkazu `npm run dev` pak předejte adresu v proměnné `BASE_URL`.
@@ -55,9 +63,12 @@ npm run lint        # oxlint s kontrolou typů
 npm run format      # oxfmt
 npm run typecheck
 npm test            # Vitest
+npm run e2e:data    # nahraje do Compose testovací parcely Jičína
 npm run e2e         # Playwright v Chrome a Firefoxu proti Compose
 npm run lighthouse  # Lighthouse proti Compose
 ```
+
+Testovací parcely nahrajte před testy v prohlížeči. Jsou to skutečná data, ale jen výřez, proto nahradí všechny parcely obce Jičín v databázi.
 
 Playwright používá nainstalovaný Google Chrome. Firefox pro něj stáhne `npx playwright install firefox`.
 
@@ -73,6 +84,10 @@ Backend je rozdělený na moduly ([ADR 0005](docs/adr/0005-moduly-se-zapojenim-a
 - `migrationsDirectory()` ukáže na složku s migracemi `RRRRMMDDHHMMSS_nazev.sql`
 
 Modul pak přidejte jedním řádkem do `config/modules.php`. Plánovanou úlohu přidejte řádkem do `docker/scheduler/crontab`.
+
+### Nová vrstva mapy
+
+Na serveru modul v `wire()` přidá do `TileLayers` objekt `TileLayer` s dotazy SQL. Vzor je v `src/Ruian/ParcelTileLayer.php`. Každý sloupec dotazu je veřejný, proto do dlaždic nepatří nic, co smí vidět jen admin. Po změně vrstvy dlaždice znovu vytvoří `bin/console tiles:rebuild`. Modul, který mění data, zavolá po importu `TileStore::rebuild()`.
 
 Na frontendu má každá vrstva mapy vlastní modul stylu v `frontend/src/map/layers` a zapíše se jedním řádkem do `index.ts`. Kliknutí do mapy rozděluje jediný dispečer podle vrstvy (`frontend/src/map/clickDispatcher.ts`).
 
@@ -104,6 +119,18 @@ Mapa má vlastní adresu `/mapa`. Úvodní adresa `/` zůstává pro úvodní st
 ### Kliknutí do mapy
 
 Co udělá kliknutí na vrstvu, určuje modul té vrstvy ve `frontend/src/map/layers` svou funkcí `onClick`. Dostane mapu a ovládání spodního panelu. Nová klikací vrstva tak přidá soubor a jeden řádek v seznamu vrstev a stránku mapy nemění. Kliknutí mimo klikací vrstvy panel zavře. Až bude kliknutí znamenat v různých režimech různé věci, třeba při výběru parcel, přidá se stav režimu do kontextu kliknutí.
+
+### Import z RÚIAN
+
+Soubory čteme proudem a do databáze posíláme příkazem COPY, takže paměť neroste s velikostí obce. Data jdou nejdřív do dočasných tabulek a pak se v jedné transakci sloučí s těmi, která už máme. Parcela si při novém importu nechá svůj řádek, zmizelé parcely se smažou.
+
+Ostatní části aplikace si pamatují jen id parcely bez cizího klíče. Katastr může parcelu kdykoli zrušit a naše záznamy o ní tím nesmí zmizet ani import zastavit.
+
+Překvapilo nás, že bonitované díly někdy nepokryjí celou parcelu. Rozdíl 1 nebo 2 m² je zaokrouhlení. Větší rozdíl znamená, že část parcely BPEJ opravdu nemá, a ten necháváme být. Čísla jsou v [docs/zdroje-dat.md](docs/zdroje-dat.md).
+
+### Dlaždice a brotli
+
+Dlaždice jsou v databázi zabalené metodou brotli. Chrome i Firefox ji ale přijímají jen přes HTTPS a na localhostu, ověřili jsme to v obou. Když mapu otevřete z telefonu přes adresu počítače v místní síti, server dlaždici přebalí do gzipu.
 
 ### Nástroje PHP v kontejneru
 
