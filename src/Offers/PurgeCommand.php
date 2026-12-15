@@ -1,0 +1,44 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Viagem\Offers;
+
+use Closure;
+use DateInterval;
+use Override;
+use Symfony\Component\Console\Attribute\AsCommand;
+use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Output\OutputInterface;
+use Viagem\Kernel\Clock;
+
+/**
+ * Deletes the nabídky k prodeji past the retention period. Run every night by the scheduler.
+ */
+#[AsCommand(name: 'offers:purge', description: 'Delete sale offers submitted more than 12 months ago')]
+final class PurgeCommand extends Command
+{
+    public const string RETENTION = 'P12M';
+
+    /**
+     * @param Closure(): SaleOffers $offers
+     */
+    public function __construct(
+        private readonly Closure $offers,
+        private readonly Clock $clock,
+    ) {
+        parent::__construct();
+    }
+
+    #[Override]
+    protected function execute(InputInterface $input, OutputInterface $output): int
+    {
+        $before = $this->clock->now()->sub(new DateInterval(self::RETENTION));
+        $purged = ($this->offers)()->purgeSubmittedBefore($before);
+
+        $output->writeln(sprintf('Purged %d sale offer(s) submitted before %s.', $purged, $before->format(DATE_ATOM)));
+
+        return self::SUCCESS;
+    }
+}

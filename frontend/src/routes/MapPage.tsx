@@ -1,14 +1,21 @@
 import type { Map as MapLibreMap } from "maplibre-gl";
-import { type ReactNode, useCallback, useMemo, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { FilterChips } from "../map/FilterChips";
 import { MapShell } from "../map/MapShell";
 import { MapView } from "../map/MapView";
-import { applyParcelFilter } from "../map/layers/parcels";
-import type { SheetControls } from "../map/layers/types";
+import { applyParcelFilter, showOfferParcels } from "../map/layers/parcels";
+import type { OfferSelectionMode, SheetControls } from "../map/layers/types";
 import { NO_FILTER, type ParcelFilter } from "../map/parcelFilter";
 import { parcelFromUrl } from "../map/parcelUrl";
 import { openParcel } from "../parcels/openParcel";
 import { SearchBox } from "../parcels/SearchBox";
+import { OfferPanel } from "../offers/OfferPanel";
+import {
+  EMPTY_SELECTION,
+  type OfferSelection,
+  setShare,
+  toggleParcel,
+} from "../offers/offerSelection";
 
 export default function MapPage() {
   const [sheetContent, setSheetContent] = useState<ReactNode>(null);
@@ -24,6 +31,43 @@ export default function MapPage() {
     }),
     [],
   );
+
+  // The nabídka k prodeji: null when the map is not selecting parcels.
+  const [selection, setSelection] = useState<OfferSelection | null>(null);
+  const [offerSent, setOfferSent] = useState(false);
+  // The selection mode must keep its identity, so it reads the mode from a ref.
+  const selecting = useRef(false);
+  useEffect(() => {
+    selecting.current = selection !== null && !offerSent;
+  }, [selection, offerSent]);
+  const offer = useMemo<OfferSelectionMode>(
+    () => ({
+      isSelecting: () => selecting.current,
+      toggle: (parcel) =>
+        setSelection((current) => toggleParcel(current ?? EMPTY_SELECTION, parcel)),
+    }),
+    [],
+  );
+  useEffect(() => {
+    if (map !== null)
+      showOfferParcels(map, offerSent ? [] : (selection ?? []).map((parcel) => parcel.id));
+  }, [map, selection, offerSent]);
+
+  const startOffer = useCallback(() => {
+    setOfferSent(false);
+    setSelection(EMPTY_SELECTION);
+    sheet.close();
+  }, [sheet]);
+  const changeShare = useCallback(
+    (id: number, share: string) =>
+      setSelection((current) => setShare(current ?? EMPTY_SELECTION, id, share)),
+    [],
+  );
+  const offerSentNow = useCallback(() => setOfferSent(true), []);
+  const endOffer = useCallback(() => {
+    setSelection(null);
+    setOfferSent(false);
+  }, []);
 
   const onReady = useCallback(
     (ready: MapLibreMap) => {
@@ -47,7 +91,7 @@ export default function MapPage() {
     <main>
       <h1 className="sr-only">Mapa parcel okresu Jičín</h1>
       <MapShell
-        map={<MapView sheet={sheet} onReady={onReady} />}
+        map={<MapView sheet={sheet} onReady={onReady} offer={offer} />}
         search={
           map === null ? undefined : (
             <>
@@ -56,7 +100,29 @@ export default function MapPage() {
             </>
           )
         }
-        sheet={sheetContent === null ? undefined : sheetContent}
+        controls={
+          selection === null && (
+            <button
+              type="button"
+              onClick={startOffer}
+              className="min-h-11 rounded-full bg-ink px-5 font-medium text-paper shadow-lg"
+            >
+              Nabídnout k prodeji
+            </button>
+          )
+        }
+        sheet={
+          selection !== null ? (
+            <OfferPanel
+              selection={selection}
+              onShareChange={changeShare}
+              onClose={endOffer}
+              onSent={offerSentNow}
+            />
+          ) : sheetContent === null ? undefined : (
+            sheetContent
+          )
+        }
       />
     </main>
   );

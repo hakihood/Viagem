@@ -6,6 +6,7 @@ namespace Viagem\Tests\Support;
 
 use Symfony\Component\Console\Tester\ApplicationTester;
 use Viagem\Kernel\Application;
+use Viagem\Kernel\Clock;
 use Viagem\Kernel\Module;
 use Viagem\Kernel\RegisteredModules;
 
@@ -22,20 +23,23 @@ final class TestApp
 
     /**
      * @param list<Module>|null $modules the registered modules, by default those in config/modules.php
+     * @param array<string, string> $environment variables to set on top of the real environment
      */
-    public static function boot(?array $modules = null): Application
+    public static function boot(?array $modules = null, ?Clock $clock = null, array $environment = []): Application
     {
-        $environment = [...getenv(), 'RUIAN_SOURCE' => __DIR__ . '/../Fixtures/ruian'];
+        $environment = [...getenv(), 'RUIAN_SOURCE' => __DIR__ . '/../Fixtures/ruian', ...$environment];
 
-        return Application::boot($environment, $modules ?? RegisteredModules::load());
+        return Application::boot($environment, $modules ?? RegisteredModules::load(), $clock);
     }
 
     /**
      * Boots the app on a migrated database with the RÚIAN excerpt imported and its tiles live.
+     *
+     * @param array<string, string> $environment variables to set on top of the real environment
      */
-    public static function bootWithParcels(): Application
+    public static function bootWithParcels(?Clock $clock = null, array $environment = []): Application
     {
-        $app = self::boot();
+        $app = self::boot(clock: $clock, environment: $environment);
         self::run($app, ['command' => 'migrate']);
         self::importParcels($app);
 
