@@ -51,12 +51,18 @@ final readonly class TileHandler implements RequestHandlerInterface
             'Cache-Control' => self::FOREVER,
             'Vary' => 'Accept-Encoding',
         ];
-        // Browsers ask for brotli only over HTTPS and on localhost. Others get the tile
-        // unpacked, and the web server compresses it with what they know.
-        if (preg_match('/\bbr\b/', $request->getHeaderLine('Accept-Encoding')) !== 1) {
-            return new Response(200, $headers, (string) brotli_uncompress($data));
-        }
+        // Browsers ask for brotli only over HTTPS and on localhost. Others, for example a phone
+        // on the local network, get the tile packed again.
+        $accepted = $request->getHeaderLine('Accept-Encoding');
 
-        return new Response(200, [...$headers, 'Content-Encoding' => 'br'], $data);
+        return match (true) {
+            str_contains($accepted, 'br') => new Response(200, [...$headers, 'Content-Encoding' => 'br'], $data),
+            str_contains($accepted, 'gzip') => new Response(
+                200,
+                [...$headers, 'Content-Encoding' => 'gzip'],
+                (string) gzencode((string) brotli_uncompress($data)),
+            ),
+            default => new Response(200, $headers, (string) brotli_uncompress($data)),
+        };
     }
 }

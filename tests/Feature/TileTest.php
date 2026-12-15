@@ -122,11 +122,23 @@ it('answers a tile without parcels with no content', function (): void {
     expect($response->getStatusCode())->toBe(204);
 });
 
-it('unpacks the tile for a browser that does not accept brotli', function (): void {
+it('repacks the tile with gzip for a browser that does not accept brotli', function (): void {
     $app = TestApp::bootWithParcels();
     $template = tile_json($app, layer: 'parcels')['tiles'][0];
 
     $response = fetch_tile($app, $template, SQUARE_Z16, ['Accept-Encoding' => 'gzip, deflate']);
+
+    expect($response->getHeaderLine('Content-Encoding'))
+        ->toBe('gzip')
+        ->and(MvtDecoder::decode((string) gzdecode((string) $response->getBody()))['parcels'])
+        ->toHaveKey(1_753_233_604);
+});
+
+it('unpacks the tile for a client that accepts no compression', function (): void {
+    $app = TestApp::bootWithParcels();
+    $template = tile_json($app, layer: 'parcels')['tiles'][0];
+
+    $response = fetch_tile($app, $template, SQUARE_Z16, []);
 
     expect($response->hasHeader('Content-Encoding'))
         ->toBeFalse()
