@@ -1,3 +1,6 @@
 # Scheduled console commands, run by supercronic in the scheduler service.
 # Each module that needs a job appends its own line below, for example:
 # 0 1 * * * php /app/bin/console <command>
+
+# Nabídky k prodeji are kept for 12 months, then purged every night.
+30 2 * * * php /app/bin/console offers:purge

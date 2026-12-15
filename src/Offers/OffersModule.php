@@ -51,7 +51,9 @@ final class OffersModule implements Module
     #[Override]
     public function commands(Container $container): array
     {
-        return [];
+        return [new PurgeCommand(static fn(): SaleOffers => $container->get(
+            SaleOffers::class,
+        ), $container->get(Clock::class))];
     }
 
     #[Override]

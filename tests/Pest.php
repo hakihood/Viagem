@@ -5,6 +5,8 @@ declare(strict_types=1);
 use Psr\Http\Message\ResponseInterface;
 use Viagem\Tests\Support\TestDatabase;
 
+require_once __DIR__ . '/Support/offers.php';
+
 /*
  * Feature tests drive the app through its outer interface (HTTP and console, in
  * process) against a real PostGIS database. Each test starts from an empty one.
