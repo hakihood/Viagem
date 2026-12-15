@@ -7,8 +7,9 @@
 	}
 }
 
-# Plain HTTP on port 80 inside the container.
-:80 {
+# Plain HTTP on port 80 inside the container. The production profile sets SERVER_NAME to the
+# domain, and Caddy then serves HTTPS with a certificate from Let's Encrypt (compose.prod.yaml).
+{$SERVER_NAME::80} {
 	root * /app/public
 
 	# Map data files are read in parts with range requests, so they go out as they are.
