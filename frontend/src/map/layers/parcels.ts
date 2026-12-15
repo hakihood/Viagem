@@ -11,6 +11,9 @@ const OFFER_FILL_LAYER = "parcels-offer";
 const OFFER_OUTLINE_LAYER = "parcels-offer-outline";
 const OFFER_COLOUR = "#1d4ed8";
 
+/** Parcels raised by a value in the 3D view. Only map/threeD.ts adds this layer. */
+export const PARCEL_HEIGHTS_LAYER = "parcels-heights";
+
 /** Outlines blocks of contiguous farmland the admin found, by the feature state "block". */
 const BLOCK_LAYER = "parcels-block";
 const BLOCK_COLOUR = "#b45309";
@@ -19,7 +22,7 @@ const BLOCK_COLOUR = "#b45309";
 const DIMMED_OPACITY = 0.2;
 
 const [first, ...others] = LAND_TYPES;
-const colorByLandType: ExpressionSpecification = [
+export const colorByLandType: ExpressionSpecification = [
   "match",
   ["get", "land_type"],
   first.code,
@@ -115,6 +118,7 @@ export const parcels: MapLayerModule = {
   ],
   // Over a photo or another map the colours would hide it. Outlines stay.
   ownBasemapOnly: ["parcels-fill"],
+  addedLayers: [PARCEL_HEIGHTS_LAYER],
   onClick: (feature, { map, sheet, offer }) => {
     if (typeof feature.id !== "number") return;
     if (offer.isSelecting()) {
@@ -150,14 +154,23 @@ export function applyParcelFilter(
   filter: ParcelFilter,
   adminMatch: ExpressionSpecification | null = null,
 ): void {
-  const conditions = [matchExpression(filter), adminMatch].filter(
-    (condition): condition is ExpressionSpecification => condition !== null,
-  );
+  const match = parcelMatch(filter, adminMatch);
   map.setPaintProperty(
     "parcels-fill",
     "fill-opacity",
-    conditions.length === 0 ? 1 : ["case", ["all", ...conditions], 1, DIMMED_OPACITY],
+    match === null ? 1 : ["case", match, 1, DIMMED_OPACITY],
   );
+}
+
+/** True for the parcels that pass both the filter chips and the admin filters, null for all. */
+export function parcelMatch(
+  filter: ParcelFilter,
+  adminMatch: ExpressionSpecification | null,
+): ExpressionSpecification | null {
+  const conditions = [matchExpression(filter), adminMatch].filter(
+    (condition): condition is ExpressionSpecification => condition !== null,
+  );
+  return conditions.length === 0 ? null : ["all", ...conditions];
 }
 
 /** The feature of a parcel in the parcel tiles, for its feature state. */

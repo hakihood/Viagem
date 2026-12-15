@@ -26,8 +26,14 @@ import { mapLayers } from "../map/layers";
 import { LayersControl } from "../map/LayersControl";
 import { Legend } from "../map/Legend";
 import { MapShell } from "../map/MapShell";
-import { applyParcelFilter, parcelFeature, showOfferParcels } from "../map/layers/parcels";
+import {
+  applyParcelFilter,
+  parcelFeature,
+  parcelMatch,
+  showOfferParcels,
+} from "../map/layers/parcels";
 import type { OfferSelectionMode, SheetControls } from "../map/layers/types";
+import { ThreeDControl } from "../map/ThreeDControl";
 import { NO_FILTER, type ParcelFilter } from "../map/parcelFilter";
 import { fetchOkresView } from "../map/okresView";
 import { parcelFromUrl } from "../map/parcelUrl";
@@ -156,6 +162,11 @@ export default function MapPage() {
       applyParcelFilter(map, filter, admin ? adminMatchExpression(adminFilter) : null);
   }, [map, filter, admin, adminFilter]);
 
+  const match = useMemo(
+    () => parcelMatch(filter, admin ? adminMatchExpression(adminFilter) : null),
+    [filter, admin, adminFilter],
+  );
+
   return (
     <AdminContext value={admin}>
       <main>
@@ -185,6 +196,7 @@ export default function MapPage() {
                 <AdminMapTools map={map} filter={adminFilter} onChange={setAdminFilter} />
               )}
               <Legend />
+              {map !== null && <ThreeDControl map={map} match={match} admin={admin} />}
               {map !== null && <LayersControl map={map} layers={mapLayers} />}
               {selection === null && (
                 <button

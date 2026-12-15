@@ -1,9 +1,22 @@
 import type { Map as MapLibreMap } from "maplibre-gl";
-import { type ReactNode, useContext, useEffect, useState } from "react";
+import {
+  lazy,
+  type ReactNode,
+  Suspense,
+  type SyntheticEvent,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+} from "react";
 import { AdminContext } from "../admin/AdminContext";
+import { SceneBoundary } from "../terrain/SceneBoundary";
 import { AdminParcelSections } from "./AdminParcelSections";
 import { fetchParcel, type ParcelDetail, type ProtectedAreaKind } from "./api";
 import { selectParcel } from "./selection";
+
+// three.js loads only when a visitor opens the preview.
+const ParcelPreview = lazy(async () => import("./preview/ParcelPreview"));
 
 const squareMetres = new Intl.NumberFormat("cs-CZ");
 
@@ -128,6 +141,7 @@ function Details({ detail }: { detail: ParcelDetail }) {
           Když Nahlížení nefunguje, parcela v RÚIAN
         </a>
       </div>
+      <Preview parcelId={detail.id} landType={detail.landType.code} />
       <Section title="Způsob využití">
         <p>{detail.landUse?.name ?? "V RÚIAN není uveden."}</p>
       </Section>
@@ -205,6 +219,29 @@ function Details({ detail }: { detail: ParcelDetail }) {
         </Section>
       )}
     </>
+  );
+}
+
+/** The 3D preview, folded. It exists only while open, so closing it frees its WebGL context. */
+function Preview({ parcelId, landType }: { parcelId: number; landType: number }) {
+  const [open, setOpen] = useState(false);
+  const toggled = useCallback(
+    (event: SyntheticEvent<HTMLDetailsElement>) => setOpen(event.currentTarget.open),
+    [],
+  );
+  return (
+    <details onToggle={toggled} className="border-t border-black/10">
+      <summary className="flex min-h-11 cursor-pointer items-center font-medium">3D náhled</summary>
+      {open && (
+        <div className="pb-3">
+          <SceneBoundary fallback={<output>3D náhled v tomto prohlížeči nejde zobrazit.</output>}>
+            <Suspense fallback={<output>Načítám terén…</output>}>
+              <ParcelPreview parcelId={parcelId} landType={landType} />
+            </Suspense>
+          </SceneBoundary>
+        </div>
+      )}
+    </details>
   );
 }
 

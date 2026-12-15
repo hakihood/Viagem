@@ -50,6 +50,8 @@ export interface MapLayerModule {
   id: string;
   sources: Record<string, SourceSpecification>;
   layers: LayerSpecification[];
+  /** Layers a feature adds to the map only while it is on. Their clicks go to onClick too. */
+  addedLayers?: string[];
   /**
    * Called when one of this module's layers is the topmost clicked layer that
    * reacts to clicks. A click on no reacting layer closes the sheet.

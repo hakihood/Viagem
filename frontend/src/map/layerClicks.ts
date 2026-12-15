@@ -3,6 +3,7 @@ import type { ClickedFeature, LayerClickHandler } from "./clickDispatcher";
 /** The parts of a map layer module that decide where its clicks go. */
 interface ClickableModule<Context> {
   layers: readonly { id: string }[];
+  addedLayers?: readonly string[];
   onClick?: (feature: ClickedFeature, context: Context) => void;
 }
 
@@ -15,10 +16,10 @@ export function clickHandlersFor<Context>(
   context: Context,
 ): Partial<Record<string, LayerClickHandler>> {
   const handlers: Partial<Record<string, LayerClickHandler>> = {};
-  for (const { layers, onClick } of modules) {
+  for (const { layers, addedLayers = [], onClick } of modules) {
     if (onClick === undefined) continue;
-    for (const layer of layers) {
-      handlers[layer.id] = (feature) => onClick(feature, context);
+    for (const id of [...layers.map((layer) => layer.id), ...addedLayers]) {
+      handlers[id] = (feature) => onClick(feature, context);
     }
   }
   return handlers;

@@ -8,6 +8,9 @@ import {
 
 type Listener = Parameters<ClickableMap["on"]>[1];
 
+/** A layer that is added to the map only while its feature is on. */
+const ABSENT_LAYER = "absent-layer";
+
 /**
  * Stands in for maplibregl.Map. Like MapLibre, queryRenderedFeatures returns only
  * features of the requested layers, topmost first.
@@ -21,8 +24,11 @@ function fakeMap(renderedTopmostFirst: ClickedFeature[]) {
     off: (_type, handler) => {
       if (listener === handler) listener = undefined;
     },
-    queryRenderedFeatures: (_point, options) =>
-      renderedTopmostFirst.filter((feature) => options.layers.includes(feature.layer.id)),
+    getLayer: (id) => (id === ABSENT_LAYER ? undefined : { id }),
+    queryRenderedFeatures: (_point, options) => {
+      if (options.layers.includes(ABSENT_LAYER)) throw new Error("The layer is not on the map");
+      return renderedTopmostFirst.filter((feature) => options.layers.includes(feature.layer.id));
+    },
   };
   const click = () => listener?.({ point: [10, 20] });
   return { map, click };
@@ -49,6 +55,19 @@ describe("click dispatcher", () => {
     const { map, click } = fakeMap([upperFeature, lowerFeature]);
     const onLower = vi.fn<LayerClickHandler>();
     createClickDispatcher(map, { "lower-layer": onLower });
+
+    click();
+
+    expect(onLower).toHaveBeenCalledWith(lowerFeature);
+  });
+
+  it("does not ask for a layer that is not on the map now", () => {
+    const { map, click } = fakeMap([lowerFeature]);
+    const onLower = vi.fn<LayerClickHandler>();
+    createClickDispatcher(map, {
+      [ABSENT_LAYER]: vi.fn<LayerClickHandler>(),
+      "lower-layer": onLower,
+    });
 
     click();
 
