@@ -21,6 +21,9 @@ final readonly class TileLayer
      *     anyone can read. The tile comes from the one row relation "tile" with the columns z,
      *     extent and buffer (the arguments of ST_AsMVTGeom, which change with the zoom),
      *     envelope (the tile in EPSG:3857) and buffered (the same with a margin of buffer units)
+     * @param non-empty-array<int, int> $extents the grid of the tiles, coordinates run from 0 to
+     *     the extent. Keyed by the zoom from which the extent applies, starting with 0. A coarser
+     *     grid makes lighter tiles
      *
      * @mago-expect lint:excessive-parameter-list a plain record, always built with named arguments
      */
@@ -31,5 +34,6 @@ final readonly class TileLayer
         public string $extent,
         public string $attribution,
         public string $features,
+        public array $extents = [0 => 4_096],
     ) {}
 }

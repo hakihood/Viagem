@@ -251,7 +251,7 @@ it('has every parcel in the tiles of every zoom, the whole district view include
     }
 });
 
-it('leaves parcel numbers out of the tiles until the map is zoomed in close', function (): void {
+it('leaves parcel numbers and areas out of the tiles until the map is zoomed in close', function (): void {
     $app = TestApp::bootWithParcels();
     $template = tile_json($app, layer: 'parcels')['tiles'][0];
 
@@ -259,7 +259,7 @@ it('leaves parcel numbers out of the tiles until the map is zoomed in close', fu
     $close = decoded_tile($app, $template, tiles_covering([15.3507, 50.436, 15.3507, 50.436], z: 15)[0])['parcels'];
 
     expect(array_keys($far[0]['properties']))
-        ->toBe(['land_type', 'area'])
+        ->toBe(['land_type'])
         ->and(array_keys($close[0]['properties']))
         ->toBe(['land_type', 'area', 'number']);
 });

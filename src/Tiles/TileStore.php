@@ -15,23 +15,11 @@ use Throwable;
  */
 final readonly class TileStore
 {
-    /** Tile coordinates run from 0 to the extent of the tile's zoom, see extent(). */
-    private const int FINEST_EXTENT = 4_096;
-
     /**
      * Geometry is kept this share of the extent outside the tile, so outlines do not show
      * the tile edges.
      */
     private const int BUFFER_SHARE = 64;
-
-    /**
-     * Below this zoom a tile has the coarse grid: one unit is about one pixel on the screen,
-     * which keeps the tiles of the whole district view light. Closer tiles are enlarged
-     * beyond their zoom, so they keep the finest grid.
-     */
-    private const int FINE_FROM_ZOOM = 14;
-
-    private const int COARSE_EXTENT = 4_096;
 
     /** Serialises rebuilds, for example of a nightly sync and an import run by hand. */
     private const int LOCK_KEY = 72_616_702;
@@ -202,6 +190,13 @@ final readonly class TileStore
 
     private static function tileSql(TileLayer $layer): string
     {
+        $extents = $layer->extents;
+        krsort($extents);
+        $extent = 'CASE';
+        foreach ($extents as $zoom => $units) {
+            $extent .= sprintf(' WHEN :z >= %d THEN %d', $zoom, $units);
+        }
+
         return sprintf(
             "WITH tile AS MATERIALIZED (
                 SELECT
@@ -210,17 +205,15 @@ final readonly class TileStore
                     extent / %2\$d AS buffer,
                     ST_TileEnvelope(:z, :x, :y) AS envelope,
                     ST_TileEnvelope(:z, :x, :y, margin => %3\$F) AS buffered
-                FROM (SELECT CASE WHEN :z >= %4\$d THEN %5\$d ELSE %6\$d END AS extent) AS grid
+                FROM (SELECT %4\$s END AS extent) AS grid
             ),
             features AS (%1\$s)
-            SELECT ST_AsMVT(features, '%7\$s', (SELECT extent FROM tile), 'geom', 'id')
+            SELECT ST_AsMVT(features, '%5\$s', (SELECT extent FROM tile), 'geom', 'id')
             FROM features WHERE geom IS NOT NULL",
             $layer->features,
             self::BUFFER_SHARE,
             1 / self::BUFFER_SHARE,
-            self::FINE_FROM_ZOOM,
-            self::FINEST_EXTENT,
-            self::COARSE_EXTENT,
+            $extent,
             $layer->name,
         );
     }
