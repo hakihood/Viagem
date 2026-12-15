@@ -1,6 +1,6 @@
 import { featureFilter } from "@maplibre/maplibre-gl-style-spec";
 import { describe, expect, it } from "vitest";
-import { NO_FILTER, matchExpression, type ParcelFilter } from "./parcelFilter";
+import { AREA_RANGES, NO_FILTER, matchExpression, type ParcelFilter } from "./parcelFilter";
 
 /** Evaluates the filter the way MapLibre does, on a parcel with these tile attributes. */
 function matches(filter: ParcelFilter, parcel: { land_type: number; area: number }): boolean {
@@ -48,5 +48,17 @@ describe("parcel filter", () => {
     expect(matches(filter, { land_type: ARABLE, area: 25_000 })).toBe(true);
     expect(matches(filter, { land_type: ARABLE, area: 800 })).toBe(false);
     expect(matches(filter, { land_type: FOREST, area: 25_000 })).toBe(false);
+  });
+
+  it("tells the výměra ranges apart on the rounded area of far tiles", () => {
+    // Far tiles round the area down to one significant digit (ParcelTileLayer). A bound
+    // with more digits would put a parcel of 1 499 m², rounded to 1 000, on the wrong side
+    // of a bound at 1 200.
+    const bounds = AREA_RANGES.flatMap(({ min, max }) => [min, max]).filter(
+      (bound) => bound !== undefined,
+    );
+
+    expect(bounds).toEqual([1000, 1000, 10_000, 10_000]);
+    expect(bounds.filter((bound) => !/^[1-9]0*$/.test(String(bound)))).toEqual([]);
   });
 });

@@ -26,12 +26,14 @@ final class ImportCommand extends Command
      * @param Closure(): RuianImporter $importer
      * @param Closure(): Datasets $datasets
      * @param Closure(): TileStore $tiles
+     * @param Closure(): AfterImport $afterImport
      */
     public function __construct(
         private readonly Closure $catalogue,
         private readonly Closure $importer,
         private readonly Closure $datasets,
         private readonly Closure $tiles,
+        private readonly Closure $afterImport,
     ) {
         parent::__construct();
     }
@@ -88,6 +90,7 @@ final class ImportCommand extends Command
             ($this->datasets)()->record('ruian', $report->datasetDate);
         }
         $output->writeln(sprintf('%d tiles are live.', ($this->tiles)()->rebuild()));
+        ($this->afterImport)()->run($output);
 
         return Command::SUCCESS;
     }

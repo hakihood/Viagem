@@ -1,5 +1,14 @@
 import type { Map as MapLibreMap } from "maplibre-gl";
-import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  lazy,
+  type ReactNode,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { FilterChips } from "../map/FilterChips";
 import { failedLayer } from "../map/layerChoice";
 import { LayerNotice } from "../map/LayerNotice";
@@ -7,10 +16,10 @@ import { mapLayers } from "../map/layers";
 import { LayersControl } from "../map/LayersControl";
 import { Legend } from "../map/Legend";
 import { MapShell } from "../map/MapShell";
-import { MapView } from "../map/MapView";
 import { applyParcelFilter, showOfferParcels } from "../map/layers/parcels";
 import type { OfferSelectionMode, SheetControls } from "../map/layers/types";
 import { NO_FILTER, type ParcelFilter } from "../map/parcelFilter";
+import { fetchOkresView } from "../map/okresView";
 import { parcelFromUrl } from "../map/parcelUrl";
 import { openParcel } from "../parcels/openParcel";
 import { SearchBox } from "../parcels/SearchBox";
@@ -22,7 +31,27 @@ import {
   toggleParcel,
 } from "../offers/offerSelection";
 
+// MapLibre is most of the page's JavaScript. The controls around the map render without
+// waiting for it, so the page shows its content as soon as its own small chunk is in.
+const MapView = lazy(async () =>
+  import("../map/MapView").then((module) => ({ default: module.MapView })),
+);
+
 export default function MapPage() {
+  // MapLibre starts loading only once the controls are on screen, so the first paint never
+  // waits for it. The view of the okres is asked for meanwhile, so the map starts with it.
+  const [mapWanted, setMapWanted] = useState(false);
+  useEffect(() => {
+    void fetchOkresView();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const frame = requestAnimationFrame(() => {
+      timer = setTimeout(() => setMapWanted(true));
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      clearTimeout(timer);
+    };
+  }, []);
   const [sheetContent, setSheetContent] = useState<ReactNode>(null);
   const [map, setMap] = useState<MapLibreMap | null>(null);
   const [filter, setFilter] = useState<ParcelFilter>(NO_FILTER);
@@ -91,45 +120,50 @@ export default function MapPage() {
     [sheet, viewInUrl],
   );
 
-  const changeFilter = useCallback(
-    (next: ParcelFilter) => {
-      setFilter(next);
-      if (map !== null) applyParcelFilter(map, next);
-    },
-    [map],
-  );
+  const changeFilter = useCallback((next: ParcelFilter) => {
+    setFilter(next);
+  }, []);
+  // Chips can be on before the map is ready, so the filter is applied once it is.
+  useEffect(() => {
+    if (map !== null) applyParcelFilter(map, filter);
+  }, [map, filter]);
 
   return (
     <main>
       <h1 className="sr-only">Mapa parcel okresu Jičín</h1>
       <MapShell
         map={
-          <MapView sheet={sheet} onReady={onReady} onSourceError={onSourceError} offer={offer} />
+          mapWanted && (
+            <Suspense>
+              <MapView
+                sheet={sheet}
+                onReady={onReady}
+                onSourceError={onSourceError}
+                offer={offer}
+              />
+            </Suspense>
+          )
         }
         search={
-          map === null ? undefined : (
-            <>
-              <SearchBox map={map} sheet={sheet} />
-              <FilterChips filter={filter} onChange={changeFilter} />
-            </>
-          )
+          <>
+            <SearchBox map={map} sheet={sheet} />
+            <FilterChips filter={filter} onChange={changeFilter} />
+          </>
         }
         controls={
-          map !== null && (
-            <>
-              <Legend />
-              <LayersControl map={map} layers={mapLayers} />
-              {selection === null && (
-                <button
-                  type="button"
-                  onClick={startOffer}
-                  className="min-h-11 self-end rounded-full bg-ink px-5 font-medium text-paper shadow-lg"
-                >
-                  Nabídnout k prodeji
-                </button>
-              )}
-            </>
-          )
+          <>
+            <Legend />
+            {map !== null && <LayersControl map={map} layers={mapLayers} />}
+            {selection === null && (
+              <button
+                type="button"
+                onClick={startOffer}
+                className="min-h-11 self-end rounded-full bg-ink px-5 font-medium text-paper shadow-lg"
+              >
+                Nabídnout k prodeji
+              </button>
+            )}
+          </>
         }
         notice={failed === null ? undefined : <LayerNotice label={failed} onClose={closeNotice} />}
         sheet={

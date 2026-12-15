@@ -47,6 +47,7 @@ final class RuianModule implements Module
                 $c->get(RuianStore::class),
             ),
         );
+        $container->set(AfterImport::class, static fn(): AfterImport => new AfterImport());
         $layers = $container->get(TileLayers::class);
         $layers->add(ParcelTileLayer::create());
         $layers->add(BoundaryTileLayer::municipalities());
@@ -65,6 +66,7 @@ final class RuianModule implements Module
                 static fn(): RuianImporter => $container->get(RuianImporter::class),
                 static fn(): Datasets => $container->get(Datasets::class),
                 static fn(): TileStore => $container->get(TileStore::class),
+                static fn(): AfterImport => $container->get(AfterImport::class),
             ),
         ];
     }

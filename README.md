@@ -31,13 +31,11 @@ docker compose exec app php bin/console ruian:import
 
 Jiný okres vybere volba `--district` s kódem okresu v RÚIAN. Jen některé obce naimportuje volba `--municipality` s kódem obce, kterou můžete opakovat. Bez volby `--date` se bere konec minulého měsíce.
 
-Podkladovou mapu okolí vyřízne z denního sestavení Protomaps příkaz:
+Import zároveň vyřízne z denního sestavení Protomaps podkladovou mapu okresu a okolí do vzdálenosti asi 10 až 17 km. Stáhne asi 68 MB. Potom mapa nepotřebuje žádnou službu mimo náš server. Když se naimportované území nezmění, zůstane podkladová mapa stejná. Jiné sestavení vybere proměnná `BASEMAP_SOURCE` s adresou nebo cestou k souboru PMTiles. Mapa začne pohledem na celý okres a dál než asi 7 až 11 km za jeho hranici ji posunout nejde, takže konec podkladové mapy nikdy není vidět. Novější sestavení pro stejné území vyřízne příkaz:
 
 ```sh
 docker compose exec app php bin/console basemap:extract
 ```
-
-Stáhne asi 26 MB. Potom mapa nepotřebuje žádnou službu mimo náš server.
 
 Vrstvy LPIS, záplavová území Q100 a chráněná území pro importované obce stáhne příkaz:
 
@@ -135,7 +133,7 @@ Worker FrankenPHP drží jedno spojení do databáze po celou dobu běhu. Když 
 
 ### Trasy frontendu
 
-Mapa má vlastní adresu `/mapa`. Úvodní adresa `/` zůstává pro úvodní stránku. Trasy obsluhuje React Router 8.5, který podle npm podporuje React od 19.2.7, tedy i naši verzi 19.3 (zdroj v [docs/zdroje-dat.md](docs/zdroje-dat.md)). Knihovnu MapLibre stahuje prohlížeč až s otevřením mapy, takže úvodní stránku nezdržuje.
+Mapa má vlastní adresu `/mapa`. Úvodní adresa `/` zůstává pro úvodní stránku. Trasy obsluhuje React Router 8.5, který podle npm podporuje React od 19.2.7, tedy i naši verzi 19.3 (zdroj v [docs/zdroje-dat.md](docs/zdroje-dat.md)). Knihovnu MapLibre stahuje prohlížeč až s otevřením mapy, takže úvodní stránku nezdržuje. Stránka mapy nejdřív vykreslí vyhledávání, filtry a tlačítka a MapLibre začne stahovat až potom. Lighthouse tak měří LCP na vyhledávacím poli a ne až po startu mapy.
 
 ### Kliknutí do mapy
 
@@ -191,24 +189,24 @@ Překvapení: parcela st. 11/4 má jen 1 m². Na přiblížení 18 měří na ob
 
 Okres Jičín má 271 714 parcel. V pohledu na celý okres jich jedna dlaždice nese až 165 000. Aby žádná nechyběla, dostane parcela menší než mřížka dlaždice místo tvaru bod.
 
-Rozpočet 200 kB na dlaždici se v přiblížení 8 až 12 splnit nepodařilo. Na celém okrese jsme naměřili tyto největší dlaždice:
+Rozpočet 200 kB na dlaždici teď platí v každém přiblížení ([ADR 0009](docs/adr/0009-lehke-vzdalene-dlazdice-parcel.md)). Největší dlaždice na celém okrese, dříve a teď:
 
-- přiblížení 8: 945 kB
-- přiblížení 9: 991 kB
-- přiblížení 10: 1 156 kB
-- přiblížení 11: 520 kB
-- přiblížení 12: 234 kB
-- přiblížení 13 a dál: nejvýš 176 kB
+- přiblížení 8: 945 kB, teď 12 kB
+- přiblížení 9: 991 kB, teď 48 kB
+- přiblížení 10: 1 156 kB, teď 187 kB
+- přiblížení 11: 520 kB, teď 166 kB
+- přiblížení 12: 234 kB, teď 118 kB
+- přiblížení 13 a dál: nejvýš 176 kB, teď 158 kB
 
 Co dlaždice zlehčilo:
 
 - hrubší mřížka v přiblížení 8 až 13, dlaždice klesly asi na polovinu
 - vzdálené dlaždice nemají číslo parcely
-- parcely v dlaždici řadíme podle druhu pozemku a id, brotli je pak lépe zabalí
+- bod parcely menší než mřížka nemá id ani výměru, protože ho žádný styl nekreslí
+- body leží na hrubé mřížce a řadíme je podle druhu pozemku a polohy, takže se opakují a brotli je zabalí skoro do ničeho
+- vzdálené dlaždice mají výměru zaokrouhlenou dolů na jednu platnou číslici, filtr výměry přitom vychází stejně
 
-Výměru nesou všechny dlaždice, protože z ní filtr na mapě zvýrazňuje parcely v celém okrese. Bez výměry by největší dlaždice měly 509, 573, 740, 360 a 175 kB. Výměra zaokrouhlená na dvě platné číslice by ušetřila jen asi 8 %.
-
-Zbytek tvoří hlavně id parcel, které dlaždice nést musí, aby šlo parcely později obarvit a zvýraznit. Dál by pomohlo jen parcely slučovat nebo vynechat, a to zadání nedovoluje ([ADR 0003](docs/adr/0003-dlazdice-predem-v-postgresu.md)).
+Nejtěžší je přiblížení 10. Má kolem 18 000 parcel jako tvar s id a do rozpočtu zbývá jen asi 7 %. Id z RÚIAN tam zabírají asi 50 kB. Kdyby okres přibral parcely, pomohla by pořadová id místo id z RÚIAN.
 
 ### Popisky parcel a hranic
 
@@ -232,4 +230,9 @@ Překvapení: katastrální mapu kreslí služba ČÚZK jen do měřítka 1 : 5 
 
 ### Výkon mapy zatím pod cílem
 
-Stránku mapy zpomaluje spuštění balíčku s knihovnou MapLibre, které blokuje hlavní vlákno. Lighthouse na to zatím jen upozorní. Aktuální čísla jsou v posledním pull requestu.
+Na celém okrese Jičín a mobilním profilu Lighthouse jsme naměřili:
+
+- skóre mapy dříve 47, teď 67, cíl je 95
+- LCP mapy dříve 7,2 s, teď 0,9 s
+
+LCP je teď na vyhledávacím poli, které se vykreslí před mapou. Skóre dál sráží spuštění knihovny MapLibre. Jedna úloha na hlavním vlákně trvá asi 1,8 s a celkové blokování je asi 2,5 s. Bez menší knihovny map nebo kreslení mimo hlavní vlákno se to zlepšit nedá.

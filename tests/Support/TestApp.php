@@ -37,6 +37,7 @@ final class TestApp
             'Q100_SOURCE' => __DIR__ . '/../Fixtures/q100',
             'PROTECTED_AREAS_SOURCE' => __DIR__ . '/../Fixtures/aopk',
             'VDP_SOURCE' => __DIR__ . '/../Fixtures/vdp',
+            'BASEMAP_SOURCE' => __DIR__ . '/../Fixtures/protomaps/basemap-20261214-jicin.pmtiles',
             'MAP_DATA_DIRECTORY' => self::MAP_DATA_DIRECTORY,
             ...$environment,
         ];

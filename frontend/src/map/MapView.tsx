@@ -9,6 +9,7 @@ import { createClickDispatcher } from "./clickDispatcher";
 import { clickHandlersFor } from "./layerClicks";
 import { buildStyle, mapLayers } from "./layers";
 import { NO_OFFER_SELECTION, type OfferSelectionMode, type SheetControls } from "./layers/types";
+import { fetchOkresView } from "./okresView";
 
 setWorkerUrl(workerUrl);
 // The basemap is one PMTiles file, which MapLibre reads in parts with range requests.
@@ -16,7 +17,8 @@ addProtocol("pmtiles", new Protocol().tile);
 
 /**
  * Approximate centre of okres Jičín as [longitude, latitude], picked by hand and
- * never shown to users. Later the map fits the real bounds of the okres.
+ * never shown to users. As soon as the bounds of the imported okres are known, the map
+ * fits them and keeps the view near them, where the basemap is.
  */
 const INITIAL_CENTER: [number, number] = [15.4, 50.43];
 const INITIAL_ZOOM = 9;
@@ -45,12 +47,16 @@ export function MapView({
   useEffect(() => {
     const element = container.current;
     if (element === null) throw new Error("Map container is not mounted");
+    // Read before the map starts writing its view into the hash.
+    const viewInUrl = window.location.hash !== "";
 
     const created = new MapLibreMap({
       container: element,
       style: buildStyle(mapLayers),
       center: INITIAL_CENTER,
       zoom: INITIAL_ZOOM,
+      // Checking the style blocks the main thread at start. A unit test checks it instead.
+      validateStyle: false,
       // The credits of each layer come with its source, the page lists them all.
       attributionControl: {
         compact: true,
@@ -60,8 +66,15 @@ export function MapView({
       hash: true,
     });
     setMap(created);
+    let removed = false;
+    void fetchOkresView().then((view) => {
+      if (removed || view === null) return;
+      created.setMaxBounds(view.maxBounds);
+      if (!viewInUrl) created.fitBounds(view.bounds, { animate: false });
+    });
 
     return () => {
+      removed = true;
       setMap(null);
       created.remove();
     };

@@ -54,7 +54,8 @@ Ze stejného souboru bereme parcely, bonitované díly, adresní místa a hranic
 - **Oblouky.** Úsečky se od původního oblouku liší nejvýš o 1 cm. V okrese mají oblouk nebo kružnici hranice 716 parcel.
 - **Převod souřadnic.** Na kontrolním bodu se převod lišil od služby ČÚZK o 4 cm.
 - **Mřížka dlaždic.** V největším přiblížení má krok mřížky na zemi asi 10 cm. V přiblížení 14 asi 40 cm, v přiblížení 13 asi 6 m. Dlaždice celého okresu (přiblížení 8 až 12) mají hrubší mřížku, aby byly lehčí, krok je od 24 m do 390 m. Tvar na mapě je proto přibližný, výměra je vždy z katastru.
-- **Parcely menší než mřížka.** Parcela, která by se do mřížky dlaždice nevešla, je v dlaždici jako bod. Na mapě ji v tom přiblížení není vidět, ale v datech dlaždice je.
+- **Parcely menší než mřížka.** Parcela, která by se do mřížky dlaždice nevešla, je v dlaždici jako bod. Na mapě ji v tom přiblížení není vidět, ale v datech dlaždice je. Bod leží na mřížce po 16 jednotkách dlaždice, takže jeho poloha je přibližná. V přiblížení 8 je odchylka až asi 4,5 km, s každým dalším přiblížením nejvýš poloviční.
+- **Výměra ve vzdálených dlaždicích.** Do přiblížení 14 je výměra v dlaždici zaokrouhlená dolů na jednu platnou číslici, třeba 1 116 m² na 1 000 m². Filtr výměry na mapě tím nic neztratí. Detail parcely a blízké dlaždice mají výměru přesně podle katastru.
 - **Adresy bez bodu.** Čtyři adresní místa v okrese nemají v RÚIAN souřadnice. Ukládáme je bez polohy.
 
 Počty platí pro data k 30. 11. 2026.
@@ -179,7 +180,7 @@ Zvláště chráněná území a lokality Natura 2000 ukazujeme jako vrstvu mapy
 
 Podkladová mapa kolem parcel: krajina, silnice a vodní toky. Je to výřez z denního sestavení Protomaps, které vychází z OpenStreetMap a Natural Earth.
 
-**Adresa:** `https://build.protomaps.com/<RRRRMMDD>.pmtiles`, seznam sestavení je na `https://build-metadata.protomaps.dev/builds.json`. Příkaz `basemap:extract` vezme nejnovější.
+**Adresa:** `https://build.protomaps.com/<RRRRMMDD>.pmtiles`, seznam sestavení je na `https://build-metadata.protomaps.dev/builds.json`. Import z RÚIAN i příkaz `basemap:extract` vezmou nejnovější.
 
 **Licence:** Protomaps uvádí, že mapa je šířena „as an Open Database License Produced Work (OpenStreetMap attribution required)“. Zdroj: [docs.protomaps.com/basemaps/downloads](https://docs.protomaps.com/basemaps/downloads). OpenStreetMap uvádí: „OpenStreetMap is open data, licensed under the Open Data Commons Open Database License (ODbL) by the OpenStreetMap Foundation (OSMF).“ Zdroj: [openstreetmap.org/copyright](https://www.openstreetmap.org/copyright).
 
@@ -189,7 +190,7 @@ Podkladová mapa kolem parcel: krajina, silnice a vodní toky. Je to výřez z d
 
 **Zpracování:**
 
-- `pmtiles extract` vyřízne obdélník kolem importovaných obcí s okrajem 0,01 stupně. Pro okres Jičín má výřez 26 MB.
+- `pmtiles extract` vyřízne obdélník kolem importovaných obcí s okrajem 0,15 stupně, tedy asi 10 až 17 km. Pro okres Jičín má výřez 68 MB. Každý import z RÚIAN ho vyřízne znovu, když se změnilo naimportované území.
 - Server soubor vydává beze změny z `/data/basemap.pmtiles`, prohlížeč z něj čte po částech.
 - Popisky a ikony podkladu nepoužíváme. Potřebovaly by písma pro všechna písma světa a obrázky ikon. Názvy obcí a katastrálních území jsou naše z RÚIAN.
 

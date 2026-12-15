@@ -15,7 +15,7 @@ final class MvtFeature
      * @param list<array{int, string|int|float}> $fields
      * @param list<string> $keys
      * @param list<string|int|float> $values
-     * @return array{id: int, type: string, properties: array<string, string|int|float>}
+     * @return array{id: int|null, type: string, properties: array<string, string|int|float>}
      */
     public static function decode(array $fields, array $keys, array $values): array
     {
@@ -33,6 +33,6 @@ final class MvtFeature
             $properties[$keys[$key]] = $values[$value];
         }
 
-        return ['id' => (int) $feature[1], 'type' => $type, 'properties' => $properties];
+        return ['id' => isset($feature[1]) ? (int) $feature[1] : null, 'type' => $type, 'properties' => $properties];
     }
 }
