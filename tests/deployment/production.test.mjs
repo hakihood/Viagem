@@ -5,7 +5,7 @@
 
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -65,12 +65,20 @@ test("with a domain the app publishes HTTPS and serves that domain", () => {
   assert.ok(app.volumes.some(({ source, target }) => source === "caddy-data" && target === "/data"));
 });
 
-/** The JSON config Caddy makes of docker/Caddyfile with the given SERVER_NAME, in the app's base image. */
-function adaptedCaddyfile(serverName) {
+/**
+ * The JSON config Caddy makes of a Caddyfile of the repository with the given variables,
+ * in the app's base image, whose Caddy has the standard modules too.
+ */
+function adaptedCaddyfile(serverName, { file = "docker/Caddyfile", variables = {} } = {}) {
   const image = /^FROM (dunglas\/frankenphp:\S+) AS php-base$/m.exec(
     readFileSync(join(ROOT, "Dockerfile"), "utf8"),
   )[1];
-  const environment = serverName === undefined ? [] : ["-e", `SERVER_NAME=${serverName}`];
+  const environment = Object.entries({
+    ...variables,
+    ...(serverName === undefined ? {} : { SERVER_NAME: serverName }),
+  }).flatMap(([name, value]) => ["-e", `${name}=${value}`]);
+  // Docker would mount a missing file as a new empty directory.
+  assert.ok(existsSync(join(ROOT, file)), `${file} is missing`);
   const result = spawnSync(
     "docker",
     [
@@ -78,7 +86,7 @@ function adaptedCaddyfile(serverName) {
       "--rm",
       ...environment,
       "-v",
-      `${join(ROOT, "docker/Caddyfile")}:/etc/frankenphp/Caddyfile:ro`,
+      `${join(ROOT, file)}:/etc/frankenphp/Caddyfile:ro`,
       image,
       "frankenphp",
       "adapt",
@@ -102,4 +110,28 @@ test("Caddy serves the domain over HTTPS with an automatic certificate", () => {
 test("Caddy answers plain HTTP on port 80 without a domain, as in development", () => {
   const server = Object.values(adaptedCaddyfile(undefined).apps.http.servers)[0];
   assert.deepEqual(server.listen, [":80"]);
+});
+
+test("the Homebrew Caddyfile sends the API to PHP-FPM and serves the built frontend", () => {
+  const server = Object.values(
+    adaptedCaddyfile(undefined, {
+      file: "deploy/homebrew/Caddyfile",
+      variables: { APP_ROOT: "/opt/viagem" },
+    }).apps.http.servers,
+  )[0];
+  const config = JSON.stringify(server);
+  assert.deepEqual(server.listen, [":8080"]);
+  assert.match(config, /"dial":"127\.0\.0\.1:9000"/);
+  assert.match(config, /"root":"\/opt\/viagem\/public"/);
+  assert.match(config, /"root":"\/opt\/viagem\/frontend\/dist"/);
+});
+
+test("the Homebrew Caddyfile serves HTTPS once a domain is set", () => {
+  const server = Object.values(
+    adaptedCaddyfile("parcely.example.cz", {
+      file: "deploy/homebrew/Caddyfile",
+      variables: { APP_ROOT: "/opt/viagem" },
+    }).apps.http.servers,
+  )[0];
+  assert.deepEqual(server.listen, [":443"]);
 });
