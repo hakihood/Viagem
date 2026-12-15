@@ -67,6 +67,7 @@ final class RuianModule implements Module
             ),
         );
         $container->set(ParcelListeners::class, static fn(): ParcelListeners => new ParcelListeners());
+        $container->set(AfterImport::class, static fn(): AfterImport => new AfterImport());
         $layers = $container->get(TileLayers::class);
         $layers->add(ParcelTileLayer::create());
         $layers->add(BoundaryTileLayer::municipalities());
@@ -85,6 +86,7 @@ final class RuianModule implements Module
                 static fn(): RuianStore => $container->get(RuianStore::class),
                 static fn(): ParcelListeners => $container->get(ParcelListeners::class),
                 static fn(): TileStore => $container->get(TileStore::class),
+                static fn(): AfterImport => $container->get(AfterImport::class),
             ),
             new SyncCommand(
                 static fn(): ChangeSync => $container->get(ChangeSync::class),

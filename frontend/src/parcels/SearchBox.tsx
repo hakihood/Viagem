@@ -22,7 +22,8 @@ const TYPE_LABEL: Record<SearchResult["type"], string> = {
 };
 
 interface SearchBoxProps {
-  map: MapLibreMap;
+  /** Null while MapLibre still loads. The field shows anyway, picking waits for the map. */
+  map: MapLibreMap | null;
   sheet: SheetControls;
 }
 
@@ -54,6 +55,7 @@ export function SearchBox({ map, sheet }: SearchBoxProps) {
 
   const pick = useCallback(
     (result: SearchResult) => {
+      if (map === null) return;
       setOpen(false);
       setQuery(result.label);
       map.fitBounds(result.bounds, { maxZoom: 18, padding: 48 });

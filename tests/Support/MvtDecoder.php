@@ -13,22 +13,29 @@ use UnexpectedValueException;
 final class MvtDecoder
 {
     /**
-     * @return array<string, array<int, array<string, string|int|float>>> properties by layer name and feature id
+     * @return array<string, array<int, array<string, string|int|float>>> properties by layer name and
+     *     feature id, features without an id left out
      */
     public static function decode(string $tile): array
     {
-        return array_map(static fn(array $features): array => array_column(
-            $features,
-            column_key: 'properties',
-            index_key: 'id',
-        ), self::features($tile));
+        $layers = [];
+        foreach (self::features($tile) as $name => $features) {
+            $layers[$name] = [];
+            foreach ($features as $feature) {
+                if ($feature['id'] !== null) {
+                    $layers[$name][$feature['id']] = $feature['properties'];
+                }
+            }
+        }
+
+        return $layers;
     }
 
     /**
      * Like decode(), but keeps every feature with its geometry type, so a layer may hold a
      * polygon and a point with the same id.
      *
-     * @return array<string, list<array{id: int, type: string, properties: array<string, string|int|float>}>>
+     * @return array<string, list<array{id: int|null, type: string, properties: array<string, string|int|float>}>>
      */
     public static function features(string $tile): array
     {
@@ -45,7 +52,7 @@ final class MvtDecoder
     }
 
     /**
-     * @return array{string, list<array{id: int, type: string, properties: array<string, string|int|float>}>}
+     * @return array{string, list<array{id: int|null, type: string, properties: array<string, string|int|float>}>}
      */
     private static function layer(string $bytes): array
     {

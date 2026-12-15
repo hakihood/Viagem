@@ -25,12 +25,14 @@ final class ImportCommand extends Command
      * @param Closure(): RuianStore $store
      * @param Closure(): ParcelListeners $listeners
      * @param Closure(): TileStore $tiles
+     * @param Closure(): AfterImport $afterImport
      */
     public function __construct(
         private readonly Closure $import,
         private readonly Closure $store,
         private readonly Closure $listeners,
         private readonly Closure $tiles,
+        private readonly Closure $afterImport,
     ) {
         parent::__construct();
     }
@@ -80,6 +82,8 @@ final class ImportCommand extends Command
             ($this->listeners)()->parcelsChanged();
             $output->writeln(sprintf('%d tiles are live.', ($this->tiles)()->rebuild()));
         });
+        // Outside the lock: the basemap comes from the network and touches no parcels.
+        ($this->afterImport)()->run($output);
 
         return Command::SUCCESS;
     }

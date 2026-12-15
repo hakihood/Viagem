@@ -242,7 +242,7 @@ function tiles_covering(array $bounds, int $z): array
 
 /**
  * @param list<int> $tile
- * @return array<string, list<array{id: int, type: string, properties: array<string, string|int|float>}>>
+ * @return array<string, list<array{id: int|null, type: string, properties: array<string, string|int|float>}>>
  */
 function decoded_tile(Application $app, string $template, array $tile): array
 {
@@ -260,14 +260,58 @@ it('has every parcel in the tiles of every zoom, the whole district view include
 
     foreach (range($tileJson['minzoom'], $tileJson['maxzoom']) as $z) {
         $ids = [];
+        $points = 0;
         foreach (tiles_covering($tileJson['bounds'], $z) as $tile) {
             foreach (decoded_tile($app, $tileJson['tiles'][0], $tile)['parcels'] ?? [] as $parcel) {
-                $ids[$parcel['id']] = true;
+                if ($parcel['id'] === null) {
+                    // A parcel too small for the grid, once in the tile where it lies.
+                    $points++;
+                } else {
+                    $ids[$parcel['id']] = true;
+                }
             }
         }
         // All 289 parcels of the Jičín excerpt, see RuianImportTest.
-        expect(count($ids))->toBe(289, sprintf('zoom %d', $z));
+        expect(count($ids) + $points)->toBe(289, sprintf('zoom %d', $z));
     }
+});
+
+it('keeps a parcel too small for the grid as a bare point that carries its druh pozemku', function (): void {
+    $app = TestApp::bootWithParcels();
+    $tileJson = tile_json($app, layer: 'parcels');
+
+    $points = [];
+    foreach (tiles_covering($tileJson['bounds'], z: 9) as $tile) {
+        foreach (decoded_tile($app, $tileJson['tiles'][0], $tile)['parcels'] ?? [] as $parcel) {
+            if ($parcel['type'] === 'Point') {
+                $points[] = $parcel;
+            }
+        }
+    }
+
+    // No style draws such a point, so it needs no id to be clicked or highlighted.
+    expect($points)->not->toBeEmpty();
+    foreach ($points as $point) {
+        expect($point['id'])->toBeNull()->and(array_keys($point['properties']))->toBe(['land_type']);
+    }
+});
+
+it('rounds the area down to one significant digit until the numbers show', function (): void {
+    $app = TestApp::bootWithParcels();
+    $template = tile_json($app, layer: 'parcels')['tiles'][0];
+    $square = [15.3507, 50.436, 15.3507, 50.436];
+
+    $far = MvtDecoder::decode((string) brotli_uncompress(
+        (string) fetch_tile($app, $template, tiles_covering($square, z: 14)[0])->getBody(),
+    ))['parcels'];
+    $close = MvtDecoder::decode((string) brotli_uncompress(
+        (string) fetch_tile($app, $template, tiles_covering($square, z: 15)[0])->getBody(),
+    ))['parcels'];
+
+    // Parcel 1393 in KÚ Jičín, 120 m from the square, has 1 116 m² in the fixture file. The
+    // filter chips compare the area with bounds of one significant digit, which the rounded
+    // area still tells apart exactly.
+    expect($far[1_761_771_604]['area'])->toBe(1_000)->and($close[1_761_771_604]['area'])->toBe(1_116);
 });
 
 it('leaves parcel numbers out of the tiles until the map is zoomed in close', function (): void {

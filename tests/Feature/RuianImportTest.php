@@ -94,8 +94,9 @@ it('records how fresh the imported data are', function (): void {
 
     expect($response->getStatusCode())
         ->toBe(200)
+        // The import also cuts the basemap when the stored one does not fit, which records its date.
         ->and(json_body($response))
-        ->toBe(['ruian' => ['date' => '2026-11-30']]);
+        ->toMatchArray(['ruian' => ['date' => '2026-11-30']]);
 });
 
 it('fails with a clear message when the file of the obec does not exist', function (): void {
