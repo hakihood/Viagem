@@ -9,6 +9,7 @@ use Viagem\Kernel\Application;
 use Viagem\Kernel\RegisteredModules;
 use Viagem\Tests\Support\BrokenLayerModule\BrokenLayerModule;
 use Viagem\Tests\Support\MvtDecoder;
+use Viagem\Tests\Support\SlowLayerModule\SlowLayerModule;
 use Viagem\Tests\Support\TestApp;
 
 // The web mercator tile of Valdštejnovo náměstí in Jičín, 15.3507 E 50.4360 N, computed
@@ -180,6 +181,24 @@ it('keeps the old data version live when a build does not complete', function ()
         ->toBe($before)
         ->and(fetch_tile($app, $before, SQUARE_Z16)->getStatusCode())
         ->toBe(200);
+});
+
+/**
+ * @mago-expect lint:no-ini-set the socket timeout is a setting of PHP itself
+ */
+it('waits for workers that take longer than the socket timeout', function (): void {
+    $app = TestApp::boot([...RegisteredModules::load(), new SlowLayerModule()]);
+    TestApp::run($app, ['command' => 'migrate']);
+    TestApp::importParcels($app);
+    ini_set('default_socket_timeout', value: '1');
+
+    try {
+        TestApp::run($app, ['command' => 'tiles:rebuild']);
+    } finally {
+        ini_restore('default_socket_timeout');
+    }
+
+    expect(tile_json($app, layer: 'slow')['bounds'])->not->toBe([0, 0, 0, 0]);
 });
 
 it('has no layer, tile or version that was not built', function (string $path): void {
