@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use Viagem\Cadastre\CadastreModule;
+use Viagem\Parcels\ParcelsModule;
 use Viagem\Platform\PlatformModule;
 use Viagem\Ruian\RuianModule;
 use Viagem\Tiles\TilesModule;
@@ -13,4 +15,6 @@ return [
     new PlatformModule(),
     new TilesModule(),
     new RuianModule(),
+    new CadastreModule(),
+    new ParcelsModule(),
 ];

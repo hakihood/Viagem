@@ -1,0 +1,53 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Viagem\Parcels;
+
+use League\Route\Router;
+use Override;
+use PDO;
+use Viagem\Cadastre\CadastreGateway;
+use Viagem\Kernel\Container;
+use Viagem\Kernel\LazyHandler;
+use Viagem\Kernel\Module;
+
+/**
+ * Parcel query: the detail of a parcel and search, over the imported RÚIAN data.
+ */
+final class ParcelsModule implements Module
+{
+    #[Override]
+    public function wire(Container $container): void
+    {
+        $container->set(
+            ParcelDetails::class,
+            static fn(Container $c): ParcelDetails => new ParcelDetails($c->get(PDO::class)),
+        );
+        $container->set(
+            ParcelDetailHandler::class,
+            static fn(Container $c): ParcelDetailHandler => new ParcelDetailHandler(
+                $c->get(ParcelDetails::class),
+                $c->get(CadastreGateway::class),
+            ),
+        );
+    }
+
+    #[Override]
+    public function routes(Router $router, Container $container): void
+    {
+        $router->get('/api/parcels/{id:number}', new LazyHandler($container, ParcelDetailHandler::class));
+    }
+
+    #[Override]
+    public function commands(Container $container): array
+    {
+        return [];
+    }
+
+    #[Override]
+    public function migrationsDirectory(): ?string
+    {
+        return null;
+    }
+}
