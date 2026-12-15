@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Viagem\Admin\AdminModule;
 use Viagem\Cadastre\CadastreModule;
 use Viagem\Offers\OffersModule;
 use Viagem\Parcels\ParcelsModule;
@@ -17,6 +18,7 @@ return [
     new TilesModule(),
     new RuianModule(),
     new CadastreModule(),
+    new AdminModule(),
     new ParcelsModule(),
     new OffersModule(),
 ];

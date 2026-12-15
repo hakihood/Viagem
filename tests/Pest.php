@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Psr\Http\Message\ResponseInterface;
 use Viagem\Tests\Support\TestDatabase;
 
+require_once __DIR__ . '/Support/admin.php';
 require_once __DIR__ . '/Support/offers.php';
 
 /*
