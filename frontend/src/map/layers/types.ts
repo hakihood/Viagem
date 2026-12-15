@@ -9,15 +9,16 @@ export interface SheetControls {
   close: () => void;
 }
 
-/** A parcel as the selection for a nabídka k prodeji needs it, read from its tile. */
+/** A parcel as a selection needs it, read from its tile. */
 export interface ParcelFacts {
   id: number;
-  number: string;
+  /** Null in far tiles, which leave the number out (ADR 0009). */
+  number: string | null;
   area: number;
 }
 
 /**
- * The selection mode of a nabídka k prodeji. While it is on, a click on a parcel
+ * The selection mode of a nabídka k prodeji, or of the admin. While it is on, a click on a parcel
  * adds it to the selection or removes it, instead of opening its detail.
  */
 export interface OfferSelectionMode {

@@ -10,7 +10,6 @@ import {
   useState,
 } from "react";
 import { AdminContext } from "../admin/AdminContext";
-import { AdminMapTools } from "../admin/AdminMapTools";
 import {
   adminMatchExpression,
   type AdminFilter,
@@ -40,6 +39,10 @@ import {
   setShare,
   toggleParcel,
 } from "../offers/offerSelection";
+
+// Only the admin downloads the admin tools.
+const AdminMapTools = lazy(async () => import("../admin/AdminMapTools"));
+const SelectionPanel = lazy(async () => import("../admin/SelectionPanel"));
 
 // MapLibre is most of the page's JavaScript. The controls around the map render without
 // waiting for it, so the page shows its content as soon as its own small chunk is in.
@@ -86,6 +89,9 @@ export default function MapPage() {
   // The nabídka k prodeji: null when the map is not selecting parcels.
   const [selection, setSelection] = useState<OfferSelection | null>(null);
   const [offerSent, setOfferSent] = useState(false);
+  // The admin's selection of parcels, whose panel takes the clicks while it is open.
+  const [picking, setPicking] = useState(false);
+  const pick = useRef<((parcelId: number) => void) | null>(null);
   // The selection mode must keep its identity, so it reads the mode from a ref.
   const selecting = useRef(false);
   useEffect(() => {
@@ -93,9 +99,13 @@ export default function MapPage() {
   }, [selection, offerSent]);
   const offer = useMemo<OfferSelectionMode>(
     () => ({
-      isSelecting: () => selecting.current,
-      toggle: (parcel) =>
-        setSelection((current) => toggleParcel(current ?? EMPTY_SELECTION, parcel)),
+      isSelecting: () => selecting.current || pick.current !== null,
+      toggle: (parcel) => {
+        const { id, number, area } = parcel;
+        if (pick.current !== null) pick.current(id);
+        else if (number !== null)
+          setSelection((current) => toggleParcel(current ?? EMPTY_SELECTION, { id, number, area }));
+      },
     }),
     [],
   );
@@ -109,6 +119,14 @@ export default function MapPage() {
     setSelection(EMPTY_SELECTION);
     sheet.close();
   }, [sheet]);
+  const startPicking = useCallback(() => {
+    setPicking(true);
+    sheet.close();
+  }, [sheet]);
+  const takeClicks = useCallback((handler: ((parcelId: number) => void) | null) => {
+    pick.current = handler;
+  }, []);
+  const endPicking = useCallback(() => setPicking(false), []);
   const changeShare = useCallback(
     (id: number, share: string) =>
       setSelection((current) => setShare(current ?? EMPTY_SELECTION, id, share)),
@@ -130,34 +148,41 @@ export default function MapPage() {
     [sheet, viewInUrl],
   );
 
-  // The admin works on the same map, with the admin attributes as feature state.
+  // The admin works on the same map. The admin attributes go on about 145 000 parcels as feature
+  // state, which makes every new tile slower, so they load only once an admin filter needs them.
   const { session } = useAdminSession();
   const admin = session?.username !== null && session?.username !== undefined;
   const [adminFilter, setAdminFilter] = useState<AdminFilter>(NO_ADMIN_FILTER);
+  const adminMatch = useMemo(
+    () => (admin ? adminMatchExpression(adminFilter) : null),
+    [admin, adminFilter],
+  );
+  const filteringAsAdmin = adminMatch !== null;
+  const mapWithAttributes = useRef<MapLibreMap | null>(null);
   useEffect(() => {
-    if (map === null || !admin) return undefined;
+    if (map === null || !filteringAsAdmin || mapWithAttributes.current === map) return undefined;
     let current = true;
     fetchAttributes().then(
       (attributes) => {
         if (!current) return;
         for (const [id, state] of parcelStates(attributes))
           map.setFeatureState(parcelFeature(id), state);
+        mapWithAttributes.current = map;
       },
       () => undefined,
     );
     return () => {
       current = false;
     };
-  }, [map, admin]);
+  }, [map, filteringAsAdmin]);
 
   // Chips can be on before the map is ready, so the filter is applied once it is.
   useEffect(() => {
-    if (map !== null)
-      applyParcelFilter(map, filter, admin ? adminMatchExpression(adminFilter) : null);
-  }, [map, filter, admin, adminFilter]);
+    if (map !== null) applyParcelFilter(map, filter, adminMatch);
+  }, [map, filter, adminMatch]);
 
   return (
-    <AdminContext value={admin}>
+    <AdminContext value={admin ? session.csrfToken : null}>
       <main>
         <h1 className="sr-only">Mapa parcel okresu Jičín</h1>
         <MapShell
@@ -182,11 +207,18 @@ export default function MapPage() {
           controls={
             <>
               {admin && map !== null && (
-                <AdminMapTools map={map} filter={adminFilter} onChange={setAdminFilter} />
+                <Suspense>
+                  <AdminMapTools
+                    map={map}
+                    filter={adminFilter}
+                    onChange={setAdminFilter}
+                    onSelect={picking || selection !== null ? undefined : startPicking}
+                  />
+                </Suspense>
               )}
               <Legend />
               {map !== null && <LayersControl map={map} layers={mapLayers} />}
-              {selection === null && (
+              {selection === null && !picking && (
                 <button
                   type="button"
                   onClick={startOffer}
@@ -208,6 +240,15 @@ export default function MapPage() {
                 onClose={endOffer}
                 onSent={offerSentNow}
               />
+            ) : picking && map !== null ? (
+              <Suspense fallback={<output>Načítám výběr…</output>}>
+                <SelectionPanel
+                  map={map}
+                  csrfToken={session?.csrfToken ?? ""}
+                  onPick={takeClicks}
+                  onClose={endPicking}
+                />
+              </Suspense>
             ) : sheetContent === null ? undefined : (
               sheetContent
             )

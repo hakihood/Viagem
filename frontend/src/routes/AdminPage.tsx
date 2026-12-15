@@ -1,11 +1,12 @@
 import { type ChangeEvent, type FormEvent, useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
 import { fetchOffers, logIn, logOut, type OfferSummary } from "../admin/api";
-import { formatArea, formatSubmittedAt } from "../admin/format";
+import { type CampaignSummary, fetchCampaigns } from "../admin/campaignApi";
+import { formatArea, formatParcelCount, formatSubmittedAt } from "../admin/format";
 import { useAdminSession } from "../admin/useAdminSession";
 
 /** The admin's entry: the login form, or once logged in the dashboard. */
-export function AdminPage() {
+export default function AdminPage() {
   const { session, reload } = useAdminSession();
 
   if (session === null) return <p className="p-6">Načítám…</p>;
@@ -154,9 +155,49 @@ function Dashboard({
           ))}
         </ul>
       )}
+      <CampaignList />
       <Link to="/mapa" className="underline">
         Mapa
       </Link>
     </>
+  );
+}
+
+function CampaignList() {
+  const [campaigns, setCampaigns] = useState<CampaignSummary[] | "failed" | null>(null);
+
+  useEffect(() => {
+    fetchCampaigns().then(setCampaigns, () => setCampaigns("failed"));
+  }, []);
+
+  return (
+    <section aria-labelledby="campaigns" className="flex flex-col gap-2">
+      <h2 id="campaigns" className="text-2xl font-semibold">
+        Kampaně
+      </h2>
+      {campaigns === null && <p>Načítám kampaně…</p>}
+      {campaigns === "failed" && <p>Kampaně se nepodařilo načíst.</p>}
+      {Array.isArray(campaigns) &&
+        (campaigns.length === 0 ? (
+          <p>Zatím žádná není. Parcely pro kampaň vyberete na mapě.</p>
+        ) : (
+          <ul aria-label="Kampaně" className="flex flex-col gap-2">
+            {campaigns.map((campaign) => (
+              <li key={campaign.id}>
+                <Link
+                  to={`/admin/kampane/${campaign.id}`}
+                  className="flex min-h-11 flex-col rounded-lg bg-white p-3 shadow-sm hover:bg-black/5"
+                >
+                  <span className="font-semibold">{campaign.cadastralAreas.join(", ")}</span>
+                  <span className="text-sm">
+                    {formatSubmittedAt(campaign.createdAt)} · {formatParcelCount(campaign.count)} ·{" "}
+                    {formatArea(campaign.area)}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ))}
+    </section>
   );
 }
