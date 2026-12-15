@@ -30,6 +30,9 @@ test("the landing page tells its story over the real terrain and mosaic", async 
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await recordContexts(page);
+  // No outside service is reachable, as on a network that only has our server.
+  const outside = (url: URL) => !url.href.startsWith(baseURL ?? "");
+  await page.route(outside, (route) => route.abort("internetdisconnected"));
 
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Mapa parcel okresu Jičín" })).toBeVisible();
@@ -40,8 +43,8 @@ test("the landing page tells its story over the real terrain and mosaic", async 
   const paths = requests.map((url) => new URL(url).pathname);
   expect(paths).toContain("/data/terrain.pmtiles");
   expect(paths).toContain("/data/mosaic.png");
-  // Nothing comes from anywhere else.
-  expect(requests.filter((url) => !url.startsWith(baseURL ?? ""))).toEqual([]);
+  // Nothing is even asked from anywhere else.
+  expect(requests.filter((url) => outside(new URL(url)))).toEqual([]);
 
   // The opening ends, a scroll moves the camera, and then the scene stands still again.
   const opened = await drawsWhenStill(page);
