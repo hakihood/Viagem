@@ -6,6 +6,7 @@ use Viagem\Admin\AdminModule;
 use Viagem\Basemap\BasemapModule;
 use Viagem\Cadastre\CadastreModule;
 use Viagem\Offers\OffersModule;
+use Viagem\Overlays\OverlaysModule;
 use Viagem\Parcels\ParcelsModule;
 use Viagem\Platform\PlatformModule;
 use Viagem\Ruian\RuianModule;
@@ -20,6 +21,7 @@ return [
     new RuianModule(),
     new CadastreModule(),
     new AdminModule(),
+    new OverlaysModule(),
     new ParcelsModule(),
     new OffersModule(),
     new BasemapModule(),

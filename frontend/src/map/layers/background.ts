@@ -1,8 +1,12 @@
+import { OWN_BASEMAP } from "../layerChoice";
 import type { MapLayerModule } from "./types";
 
-/** Plain paper coloured background under every other layer. */
+/**
+ * Plain paper coloured background under every other layer. Together with the parcels
+ * coloured by druh pozemku it is our own basemap.
+ */
 export const background: MapLayerModule = {
-  id: "background",
+  id: OWN_BASEMAP,
   sources: {},
   layers: [
     {
@@ -11,4 +15,10 @@ export const background: MapLayerModule = {
       paint: { "background-color": "#f5f3ee" },
     },
   ],
+  info: {
+    group: "basemap",
+    label: "Naše mapa",
+    dataSources: ["ruian", "protomaps"],
+    visibleByDefault: true,
+  },
 };

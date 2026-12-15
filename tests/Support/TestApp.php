@@ -33,6 +33,9 @@ final class TestApp
         $environment = [
             ...getenv(),
             'RUIAN_SOURCE' => __DIR__ . '/../Fixtures/ruian',
+            'LPIS_SOURCE' => __DIR__ . '/../Fixtures/lpis',
+            'Q100_SOURCE' => __DIR__ . '/../Fixtures/q100',
+            'PROTECTED_AREAS_SOURCE' => __DIR__ . '/../Fixtures/aopk',
             'VDP_SOURCE' => __DIR__ . '/../Fixtures/vdp',
             'MAP_DATA_DIRECTORY' => self::MAP_DATA_DIRECTORY,
             ...$environment,
@@ -65,6 +68,14 @@ final class TestApp
             ),
             '--date' => '2026-11-30',
         ]);
+    }
+
+    /**
+     * Imports the overlays from their fixtures over the imported parcels.
+     */
+    public static function importOverlays(Application $app): string
+    {
+        return self::run($app, ['command' => 'overlays:import', '--lpis-date' => '2026-12-12']);
     }
 
     /**

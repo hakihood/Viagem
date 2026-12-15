@@ -80,6 +80,18 @@ _Avoid_: DPB bez vysvětlení, půdní blok, pole
 Zemědělec nebo firma, která **díl půdního bloku** obhospodařuje. Ministerstvo zemědělství zveřejňuje i jeho jméno.
 _Avoid_: nájemce, pachtýř (právní vztah z dat neplyne)
 
+**Kultura**:
+Způsob hospodaření na **dílu půdního bloku**, jak ho vede LPIS, třeba standardní orná půda nebo úhor. Nezaměňovat s **druhem pozemku** z katastru.
+_Avoid_: druh pozemku (to je údaj katastru)
+
+**Záplavové území Q100**:
+Území, které zaplaví povodeň, jaká přijde v průměru jednou za sto let. Hranice v datech jsou jen orientační.
+_Avoid_: povodňová zóna, aktivní zóna (to je jiná vrstva)
+
+**Chráněné území**:
+Zvláště chráněné území (třeba přírodní památka nebo CHKO) nebo lokalita Natura 2000 (evropsky významná lokalita, ptačí oblast) z dat AOPK ČR.
+_Avoid_: rezervace bez upřesnění
+
 ## Vlastnictví
 
 **List vlastnictví**:

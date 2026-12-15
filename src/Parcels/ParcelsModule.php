@@ -11,6 +11,7 @@ use Viagem\Cadastre\CadastreGateway;
 use Viagem\Kernel\Container;
 use Viagem\Kernel\LazyHandler;
 use Viagem\Kernel\Module;
+use Viagem\Overlays\ParcelOverlays;
 
 /**
  * Parcel query: the detail of a parcel and search, over the imported RÚIAN data.
@@ -29,6 +30,7 @@ final class ParcelsModule implements Module
             static fn(Container $c): ParcelDetailHandler => new ParcelDetailHandler(
                 $c->get(ParcelDetails::class),
                 $c->get(CadastreGateway::class),
+                $c->get(ParcelOverlays::class),
             ),
         );
         $container->set(Search::class, static fn(Container $c): Search => new Search($c->get(PDO::class)));

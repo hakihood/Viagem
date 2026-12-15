@@ -39,6 +39,14 @@ docker compose exec app php bin/console basemap:extract
 
 Stáhne asi 26 MB. Potom mapa nepotřebuje žádnou službu mimo náš server.
 
+Vrstvy LPIS, záplavová území Q100 a chráněná území pro importované obce stáhne příkaz:
+
+```sh
+docker compose exec app php bin/console overlays:import --lpis-date=2026-12-12
+```
+
+Volba `--lpis-date` je den exportu LPIS z jeho názvu. Příkaz spusťte až po importu obcí z RÚIAN, vrstvy se k nim ořezávají a díly LPIS se k jejich parcelám přiřazují. Stahuje asi 240 MB, většinu tvoří celostátní soubor Q100.
+
 Výchozí nastavení je lokální ukázka (`APP_DEMO=1`).
 
 Když je port 8080 obsazený, zvolte jiný proměnnou `HTTP_PORT`, třeba v souboru `.env` s řádkem `HTTP_PORT=8090`. Testům v prohlížeči a příkazu `npm run dev` pak předejte adresu v proměnné `BASE_URL`.
@@ -211,6 +219,16 @@ Klepnutí na obec nebo katastrální území přiblíží mapu na celé území.
 ### Překvapení: pracovník dlaždic „umřel“
 
 Dlaždice celého okresu staví několik procesů najednou a každý ohlásí výsledek až na konci. Na celém okrese to trvá minuty a hlavní proces po 60 sekundách přestal čekat, protože PHP má takové výchozí čekání na socket. Sestavení pak skončilo hláškou o mrtvém procesu. Na malém výřezu v testech se to nikdy neukázalo.
+
+### Překryvné vrstvy a zdroje dat
+
+- **Shapefile** z LPIS a z HEIS VÚV čteme vlastní malou čtečkou ([ADR 0007](docs/adr/0007-shapefile-ctene-vlastni-ctecku.md)). Celostátní soubor Q100 má 642 MB, čtečka z něj pustí dál jen kroužky kolem importovaných obcí.
+- **Uživatel půdy** (`ID_UZ`) zůstává jen v databázi. Testy hlídají, že ho nemají dlaždice ani detail parcely ([ADR 0004](docs/adr/0004-udaje-katastru-jen-pro-admina.md)).
+- **Průnik s parcelou** pod 10 m² nebo pod 1 % výměry nebereme v úvahu. Platí pro LPIS, Q100 i chráněná území.
+- **Podkladové mapy a katastrální mapa** ČÚZK načítá prohlížeč přímo ze služeb ČÚZK. Když nejdou, mapa funguje dál a ukáže krátké upozornění. Nad cizí podkladovou mapou skrýváme barvy parcel, obrysy zůstávají.
+- **Stránka „Zdroje dat“** na adrese `/zdroje-dat` vypíše všechny sady s licencí a datem. Vede na ni odkaz v popisku mapy.
+
+Překvapení: katastrální mapu kreslí služba ČÚZK jen do měřítka 1 : 5 000. U menšího přiblížení vrací prázdný obrázek s logem, proto je vrstva vidět až od přiblížení 17. Další překvapení: spodní panel s detailem zakryl tlačítko vrstev. Ovládání proto teď stojí vždy nad panelem.
 
 ### Výkon mapy zatím pod cílem
 

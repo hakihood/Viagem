@@ -7,6 +7,10 @@ import type { MapLayerModule } from "./types";
  * under the parcels. Its labels are left out: they would need fonts for every script and
  * icons, and our own names of obce and katastrální území are what matters here.
  */
+const protomapsLayers = layers("basemap", namedFlavor("light"), { lang: "cs" }).filter(
+  (layer) => layer.type !== "symbol" && layer.type !== "background",
+);
+
 export const basemap: MapLayerModule = {
   id: "basemap",
   sources: {
@@ -17,7 +21,7 @@ export const basemap: MapLayerModule = {
         '<a href="https://www.openstreetmap.org/copyright">© přispěvatelé OpenStreetMap</a>',
     },
   },
-  layers: layers("basemap", namedFlavor("light"), { lang: "cs" }).filter(
-    (layer) => layer.type !== "symbol" && layer.type !== "background",
-  ),
+  layers: protomapsLayers,
+  // Part of our own basemap, hidden under a basemap of ČÚZK.
+  ownBasemapOnly: protomapsLayers.map((layer) => layer.id),
 };

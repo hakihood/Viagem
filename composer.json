@@ -8,6 +8,7 @@
         "ext-brotli": "*",
         "ext-curl": "*",
         "ext-dom": "*",
+        "ext-iconv": "*",
         "ext-libxml": "*",
         "ext-pcntl": "*",
         "ext-pdo": "*",
@@ -39,6 +40,7 @@
         }
     },
     "config": {
+        "process-timeout": 900,
         "sort-packages": true,
         "allow-plugins": {
             "carthage-software/mago": true,

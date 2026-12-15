@@ -1,9 +1,17 @@
 import type { Map as MapLibreMap } from "maplibre-gl";
 import { type ReactNode, useEffect, useState } from "react";
-import { fetchParcel, type ParcelDetail } from "./api";
+import { fetchParcel, type ParcelDetail, type ProtectedAreaKind } from "./api";
 import { selectParcel } from "./selection";
 
 const squareMetres = new Intl.NumberFormat("cs-CZ");
+
+/** The names of the feature types of the WFS of AOPK ČR. */
+const PROTECTED_AREA_KINDS: Record<ProtectedAreaKind, string> = {
+  vzchu: "velkoplošné zvláště chráněné území",
+  mzchu: "maloplošné zvláště chráněné území",
+  evl: "evropsky významná lokalita",
+  po: "ptačí oblast",
+};
 
 function formatArea(area: number): string {
   return `${squareMetres.format(area)} m²`;
@@ -142,6 +150,54 @@ function Details({ detail }: { detail: ParcelDetail }) {
           </ul>
         )}
       </Section>
+      {detail.lpis.length > 0 && (
+        <Section title="LPIS">
+          <ul>
+            {detail.lpis.map((block) => (
+              <li key={block.block} className="flex justify-between gap-4">
+                <span>
+                  {block.culture}
+                  <span className="block text-sm text-black/60">díl {block.block}</span>
+                </span>
+                <span>{formatArea(block.area)}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-1 text-sm text-black/60">Výměra je část parcely v dílu půdního bloku.</p>
+        </Section>
+      )}
+      {detail.floodZones.length > 0 && (
+        <Section title="Záplavové území Q100">
+          <ul>
+            {detail.floodZones.map((zone) => (
+              <li key={zone.stream} className="flex justify-between gap-4">
+                <span>{zone.stream}</span>
+                <span>{formatArea(zone.area)}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-1 text-sm text-black/60">
+            Výměra je část parcely v záplavovém území. Hranice jsou podle zdroje jen orientační.
+          </p>
+        </Section>
+      )}
+      {detail.protectedAreas.length > 0 && (
+        <Section title="Chráněné území">
+          <ul>
+            {detail.protectedAreas.map((area) => (
+              <li key={`${area.kind} ${area.name}`} className="flex justify-between gap-4">
+                <span>
+                  {area.category} {area.name}
+                  <span className="block text-sm text-black/60">
+                    {PROTECTED_AREA_KINDS[area.kind]}
+                  </span>
+                </span>
+                <span>{formatArea(area.area)}</span>
+              </li>
+            ))}
+          </ul>
+        </Section>
+      )}
     </>
   );
 }

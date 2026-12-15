@@ -98,6 +98,8 @@ export const parcels: MapLayerModule = {
       paint: { "line-color": "#1f2933", "line-width": 3 },
     },
   ],
+  // Over a photo or another map the colours would hide it. Outlines stay.
+  ownBasemapOnly: ["parcels-fill"],
   onClick: (feature, { map, sheet, offer }) => {
     if (typeof feature.id !== "number") return;
     if (offer.isSelecting()) {

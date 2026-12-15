@@ -101,15 +101,79 @@ Parcela v RÚIAN nese jen kódy. Názvy k nim bereme z číselníků ČÚZK a uk
 
 ## LPIS
 
-Zatím nevyplněno.
+Díly půdních bloků ukazujeme jako vrstvu mapy a v detailu parcely s kulturou a s tím, kolik parcely díl zabírá.
+
+**Adresa:** `https://mze.gov.cz/public/app/eagriapp/lpisdata/RRRRMMDD-<kód okresu>-DPB-SHP.zip`, pro okres Jičín kód 3604. Uvnitř je jeden zip se SHP za každé katastrální území. Export z XML nestahujeme, obsahuje osobní údaje.
+
+**Licence:** podle záznamu v NKOD „neobsahuje autorské dílo ani chráněnou databázi, užití bez omezení“. Podklad je v `docs/research/overene-zdroje.md`.
+
+**Uvedení zdroje:** doporučené „LPIS, Ministerstvo zemědělství ČR, stav k datu“. Mapa ho ukazuje s datem exportu.
+
+**Datum dat:** den v názvu exportu, poslední import 12. 12. 2026. Vrací ho `/api/datasets`.
+
+**Zpracování:**
+
+- Souřadnice jsou v S-JTSK, soubor `.prj` uvádí `S_JTSK_Krovak_East_North`. Ukládáme je beze změny jako EPSG:5514.
+- Tabulky atributů nemají soubor `.cpg`. Čteme je jako Windows-1250, protože „č“ v názvu Jičín má bajt E8.
+- Bereme `ID_DPB`, `CTVEREC`, `ZKOD_DPB`, `KULTURA`, `KULTURANAZ`, `VYMERA` a `KU_KOD`.
+- `ID_UZ`, číslo uživatele půdy, ukládáme jen do databáze. Do dlaždic ani do veřejných odpovědí se nedostane.
+- Importujeme celý okres, ve kterém leží importované obce. V exportu z 12. 12. 2026 je v okrese Jičín 9 740 dílů.
+- Průnik dílu s parcelou počítáme v S-JTSK. Průnik pod 10 m² nebo pod 1 % výměry parcely z katastru nebereme v úvahu. Takové průniky vznikají tím, že LPIS a katastr kreslí hranice každý jinak.
+
+**Známé odchylky:**
+
+- Hranice dílů nesouhlasí s hranicemi parcel. Výměra průniku je proto přibližná. Na parcele 1725/3 v k. ú. Jičín s výměrou 238 m² dávají průniky dohromady 234 m².
+- Hranice 10 m² a 1 % jsme zvolili sami podle zadání. Nejde o údaj ze zdroje.
 
 ## Záplavová území Q100
 
-Zatím nevyplněno.
+Záplavová území ukazujeme jako vrstvu mapy a v detailu parcely jménem toku.
+
+**Adresa:** `https://heis.vuv.cz/data/webmap/datovesady/isvs/ZaplavUzemi/E_ISVS$ZAPL_UZ100.zip`. Jeden soubor za celou republiku, 924 polygonů.
+
+**Licence:** CC BY 4.0. Tak ji uvádí záznam v NKOD a metadata v souboru (`MD_ISVS$ZaplavUzemi.xml`, odkaz na https://creativecommons.org/licenses/by/4.0/). Metadata dodávají: „Podmínkou pro další prezentaci těchto dat je vždy uvedení informace o zdroji.“
+
+**Uvedení zdroje:** „Záplavová území Q100 © VÚV TGM, v. v. i., CC BY 4.0“.
+
+**Datum dat:** datum poslední revize v metadatech souboru, teď 31. 8. 2025.
+
+**Zpracování:**
+
+- Souřadnice jsou v S-JTSK (`S-JTSK_Krovak_East_North`), tabulka je podle `.cpg` v UTF-8.
+- Polygon je záplavové území podél jednoho toku. Bereme jeho jméno z `NAZ_TOK`.
+- Necháváme jen část uvnitř importovaných obcí. Pro rychlé dotazy ji krájíme na kusy po nejvýš 256 bodech, na mapě proto nemá obrys.
+- Pro průnik s parcelou platí stejné hranice jako u LPIS, 10 m² a 1 % výměry.
+
+**Známé odchylky:**
+
+- Soubor `info.txt` v archivu říká: „Průběh polygonů záplavových území v této vrstvě je pouze ORIENTAČNÍ“. Závazný průběh zná správce toku nebo vodoprávní úřad. Detail parcely to připomíná.
 
 ## Chráněná území
 
-Zatím nevyplněno.
+Zvláště chráněná území a lokality Natura 2000 ukazujeme jako vrstvu mapy a v detailu parcely.
+
+**Adresa:** WFS `https://gis.nature.cz/arcgis/services/Aplikace/Opendata/MapServer/WFSServer`, verze 2.0.0, výstup GEOJSON v S-JTSK (`urn:ogc:def:crs:EPSG::5514`), stránkování přes `count` a `startIndex`. Bereme typy:
+
+- `Velkoplosna_zvlaste_chranena_uzemi__VZCHU_`
+- `Maloplosna_zvlaste_chranena_uzemi__MZCHU_`
+- `Evropsky_vyznamne_lokality`
+- `Ptaci_oblasti`
+
+**Licence:** odpověď GetCapabilities uvádí „Licence Creative Commons CC BY 4.0“ a poplatky „žádné“. Ověřeno 15. 12. 2026.
+
+**Uvedení zdroje:** „© AOPK ČR“.
+
+**Datum dat:** služba datum neuvádí a vrací aktuální stav. Jako datum ukládáme den importu.
+
+**Zpracování:**
+
+- Bereme `KOD`, `KAT` (třeba CHKO, PP, EVL) a `NAZEV`.
+- Ptáme se jen na území v obdélníku kolem importovaných obcí a necháváme jen jejich část uvnitř obcí.
+- Pro průnik s parcelou platí stejné hranice jako u LPIS.
+
+**Známé odchylky:**
+
+- Jedno místo může být zároveň zvláště chráněné území i EVL. Obora Libosad je přírodní památka i evropsky významná lokalita, detail ukazuje obojí.
 
 ## Podkladová mapa Protomaps
 
@@ -137,15 +201,54 @@ Zatím nevyplněno.
 
 ## Základní mapa ČÚZK
 
-Zatím nevyplněno.
+Jedna z podkladových map. Prohlížeč ji načítá přímo ze služby ČÚZK.
+
+**Adresa:** `https://ags.cuzk.gov.cz/arcgis1/rest/services/ZTM_WM/MapServer/tile/{z}/{y}/{x}`, dlaždice 256 px ve Web Mercatoru.
+
+**Licence:** CC BY 4.0, viz [podmínky poskytování prostorových dat ČÚZK](https://cuzk.gov.cz/Predpisy/Podminky-poskytovani-prostor-dat-a-sitovych-sluzeb/Podminky-poskytovani-prostorovych-dat-CUZK.aspx).
+
+**Uvedení zdroje:** „ČÚZK, [rok]“. Popis služby uvádí „© ČÚZK“.
+
+**Datum dat:** služba ho neuvádí.
+
+**Zpracování:** žádné. Služba posílá hlavičku `Access-Control-Allow-Origin`, ověřeno 15. 12. 2026.
+
+**Známé odchylky:** rok v uvedení zdroje je aktuální rok, ne rok dat, protože služba rok dat neuvádí. Když se služba nenačte, mapa funguje dál a ukáže krátké upozornění.
 
 ## Ortofoto ČÚZK
 
-Zatím nevyplněno.
+Jedna z podkladových map. Prohlížeč ji načítá přímo ze služby ČÚZK.
+
+**Adresa:** `https://ags.cuzk.gov.cz/arcgis1/rest/services/ORTOFOTO_WM/MapServer/tile/{z}/{y}/{x}`, dlaždice 256 px ve Web Mercatoru. Stejná služba nabízí i WMTS, dlaždice XYZ stačí.
+
+**Licence:** CC BY 4.0, stejné podmínky jako u Základní mapy.
+
+**Uvedení zdroje:** „ČÚZK, [rok]“. Popis služby uvádí „© ČÚZK“.
+
+**Datum dat:** služba ho neuvádí.
+
+**Zpracování:** žádné. Služba posílá hlavičku `Access-Control-Allow-Origin`, ověřeno 15. 12. 2026.
+
+**Známé odchylky:** stejné jako u Základní mapy. Nad ortofotem i Základní mapou skrýváme barvy parcel, obrysy zůstávají.
 
 ## Katastrální mapa ČÚZK
 
-Zatím nevyplněno.
+Vrstva přes mapu. Prohlížeč ji načítá přímo ze služby WMS ČÚZK.
+
+**Adresa:** `https://services.cuzk.gov.cz/wms/local-km-wms.asp`, vrstva `KN`, WMS 1.3.0 v EPSG:3857, obrázky PNG 256 px.
+
+**Licence:** CC BY 4.0, stejné podmínky jako u Základní mapy. GetCapabilities uvádí poplatky i omezení „none“.
+
+**Uvedení zdroje:** „ČÚZK, [rok]“.
+
+**Datum dat:** služba ho neuvádí.
+
+**Zpracování:** žádné. Služba posílá hlavičku `Access-Control-Allow-Origin: *`, ověřeno 15. 12. 2026.
+
+**Známé odchylky:**
+
+- Podvrstvy mapy mají v GetCapabilities `MaxScaleDenominator` 5000. Služba je kreslí jen do měřítka 1 : 5 000, což u dlaždic 256 px odpovídá přiblížení 17. Při menším přiblížení vrací prázdný obrázek, proto vrstvu ukazujeme až od přiblížení 17.
+- Rok v uvedení zdroje je aktuální rok, jako u Základní mapy.
 
 ## REST API katastru nemovitostí
 

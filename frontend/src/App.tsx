@@ -1,5 +1,6 @@
 import { lazy, Suspense } from "react";
 import { BrowserRouter, Route, Routes } from "react-router";
+import { DataSourcesPage } from "./routes/DataSourcesPage";
 import { LandingPage } from "./routes/LandingPage";
 import { AdminPage } from "./routes/AdminPage";
 import { NotFoundPage } from "./routes/NotFoundPage";
@@ -23,6 +24,7 @@ export function App() {
             </Suspense>
           }
         />
+        <Route path="/zdroje-dat" element={<DataSourcesPage />} />
         <Route path="/nabidka/smazani" element={<OfferDeletionPage />} />
         <Route path="/ochrana-osobnich-udaju" element={<PrivacyPage />} />
         <Route path="/admin" element={<AdminPage />} />
