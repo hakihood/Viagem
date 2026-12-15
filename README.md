@@ -249,7 +249,7 @@ Překvapení: katastrální mapu kreslí služba ČÚZK jen do měřítka 1 : 5 
 Na celém okrese Jičín a mobilním profilu Lighthouse jsme naměřili:
 
 - skóre mapy dříve 47, teď 67, cíl je 95
-- LCP mapy dříve 7,2 s, teď 0,9 s
+- LCP mapy dříve 7,2 s, teď 0,8 s
 
 LCP je teď na vyhledávacím poli, které se vykreslí před mapou. Skóre dál sráží spuštění knihovny MapLibre. Jedna úloha na hlavním vlákně trvá asi 1,8 s a celkové blokování je asi 2,5 s. Bez menší knihovny map nebo kreslení mimo hlavní vlákno se to zlepšit nedá.
 
