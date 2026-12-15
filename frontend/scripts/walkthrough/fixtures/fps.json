@@ -1,0 +1,200 @@
+{
+  "http://localhost:8140": [
+    {
+      "views": {
+        "okres": {
+          "cold": {
+            "parcelsMs": 1543,
+            "blockingMs": 14,
+            "longestTaskMs": 63
+          },
+          "warm": {
+            "parcelsMs": 1082.5,
+            "blockingMs": 5,
+            "longestTaskMs": 55
+          },
+          "worker": {
+            "workerMs": 307.3399999999998,
+            "tiles": 2
+          },
+          "drawMs": 10.100000001490116,
+          "moves": {
+            "pan": {
+              "medianMs": 16.699999999999818,
+              "p95Ms": 16.800000000000182,
+              "worstMs": 183.20000000000027,
+              "fps": 53.28021909622805
+            },
+            "zoom": {
+              "medianMs": 16.69999999999891,
+              "p95Ms": 33.29999999999927,
+              "worstMs": 116.70000000000073,
+              "fps": 50.79048923191835
+            }
+          }
+        },
+        "zoom 11.5": {
+          "cold": {
+            "parcelsMs": 1834.2000000029802,
+            "blockingMs": 8,
+            "longestTaskMs": 58
+          },
+          "warm": {
+            "parcelsMs": 817.5999999940395,
+            "blockingMs": 11,
+            "longestTaskMs": 61
+          },
+          "worker": {
+            "workerMs": 327.16700000000014,
+            "tiles": 1
+          },
+          "drawMs": 9.600000001490116,
+          "moves": {
+            "pan": {
+              "medianMs": 16.699999999999818,
+              "p95Ms": 16.800000000000182,
+              "worstMs": 116.69999999999982,
+              "fps": 56.766575840145315
+            },
+            "zoom": {
+              "medianMs": 16.69999999999891,
+              "p95Ms": 16.799999999999272,
+              "worstMs": 66.70000000000073,
+              "fps": 58.5071951401683
+            }
+          }
+        },
+        "zoom 15": {
+          "cold": {
+            "parcelsMs": 1410.8000000044703,
+            "blockingMs": 132,
+            "longestTaskMs": 163
+          },
+          "warm": {
+            "parcelsMs": 1203.6000000014901,
+            "blockingMs": 0,
+            "longestTaskMs": 0
+          },
+          "worker": {
+            "workerMs": 301.07699999999994,
+            "tiles": 2
+          },
+          "drawMs": 9.5,
+          "moves": {
+            "pan": {
+              "medianMs": 16.699999999999818,
+              "p95Ms": 16.800000000000182,
+              "worstMs": 16.800000000000182,
+              "fps": 60.0024897298643
+            },
+            "zoom": {
+              "medianMs": 16.69999999999891,
+              "p95Ms": 16.700000000000728,
+              "worstMs": 50,
+              "fps": 59.008066925605014
+            }
+          }
+        }
+      },
+      "renderer": "ANGLE (Intel, ANGLE Metal Renderer: Intel(R) Iris(TM) Plus Graphics, Unspecified Version)"
+    },
+    {
+      "views": {
+        "okres": {
+          "cold": {
+            "parcelsMs": 1594.0999999940395,
+            "blockingMs": 22,
+            "longestTaskMs": 66
+          },
+          "warm": {
+            "parcelsMs": 761.8999999985099,
+            "blockingMs": 0,
+            "longestTaskMs": 0
+          },
+          "worker": {
+            "workerMs": 304.95999999999987,
+            "tiles": 2
+          },
+          "drawMs": 10.299999997019768,
+          "moves": {
+            "pan": {
+              "medianMs": 16.699999999999818,
+              "p95Ms": 16.700000000000728,
+              "worstMs": 33.29999999999973,
+              "fps": 59.75351674343334
+            },
+            "zoom": {
+              "medianMs": 16.69999999999891,
+              "p95Ms": 16.799999999999272,
+              "worstMs": 50,
+              "fps": 59.25557077057138
+            }
+          }
+        },
+        "zoom 11.5": {
+          "cold": {
+            "parcelsMs": 1308.7999999970198,
+            "blockingMs": 6,
+            "longestTaskMs": 56
+          },
+          "warm": {
+            "parcelsMs": 1124.7999999970198,
+            "blockingMs": 0,
+            "longestTaskMs": 50
+          },
+          "worker": {
+            "workerMs": 330.276,
+            "tiles": 1
+          },
+          "drawMs": 9.799999997019768,
+          "moves": {
+            "pan": {
+              "medianMs": 16.699999999999818,
+              "p95Ms": 16.800000000000182,
+              "worstMs": 150,
+              "fps": 56.02031670152376
+            },
+            "zoom": {
+              "medianMs": 16.69999999999891,
+              "p95Ms": 16.80000000000109,
+              "worstMs": 66.70000000000073,
+              "fps": 58.01070583841652
+            }
+          }
+        },
+        "zoom 15": {
+          "cold": {
+            "parcelsMs": 1272.3999999985099,
+            "blockingMs": 25,
+            "longestTaskMs": 67
+          },
+          "warm": {
+            "parcelsMs": 984.1000000014901,
+            "blockingMs": 0,
+            "longestTaskMs": 0
+          },
+          "worker": {
+            "workerMs": 301.67199999999957,
+            "tiles": 2
+          },
+          "drawMs": 10.199999995529652,
+          "moves": {
+            "pan": {
+              "medianMs": 16.699999999999818,
+              "p95Ms": 16.700000000000728,
+              "worstMs": 16.800000000000182,
+              "fps": 60.0024897298643
+            },
+            "zoom": {
+              "medianMs": 16.69999999999891,
+              "p95Ms": 16.799999999999272,
+              "worstMs": 66.70000000000073,
+              "fps": 59.005128715829315
+            }
+          }
+        }
+      },
+      "renderer": "ANGLE (Intel, ANGLE Metal Renderer: Intel(R) Iris(TM) Plus Graphics, Unspecified Version)"
+    }
+  ]
+}

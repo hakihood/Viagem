@@ -1,0 +1,46 @@
+{
+  "baseUrl": "http://localhost:8140",
+  "lighthouse": [
+    {
+      "page": "/",
+      "score": 100,
+      "lcpMs": 795
+    },
+    {
+      "page": "/mapa",
+      "score": 78,
+      "lcpMs": 805
+    }
+  ],
+  "bundle": {
+    "bytes": 1984428,
+    "brotli": 465577
+  },
+  "tiles": {
+    "layers": [
+      {
+        "layer": "parcels",
+        "tiles": 41,
+        "largestBytes": 6309,
+        "largestTile": "16/35567/22101"
+      },
+      {
+        "layer": "municipalities",
+        "tiles": 41,
+        "largestBytes": 1860,
+        "largestTile": "11/1111/690"
+      },
+      {
+        "layer": "cadastral_areas",
+        "tiles": 41,
+        "largestBytes": 3374,
+        "largestTile": "11/1111/690"
+      }
+    ],
+    "serverMs": {
+      "p50": 1.76,
+      "p95": 2.96,
+      "max": 5.65
+    }
+  }
+}
