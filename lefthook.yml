@@ -4,7 +4,7 @@ pre-commit:
   parallel: true
   jobs:
     - name: php format
-      glob: "*.php"
+      glob: ["*.php", "bin/console"]
       run: docker compose run --rm --no-deps -T tools vendor/bin/mago fmt {staged_files}
       stage_fixed: true
 

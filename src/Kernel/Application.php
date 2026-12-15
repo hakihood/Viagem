@@ -47,6 +47,7 @@ final readonly class Application implements RequestHandlerInterface
     {
         $container = new Container();
         $database = DatabaseConfig::fromEnvironment($environment);
+        $container->set(DatabaseConfig::class, static fn(): DatabaseConfig => $database);
         $container->set(PDO::class, $database->connect(...));
 
         $migrationDirectories = [];

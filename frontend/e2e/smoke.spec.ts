@@ -15,11 +15,9 @@ test("a visitor goes from the landing page to the map shell", async ({ page }) =
   await expect(page.locator(".maplibregl-canvas")).toBeVisible();
   await expect(page.getByRole("search", { name: "Hledání" })).toBeAttached();
   await expect(page.getByRole("navigation", { name: "Ovládání mapy" })).toBeAttached();
-  expect(errors).toEqual([]);
-});
 
-test("the map route opens directly", async ({ page }) => {
-  await page.goto("/mapa");
-
+  // The map route is also reachable directly, for shared links.
+  await page.reload();
   await expect(page.locator(".maplibregl-canvas")).toBeVisible();
+  expect(errors).toEqual([]);
 });

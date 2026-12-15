@@ -92,6 +92,18 @@ Bez frameworku ([ADR 0001](docs/adr/0001-php-bez-frameworku.md)) stojí backend 
 - **laminas/laminas-httphandlerrunner 2.15**: odešle odpověď PSR-7 klientovi. Podporu PHP 8.5 uvádí výslovně.
 - **symfony/console 8.2**: konzolové příkazy, jak určuje zadání.
 
+### Moduly a migrace v SQL
+
+Backend je rozdělený na moduly, které se přidávají jedním řádkem ([ADR 0005](docs/adr/0005-moduly-se-zapojenim-a-sql-migracemi.md)). Souběžné tickety tak přidávají soubory a nepřepisují stejná místa. Migrace jsou čisté SQL s časovým razítkem v názvu, protože dotazy do PostGIS píšeme v SQL tak jako tak.
+
+### Worker a výpadek databáze
+
+Worker FrankenPHP drží jedno spojení do databáze po celou dobu běhu. Když databáze spadne, spojení zůstane mrtvé. Worker proto po chybě databáze skončí a FrankenPHP spustí nový, který se připojí znovu. Kontrola `/api/health` si otevírá vlastní spojení, takže ukazuje skutečný stav databáze. Ověřeno ručně zastavením a spuštěním služby `db`.
+
+### Trasy frontendu
+
+Mapa má vlastní adresu `/mapa`. Úvodní adresa `/` zůstává pro úvodní stránku. Trasy obsluhuje React Router 8.5, který podle npm podporuje React od 19.2.7, tedy i naši verzi 19.3. Knihovnu MapLibre stahuje prohlížeč až s otevřením mapy, takže úvodní stránku nezdržuje.
+
 ### Nástroje PHP v kontejneru
 
 Na vývojovém počítači nebylo PHP ani Homebrew. Composer, Mago, PHPStan, Rector a Pest proto běží v kontejneru `tools` ze stejného obrazu FrankenPHP jako aplikace. Lokálně, v hoocích i v CI je tak stejná verze PHP.

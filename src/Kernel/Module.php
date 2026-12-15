@@ -19,7 +19,8 @@ interface Module
     public function wire(Container $container): void;
 
     /**
-     * Registers the module's HTTP routes. Every route lives under /api.
+     * Registers the module's HTTP routes. Every route lives under /api. Route to a
+     * LazyHandler, so handlers are built on the first request and not at boot.
      */
     public function routes(Router $router, Container $container): void;
 

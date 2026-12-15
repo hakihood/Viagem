@@ -26,7 +26,7 @@ final class Container
      */
     public function set(string $id, Closure $factory): void
     {
-        if (isset($this->factories[$id])) {
+        if (array_key_exists($id, $this->factories)) {
             throw new LogicException(sprintf('Service %s is already wired.', $id));
         }
 
@@ -40,7 +40,7 @@ final class Container
      */
     public function get(string $id): object
     {
-        if (!isset($this->instances[$id])) {
+        if (!array_key_exists($id, $this->instances)) {
             $factory = $this->factories[$id] ?? throw new LogicException(sprintf('Service %s is not wired.', $id));
             $this->instances[$id] = $factory($this);
         }

@@ -6,8 +6,9 @@ namespace Viagem\Platform;
 
 use League\Route\Router;
 use Override;
-use PDO;
 use Viagem\Kernel\Container;
+use Viagem\Kernel\DatabaseConfig;
+use Viagem\Kernel\LazyHandler;
 use Viagem\Kernel\Module;
 
 /**
@@ -20,14 +21,14 @@ final class PlatformModule implements Module
     {
         $container->set(
             HealthHandler::class,
-            static fn(Container $c): HealthHandler => new HealthHandler($c->get(PDO::class)),
+            static fn(Container $c): HealthHandler => new HealthHandler($c->get(DatabaseConfig::class)),
         );
     }
 
     #[Override]
     public function routes(Router $router, Container $container): void
     {
-        $router->get('/api/health', $container->get(HealthHandler::class));
+        $router->get('/api/health', new LazyHandler($container, HealthHandler::class));
     }
 
     #[Override]

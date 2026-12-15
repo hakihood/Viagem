@@ -3,13 +3,16 @@ import { Map as MapLibreMap, setWorkerUrl } from "maplibre-gl";
 // MapLibre looks for its worker next to its own module, which bundling breaks,
 // so Vite bundles the worker and we hand MapLibre its URL.
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createClickDispatcher, type LayerClickHandler } from "./clickDispatcher";
 import { buildStyle, mapLayers } from "./layers";
 
 setWorkerUrl(workerUrl);
 
-/** Roughly the centre of okres Jičín, as [longitude, latitude]. */
+/**
+ * Approximate centre of okres Jičín as [longitude, latitude], picked by hand and
+ * never shown to users. Later the map fits the district's real bounds.
+ */
 const INITIAL_CENTER: [number, number] = [15.4, 50.43];
 const INITIAL_ZOOM = 9;
 
@@ -22,25 +25,32 @@ const NO_HANDLERS: Partial<Record<string, LayerClickHandler>> = {};
 
 export function MapView({ onLayerClick = NO_HANDLERS, onNothingClicked }: MapViewProps) {
   const container = useRef<HTMLDivElement>(null);
+  const [map, setMap] = useState<MapLibreMap | null>(null);
 
+  // The map is created once. Changing click handlers must never rebuild it.
   useEffect(() => {
     const element = container.current;
     if (element === null) throw new Error("Map container is not mounted");
 
-    const map = new MapLibreMap({
+    const created = new MapLibreMap({
       container: element,
       style: buildStyle(mapLayers),
       center: INITIAL_CENTER,
       zoom: INITIAL_ZOOM,
       attributionControl: { compact: true },
     });
-    const stopDispatching = createClickDispatcher(map, onLayerClick, onNothingClicked);
+    setMap(created);
 
     return () => {
-      stopDispatching();
-      map.remove();
+      setMap(null);
+      created.remove();
     };
-  }, [onLayerClick, onNothingClicked]);
+  }, []);
+
+  useEffect(() => {
+    if (map === null) return undefined;
+    return createClickDispatcher(map, onLayerClick, onNothingClicked);
+  }, [map, onLayerClick, onNothingClicked]);
 
   return <div ref={container} className="absolute inset-0" data-testid="map" />;
 }
