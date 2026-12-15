@@ -1,0 +1,156 @@
+import type { Map as MapLibreMap } from "maplibre-gl";
+import { type ReactNode, useEffect, useState } from "react";
+import { fetchParcel, type ParcelDetail } from "./api";
+import { selectParcel } from "./selection";
+
+const squareMetres = new Intl.NumberFormat("cs-CZ");
+
+function formatArea(area: number): string {
+  return `${squareMetres.format(area)} m²`;
+}
+
+interface ParcelSheetProps {
+  parcelId: number;
+  map: MapLibreMap;
+  /** Zooms the map to the parcel once its detail arrives. */
+  zoomTo: boolean;
+  onClose: () => void;
+}
+
+/**
+ * The detail of one parcel in the bottom sheet: the three facts first, the rest folded.
+ * While it is open, the parcel is selected on the map and in the URL.
+ */
+export function ParcelSheet({ parcelId, map, zoomTo, onClose }: ParcelSheetProps) {
+  const [state, setState] = useState<
+    { parcelId: number; detail: ParcelDetail } | { parcelId: number; failed: true } | null
+  >(null);
+
+  useEffect(() => {
+    selectParcel(map, parcelId);
+    return () => selectParcel(map, null);
+  }, [map, parcelId]);
+
+  useEffect(() => {
+    const request = new AbortController();
+    fetchParcel(parcelId, request.signal).then(
+      (detail) => {
+        setState({ parcelId, detail });
+        if (zoomTo) map.fitBounds(detail.bounds, { maxZoom: 18, padding: 48 });
+      },
+      () => {
+        if (!request.signal.aborted) setState({ parcelId, failed: true });
+      },
+    );
+    return () => request.abort();
+  }, [map, parcelId, zoomTo]);
+
+  const current = state?.parcelId === parcelId ? state : null;
+
+  return (
+    <article aria-label="Detail parcely" className="flex flex-col gap-4">
+      <div className="flex items-start justify-between gap-2">
+        {current !== null && "detail" in current ? (
+          <Facts detail={current.detail} />
+        ) : (
+          <output className="py-3">
+            {current === null ? "Načítám parcelu…" : "Parcelu se nepodařilo načíst."}
+          </output>
+        )}
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Zavřít detail"
+          className="flex size-11 shrink-0 items-center justify-center rounded-full text-2xl hover:bg-black/5"
+        >
+          ×
+        </button>
+      </div>
+      {current !== null && "detail" in current && <Details detail={current.detail} />}
+    </article>
+  );
+}
+
+function Facts({ detail }: { detail: ParcelDetail }) {
+  return (
+    <dl className="grid flex-1 grid-cols-1 gap-3 sm:grid-cols-3">
+      <Fact label="Parcelní číslo">
+        <h2 className="inline">{detail.number}</h2>
+        <span className="block text-base font-normal">k. ú. {detail.cadastralArea.name}</span>
+      </Fact>
+      <Fact label="Výměra">{formatArea(detail.area)}</Fact>
+      <Fact label="Druh pozemku">{detail.landType.name}</Fact>
+    </dl>
+  );
+}
+
+function Fact({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div>
+      <dt className="text-sm text-black/60">{label}</dt>
+      <dd className="text-2xl font-semibold">{children}</dd>
+    </div>
+  );
+}
+
+function Details({ detail }: { detail: ParcelDetail }) {
+  return (
+    <>
+      <div className="flex flex-col gap-1">
+        <a
+          href={detail.cadastre.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex min-h-11 items-center justify-center rounded-full bg-ink px-6 font-medium text-paper"
+        >
+          Otevřít v Nahlížení do katastru
+        </a>
+        <a
+          href={detail.cadastre.fallbackUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex min-h-11 items-center justify-center text-sm underline"
+        >
+          Když Nahlížení nefunguje, parcela v RÚIAN
+        </a>
+      </div>
+      <Section title="Způsob využití">
+        <p>{detail.landUse?.name ?? "V RÚIAN není uveden."}</p>
+      </Section>
+      <Section title="Způsob ochrany">
+        {detail.protections.length === 0 ? (
+          <p>V RÚIAN není uveden žádný.</p>
+        ) : (
+          <ul className="list-disc pl-5">
+            {detail.protections.map((protection) => (
+              <li key={protection.code}>{protection.name}</li>
+            ))}
+          </ul>
+        )}
+      </Section>
+      <Section title="BPEJ">
+        {detail.bpej.length === 0 ? (
+          <p>V RÚIAN nemá parcela žádný bonitovaný díl.</p>
+        ) : (
+          <ul>
+            {detail.bpej.map((part) => (
+              <li key={part.code} className="flex justify-between gap-4">
+                <span>{part.code}</span>
+                <span>{formatArea(part.area)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Section>
+    </>
+  );
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <details className="border-t border-black/10">
+      <summary className="flex min-h-11 cursor-pointer items-center font-medium">{title}</summary>
+      <div className="pb-3">{children}</div>
+    </details>
+  );
+}

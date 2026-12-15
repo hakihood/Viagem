@@ -1,5 +1,11 @@
-import type { ExpressionSpecification } from "maplibre-gl";
+import type { ExpressionSpecification, Map as MapLibreMap } from "maplibre-gl";
+import { openParcel } from "../../parcels/openParcel";
+import { NOTHING_SELECTED, SELECTED_PARCEL_LAYER } from "../../parcels/selection";
+import { matchExpression, type ParcelFilter } from "../parcelFilter";
 import type { MapLayerModule } from "./types";
+
+/** How much of its colour a parcel keeps when the filter chips leave it out. */
+const DIMMED_OPACITY = 0.2;
 
 /** Colours by the code of druh pozemku, see docs/research/overene-zdroje.md. */
 const colorByLandType: ExpressionSpecification = [
@@ -30,7 +36,7 @@ const colorByLandType: ExpressionSpecification = [
 
 /**
  * Every parcel, coloured by druh pozemku. The feature id is the RÚIAN id of the parcel,
- * the attributes are land_type, area and number.
+ * the attributes are land_type, area and number. A click opens the parcel's detail.
  */
 export const parcels: MapLayerModule = {
   id: "parcels",
@@ -52,5 +58,29 @@ export const parcels: MapLayerModule = {
       minzoom: 13,
       paint: { "line-color": "#6b6459", "line-width": 0.5 },
     },
+    {
+      id: SELECTED_PARCEL_LAYER,
+      type: "line",
+      source: "parcels",
+      "source-layer": "parcels",
+      filter: NOTHING_SELECTED,
+      paint: { "line-color": "#1f2933", "line-width": 3 },
+    },
   ],
+  onClick: (feature, { map, sheet }) => {
+    if (typeof feature.id === "number") openParcel(map, sheet, feature.id);
+  },
 };
+
+/**
+ * Highlights the parcels that match the filter chips across the whole map by dimming
+ * the rest. The tiles carry druh pozemku and výměra, so no request is needed.
+ */
+export function applyParcelFilter(map: MapLibreMap, filter: ParcelFilter): void {
+  const matches = matchExpression(filter);
+  map.setPaintProperty(
+    "parcels-fill",
+    "fill-opacity",
+    matches === null ? 1 : ["case", matches, 1, DIMMED_OPACITY],
+  );
+}

@@ -7,6 +7,8 @@
 import type { PointLike } from "maplibre-gl";
 
 export interface ClickedFeature {
+  /** The feature id from the tile, for parcels their RÚIAN id. */
+  id?: number | string | undefined;
   layer: { id: string };
   properties: Record<string, unknown>;
 }
