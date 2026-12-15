@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Viagem\Cadastre\CadastreModule;
+use Viagem\Overlays\OverlaysModule;
 use Viagem\Parcels\ParcelsModule;
 use Viagem\Platform\PlatformModule;
 use Viagem\Ruian\RuianModule;
@@ -16,5 +17,6 @@ return [
     new TilesModule(),
     new RuianModule(),
     new CadastreModule(),
+    new OverlaysModule(),
     new ParcelsModule(),
 ];

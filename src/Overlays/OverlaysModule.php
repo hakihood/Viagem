@@ -1,0 +1,66 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Viagem\Overlays;
+
+use League\Route\Router;
+use Override;
+use PDO;
+use Viagem\Kernel\Container;
+use Viagem\Kernel\Environment;
+use Viagem\Kernel\Module;
+use Viagem\Platform\Datasets;
+use Viagem\Tiles\TileStore;
+
+/**
+ * Context layers over the parcels: díly půdních bloků from LPIS, flood zones Q100 from
+ * HEIS VÚV and protected areas from AOPK ČR.
+ */
+final class OverlaysModule implements Module
+{
+    public const string LPIS = 'https://mze.gov.cz/public/app/eagriapp/lpisdata';
+
+    #[Override]
+    public function wire(Container $container): void
+    {
+        $container->set(
+            ImportedArea::class,
+            static fn(Container $c): ImportedArea => new ImportedArea($c->get(PDO::class)),
+        );
+        $container->set(
+            LpisImporter::class,
+            static fn(Container $c): LpisImporter => new LpisImporter(
+                $c->get(PDO::class),
+                new SourceFile($c->get(Environment::class)->get('LPIS_SOURCE', self::LPIS)),
+                $c->get(ImportedArea::class),
+            ),
+        );
+        $container->set(
+            ParcelOverlays::class,
+            static fn(Container $c): ParcelOverlays => new ParcelOverlays($c->get(PDO::class)),
+        );
+        $container->get(\Viagem\Tiles\TileLayers::class)->add(TileLayers::lpis());
+    }
+
+    #[Override]
+    public function routes(Router $router, Container $container): void {}
+
+    #[Override]
+    public function commands(Container $container): array
+    {
+        return [
+            new ImportCommand(
+                static fn(): LpisImporter => $container->get(LpisImporter::class),
+                static fn(): Datasets => $container->get(Datasets::class),
+                static fn(): TileStore => $container->get(TileStore::class),
+            ),
+        ];
+    }
+
+    #[Override]
+    public function migrationsDirectory(): string
+    {
+        return __DIR__ . '/migrations';
+    }
+}

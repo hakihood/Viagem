@@ -8,6 +8,7 @@
         "ext-brotli": "*",
         "ext-curl": "*",
         "ext-dom": "*",
+        "ext-iconv": "*",
         "ext-libxml": "*",
         "ext-pcntl": "*",
         "ext-pdo": "*",
