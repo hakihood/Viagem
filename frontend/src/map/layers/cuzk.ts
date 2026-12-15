@@ -12,7 +12,7 @@ function cuzkTiles(service: string): string {
 }
 
 /** Základní topografická mapa ČR from ČÚZK. */
-export const basemap: MapLayerModule = {
+export const cuzkBasemap: MapLayerModule = {
   id: "cuzk-basemap",
   sources: {
     "cuzk-basemap": {
@@ -26,7 +26,7 @@ export const basemap: MapLayerModule = {
   info: {
     group: "basemap",
     label: "Základní mapa ČÚZK",
-    dataSource: "basemap",
+    dataSource: "cuzkBasemap",
     visibleByDefault: false,
   },
 };

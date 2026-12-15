@@ -29,7 +29,7 @@ it('records how fresh every overlay is', function (): void {
 
 /**
  * @param list<int> $tile z, x, y
- * @return array<int, array<string, string|int>> the features of the layer by id
+ * @return array<int, array<string, string|int|float>> the features of the layer by id
  */
 function overlay_tile(Application $app, string $layer, array $tile): array
 {

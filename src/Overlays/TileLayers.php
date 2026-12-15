@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Viagem\Overlays;
 
 use Viagem\Tiles\TileLayer;
-use Viagem\Tiles\TileStore;
 
 /**
  * The public tile layers of the overlays. Every column besides id and geom is public, so
@@ -26,16 +25,12 @@ final class TileLayers
                     FROM dataset WHERE name = 'lpis'),
                 'LPIS, Ministerstvo zemědělství ČR'
             )",
-            features: sprintf(
-                "SELECT
+            features: "SELECT
                     id,
-                    ST_AsMVTGeom(geom_3857, envelope, %d, %d) AS geom,
+                    ST_AsMVTGeom(geom_3857, envelope, extent, buffer) AS geom,
                     culture,
                     square || ' ' || code AS block
                 FROM lpis_block JOIN tile ON geom_3857 && buffered",
-                TileStore::EXTENT,
-                TileStore::BUFFER,
-            ),
         );
     }
 
@@ -48,15 +43,11 @@ final class TileLayers
             extent: 'SELECT ST_Extent(geom_3857) FROM flood_zone',
             // The wording of the source, see docs/zdroje-dat.md.
             attribution: "SELECT 'Záplavová území Q100 © VÚV TGM, v. v. i., CC BY 4.0'",
-            features: sprintf(
-                'SELECT
+            features: 'SELECT
                     id,
-                    ST_AsMVTGeom(geom_3857, envelope, %d, %d) AS geom,
+                    ST_AsMVTGeom(geom_3857, envelope, extent, buffer) AS geom,
                     stream
                 FROM flood_zone JOIN tile ON geom_3857 && buffered',
-                TileStore::EXTENT,
-                TileStore::BUFFER,
-            ),
         );
     }
 
@@ -69,16 +60,12 @@ final class TileLayers
             extent: 'SELECT ST_Extent(geom_3857) FROM protected_area',
             // The wording of the source, see docs/zdroje-dat.md.
             attribution: "SELECT '© AOPK ČR'",
-            features: sprintf(
-                'SELECT
+            features: 'SELECT
                     id,
-                    ST_AsMVTGeom(geom_3857, envelope, %d, %d) AS geom,
+                    ST_AsMVTGeom(geom_3857, envelope, extent, buffer) AS geom,
                     category,
                     name
                 FROM protected_area JOIN tile ON geom_3857 && buffered',
-                TileStore::EXTENT,
-                TileStore::BUFFER,
-            ),
         );
     }
 }

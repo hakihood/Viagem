@@ -7,3 +7,4 @@ node_modules/
 /frontend/.lighthouseci/
 .phpunit.cache/
 .phpstan-cache/
+/data/

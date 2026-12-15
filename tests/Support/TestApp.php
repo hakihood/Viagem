@@ -21,6 +21,9 @@ final class TestApp
     /** Veliš, a second and much smaller excerpt. */
     public const int OTHER_MUNICIPALITY = 573_728;
 
+    /** Where tests let the app keep the files it serves as they are, such as the basemap. */
+    public const string MAP_DATA_DIRECTORY = '/tmp/viagem-test-map-data';
+
     /**
      * @param list<Module>|null $modules the registered modules, by default those in config/modules.php
      * @param array<string, string> $environment variables to set on top of the real environment
@@ -33,6 +36,8 @@ final class TestApp
             'LPIS_SOURCE' => __DIR__ . '/../Fixtures/lpis',
             'Q100_SOURCE' => __DIR__ . '/../Fixtures/q100',
             'PROTECTED_AREAS_SOURCE' => __DIR__ . '/../Fixtures/aopk',
+            'VDP_SOURCE' => __DIR__ . '/../Fixtures/vdp',
+            'MAP_DATA_DIRECTORY' => self::MAP_DATA_DIRECTORY,
             ...$environment,
         ];
 

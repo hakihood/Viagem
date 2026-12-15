@@ -5,6 +5,7 @@ import { failedLayer } from "../map/layerChoice";
 import { LayerNotice } from "../map/LayerNotice";
 import { mapLayers } from "../map/layers";
 import { LayersControl } from "../map/LayersControl";
+import { Legend } from "../map/Legend";
 import { MapShell } from "../map/MapShell";
 import { MapView } from "../map/MapView";
 import { applyParcelFilter, showOfferParcels } from "../map/layers/parcels";
@@ -116,12 +117,13 @@ export default function MapPage() {
         controls={
           map !== null && (
             <>
+              <Legend />
               <LayersControl map={map} layers={mapLayers} />
               {selection === null && (
                 <button
                   type="button"
                   onClick={startOffer}
-                  className="min-h-11 rounded-full bg-ink px-5 font-medium text-paper shadow-lg"
+                  className="min-h-11 self-end rounded-full bg-ink px-5 font-medium text-paper shadow-lg"
                 >
                   Nabídnout k prodeji
                 </button>

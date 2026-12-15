@@ -13,7 +13,19 @@ U každé sady uvádíme:
 
 ## Obce a katastrální území okresu z VDP
 
-Zatím nevyplněno.
+Import okresu potřebuje seznam jeho obcí. Ten vydává Veřejný dálkový přístup k datům RÚIAN (VDP). Katastrální území každé obce jsou pak v jejím souboru RÚIAN.
+
+**Adresa:** `https://vdp.cuzk.gov.cz/vdp/ruian/obce?kodOk=<kód okresu>&search=&mediaType=csv`. Soubor CSV v UTF-8 se středníky, první sloupec je kód obce.
+
+**Licence:** stejná jako u parcel, data ČÚZK pod CC BY 4.0, viz oddíl níže.
+
+**Uvedení zdroje:** „ČÚZK, [rok]“ jako u parcel.
+
+**Datum dat:** seznam platí ke dni stažení. Dne 15. 12. 2026 měl okres Jičín (kód 3604) 111 obcí a jejich soubory 240 katastrálních území.
+
+**Zpracování:** bereme jen kódy obcí a pro každou stáhneme její soubor RÚIAN.
+
+**Známé odchylky:** žádné nejsou známé. Pro kód, který okres není, VDP vrátí stránku HTML místo CSV a import skončí chybou.
 
 ## Parcely a bonitované díly z RÚIAN
 
@@ -41,7 +53,8 @@ Ze stejného souboru bereme parcely, bonitované díly, adresní místa a hranic
 - **Část parcely bez BPEJ.** Když chybí víc než 2 m², nejde o zaokrouhlení a nic nedoplňujeme. V okrese je takových parcel 632, největší rozdíl je 76 003 m².
 - **Oblouky.** Úsečky se od původního oblouku liší nejvýš o 1 cm. V okrese mají oblouk nebo kružnici hranice 716 parcel.
 - **Převod souřadnic.** Na kontrolním bodu se převod lišil od služby ČÚZK o 4 cm.
-- **Mřížka dlaždic.** V největším přiblížení má krok mřížky na zemi asi 10 cm, v menším přiblížení víc. Tvar na mapě je proto přibližný, výměra je vždy z katastru.
+- **Mřížka dlaždic.** V největším přiblížení má krok mřížky na zemi asi 10 cm. V přiblížení 14 asi 40 cm, v přiblížení 13 asi 6 m. Dlaždice celého okresu (přiblížení 8 až 12) mají hrubší mřížku, aby byly lehčí, krok je od 24 m do 390 m. Tvar na mapě je proto přibližný, výměra je vždy z katastru.
+- **Parcely menší než mřížka.** Parcela, která by se do mřížky dlaždice nevešla, je v dlaždici jako bod. Na mapě ji v tom přiblížení není vidět, ale v datech dlaždice je.
 - **Adresy bez bodu.** Čtyři adresní místa v okrese nemají v RÚIAN souřadnice. Ukládáme je bez polohy.
 
 Počty platí pro data k 30. 11. 2026.
@@ -79,9 +92,11 @@ Parcela v RÚIAN nese jen kódy. Názvy k nim bereme z číselníků ČÚZK a uk
 - Číselníky jsou přepsané do migrace `src/Ruian/migrations/20261215130000_create_code_lists.sql` beze změny kódů a názvů.
 - Necháváme i kódy, které už neplatí (třeba druh pozemku 8), protože je mohou nést starší záznamy.
 - Filtr druhu pozemku na mapě nabízí jen platné kódy.
+- Legenda mapy ukazuje platné druhy pozemku. Názvy jsou beze změny v `frontend/src/map/landTypes.ts`, barvy jsou naše.
 
 **Známé odchylky:**
 
+- Chmelnice v okrese Jičín žádná není, v legendě je kvůli úplnosti.
 - RÚIAN nemá vlastní číselník způsobů ochrany, používá kódy katastru. Shodu jsme ověřili na souborech obcí Jičín a Veliš: u všech 10 použitých kódů odpovídá typ ochrany v RÚIAN (`TypOchranyKod`) typu v `SC_ZP_OCHRANY_NEM`.
 
 ## LPIS
@@ -162,7 +177,23 @@ Zvláště chráněná území a lokality Natura 2000 ukazujeme jako vrstvu mapy
 
 ## Podkladová mapa Protomaps
 
-Zatím nevyplněno.
+Podkladová mapa kolem parcel: krajina, silnice a vodní toky. Je to výřez z denního sestavení Protomaps, které vychází z OpenStreetMap a Natural Earth.
+
+**Adresa:** `https://build.protomaps.com/<RRRRMMDD>.pmtiles`, seznam sestavení je na `https://build-metadata.protomaps.dev/builds.json`. Příkaz `basemap:extract` vezme nejnovější.
+
+**Licence:** Protomaps uvádí, že mapa je šířena „as an Open Database License Produced Work (OpenStreetMap attribution required)“. Zdroj: [docs.protomaps.com/basemaps/downloads](https://docs.protomaps.com/basemaps/downloads). OpenStreetMap uvádí: „OpenStreetMap is open data, licensed under the Open Data Commons Open Database License (ODbL) by the OpenStreetMap Foundation (OSMF).“ Zdroj: [openstreetmap.org/copyright](https://www.openstreetmap.org/copyright).
+
+**Uvedení zdroje:** „© přispěvatelé OpenStreetMap“ s odkazem na stránku s licencí. Mapa ho ukazuje vpravo dole.
+
+**Datum dat:** sestavení ze 14. 12. 2026 s daty OpenStreetMap ze 14. 12. 2026. Datum čteme z metadat souboru (`planetiler:osm:osmosisreplicationtime`) a vrací ho `/api/datasets`.
+
+**Zpracování:**
+
+- `pmtiles extract` vyřízne obdélník kolem importovaných obcí s okrajem 0,01 stupně. Pro okres Jičín má výřez 26 MB.
+- Server soubor vydává beze změny z `/data/basemap.pmtiles`, prohlížeč z něj čte po částech.
+- Popisky a ikony podkladu nepoužíváme. Potřebovaly by písma pro všechna písma světa a obrázky ikon. Názvy obcí a katastrálních území jsou naše z RÚIAN.
+
+**Známé odchylky:** silnice a vodní plochy z OpenStreetMap se nemusí krýt s hranicemi parcel z katastru.
 
 ## 3D terén Mapterhorn
 
@@ -269,3 +300,7 @@ Odkud pochází verze knihoven a jejich požadavky uvedené v README. Ověřeno 
 - laminas/laminas-httphandlerrunner 2.15, vyžaduje PHP `~8.3.0 || ~8.4.0 || ~8.5.0 || ~8.6.0`: https://packagist.org/packages/laminas/laminas-httphandlerrunner
 - symfony/console 8.2: https://packagist.org/packages/symfony/console
 - react-router 8.5, vyžaduje React `>=19.2.7`: https://www.npmjs.com/package/react-router
+- pmtiles 1.31.2, nástroj pro výřez podkladové mapy: https://github.com/protomaps/go-pmtiles/releases
+- pmtiles 4.5.0 pro prohlížeč, licence BSD-3-Clause: https://www.npmjs.com/package/pmtiles
+- @protomaps/basemaps 5.7.2, styl podkladové mapy, licence BSD-3-Clause: https://www.npmjs.com/package/@protomaps/basemaps
+- Písmo Noto Sans Regular a Medium pro popisky mapy, soubory glyfů z https://github.com/protomaps/basemaps-assets. Licence: „This Font Software is licensed under the SIL Open Font License, Version 1.1.“ Bereme jen rozsahy znaků 0 až 511 a 8192 až 8447, stačí na češtinu a čísla parcel.

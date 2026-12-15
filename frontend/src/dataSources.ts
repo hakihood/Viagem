@@ -27,6 +27,23 @@ export const DATA_SOURCES = {
     dataset: "ruian",
     note: "Tvar parcel na mapě je přibližný. Výměra je vždy z katastru.",
   },
+  municipalities: {
+    title: "Seznam obcí okresu z VDP",
+    publisher: "Český úřad zeměměřický a katastrální",
+    url: "https://vdp.cuzk.gov.cz/vdp/ruian/obce",
+    licence: "CC BY 4.0",
+    attribution: "ČÚZK, rok dat, spolu s RÚIAN",
+    note: "Jen kódy obcí okresu, podle kterých stahujeme jejich soubory RÚIAN.",
+  },
+  protomaps: {
+    title: "Podkladová mapa Protomaps",
+    publisher: "Protomaps z dat OpenStreetMap a Natural Earth",
+    url: "https://build.protomaps.com/",
+    licence: "ODbL, Open Database License",
+    attribution: "© přispěvatelé OpenStreetMap",
+    dataset: "basemap",
+    note: "Silnice a vodní plochy se nemusí krýt s hranicemi parcel z katastru.",
+  },
   codeLists: {
     title: "Názvy druhů pozemku, způsobů využití a ochrany",
     publisher: "Český úřad zeměměřický a katastrální",
@@ -61,7 +78,7 @@ export const DATA_SOURCES = {
     dataset: "protected_areas",
     note: "Velkoplošná a maloplošná zvláště chráněná území, evropsky významné lokality a ptačí oblasti. Datum je den stažení.",
   },
-  basemap: {
+  cuzkBasemap: {
     title: "Základní mapa ČÚZK",
     publisher: "Český úřad zeměměřický a katastrální",
     url: "https://ags.cuzk.gov.cz/arcgis1/rest/services/ZTM_WM/MapServer",

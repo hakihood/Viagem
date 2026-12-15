@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Viagem\Admin\AdminModule;
+use Viagem\Basemap\BasemapModule;
 use Viagem\Cadastre\CadastreModule;
 use Viagem\Offers\OffersModule;
 use Viagem\Overlays\OverlaysModule;
@@ -23,4 +24,5 @@ return [
     new OverlaysModule(),
     new ParcelsModule(),
     new OffersModule(),
+    new BasemapModule(),
 ];

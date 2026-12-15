@@ -4,17 +4,24 @@ import { countPixels } from "./pixels";
 /** Valdštejnovo náměstí in Jičín, where the fixture has parcels. */
 const SQUARE = { longitude: 15.3507, latitude: 50.436 };
 
-/** Moves the mouse from the initial view of the map over the square and zooms there. */
-async function zoomToSquare(page: Page): Promise<void> {
+/** Where the square is on the screen in the initial view of the map. */
+function squareOnScreen(page: Page): { x: number; y: number } {
   const viewport = page.viewportSize();
   if (viewport === null) throw new Error("The page has no viewport");
   // Offsets in pixels from the initial centre (15.4 E, 50.43 N) at the initial zoom 9.
   const pixelsPerDegree = (512 * 2 ** 9) / 360;
-  await page.mouse.move(
-    viewport.width / 2 + (SQUARE.longitude - 15.4) * pixelsPerDegree,
-    viewport.height / 2 -
+  return {
+    x: viewport.width / 2 + (SQUARE.longitude - 15.4) * pixelsPerDegree,
+    y:
+      viewport.height / 2 -
       ((SQUARE.latitude - 50.43) * pixelsPerDegree) / Math.cos((SQUARE.latitude * Math.PI) / 180),
-  );
+  };
+}
+
+/** Moves the mouse from the initial view of the map over the square and zooms there. */
+async function zoomToSquare(page: Page): Promise<void> {
+  const { x, y } = squareOnScreen(page);
+  await page.mouse.move(x, y);
   await page.mouse.wheel(0, -400);
 }
 
@@ -39,4 +46,49 @@ test("the map shows the parcels of the obec coloured by druh pozemku", async ({ 
   }).toPass({ timeout: 25_000 });
 
   expect(errors).toEqual([]);
+});
+
+test("tapping an obec in the whole district view zooms to all of it", async ({ page, baseURL }) => {
+  // The map, its basemap and its fonts come from our server alone.
+  const outside: string[] = [];
+  page.on("request", (request) => {
+    if (!request.url().startsWith(baseURL ?? "") && !request.url().startsWith("blob:")) {
+      outside.push(request.url());
+    }
+  });
+  await page.goto("/mapa");
+  await expect(page.locator(".maplibregl-canvas")).toBeVisible();
+
+  // The map writes its view into the hash as zoom/latitude/longitude once it stops moving.
+  const view = () => new URL(page.url()).hash.slice(1).split("/").map(Number);
+  await page.waitForFunction(() => window.location.hash !== "");
+  const initial = await page.evaluate(() => window.location.hash);
+  const { x, y } = squareOnScreen(page);
+  // Tap again only when the map did not move, as the boundary tiles may have been late.
+  await expect(async () => {
+    await page.mouse.click(x, y);
+    await page.waitForFunction((before) => window.location.hash !== before, initial, {
+      timeout: 4000,
+    });
+  }).toPass({ timeout: 20_000 });
+
+  await expect(async () => {
+    const [zoom, latitude, longitude] = view();
+    // The whole obec Jičín, a few kilometres across, fills the screen around its centre.
+    expect(zoom).toBeGreaterThan(11);
+    expect(zoom).toBeLessThan(14);
+    expect(Math.abs((latitude ?? 0) - SQUARE.latitude)).toBeLessThan(0.05);
+    expect(Math.abs((longitude ?? 0) - SQUARE.longitude)).toBeLessThan(0.05);
+  }).toPass({ timeout: 20_000 });
+  expect(outside).toEqual([]);
+});
+
+test("the legend names the colour of every druh pozemku", async ({ page }) => {
+  await page.goto("/mapa");
+
+  await page.getByRole("button", { name: "Legenda" }).click();
+
+  const legend = page.getByRole("region", { name: "Legenda" });
+  await expect(legend.getByRole("listitem")).toHaveCount(10);
+  await expect(legend.getByText("zastavěná plocha a nádvoří")).toBeVisible();
 });
