@@ -4,23 +4,33 @@ import { countPixels } from "./pixels";
 /** Valdštejnovo náměstí in Jičín, where the fixture has parcels. */
 const SQUARE = { longitude: 15.3507, latitude: 50.436 };
 
-/** Where the square is on the screen in the initial view of the map. */
-function squareOnScreen(page: Page): { x: number; y: number } {
+/**
+ * Where the square is on the screen in the current view of the map. The first view fits the
+ * imported territory, so it depends on the data: the map writes it into the hash as
+ * zoom/latitude/longitude once it stops moving.
+ */
+async function squareOnScreen(page: Page): Promise<{ x: number; y: number }> {
   const viewport = page.viewportSize();
   if (viewport === null) throw new Error("The page has no viewport");
-  // Offsets in pixels from the initial centre (15.4 E, 50.43 N) at the initial zoom 9.
-  const pixelsPerDegree = (512 * 2 ** 9) / 360;
+  await page.waitForFunction(() => window.location.hash !== "");
+  const [zoom = 0, latitude = 0, longitude = 0] = new URL(page.url()).hash
+    .slice(1)
+    .split("/")
+    .map(Number);
+  // Web Mercator with tiles of 512 pixels, as MapLibre draws it.
+  const world = 512 * 2 ** zoom;
+  const x = (degrees: number) => ((degrees + 180) / 360) * world;
+  const y = (degrees: number) =>
+    ((1 - Math.log(Math.tan(Math.PI / 4 + (degrees * Math.PI) / 360)) / Math.PI) / 2) * world;
   return {
-    x: viewport.width / 2 + (SQUARE.longitude - 15.4) * pixelsPerDegree,
-    y:
-      viewport.height / 2 -
-      ((SQUARE.latitude - 50.43) * pixelsPerDegree) / Math.cos((SQUARE.latitude * Math.PI) / 180),
+    x: viewport.width / 2 + x(SQUARE.longitude) - x(longitude),
+    y: viewport.height / 2 + y(SQUARE.latitude) - y(latitude),
   };
 }
 
-/** Moves the mouse from the initial view of the map over the square and zooms there. */
+/** Moves the mouse over the square and zooms there. */
 async function zoomToSquare(page: Page): Promise<void> {
-  const { x, y } = squareOnScreen(page);
+  const { x, y } = await squareOnScreen(page);
   await page.mouse.move(x, y);
   await page.mouse.wheel(0, -400);
 }
@@ -63,7 +73,7 @@ test("tapping an obec in the whole district view zooms to all of it", async ({ p
   const view = () => new URL(page.url()).hash.slice(1).split("/").map(Number);
   await page.waitForFunction(() => window.location.hash !== "");
   const initial = await page.evaluate(() => window.location.hash);
-  const { x, y } = squareOnScreen(page);
+  const { x, y } = await squareOnScreen(page);
   // Tap again only when the map did not move, as the boundary tiles may have been late.
   await expect(async () => {
     await page.mouse.click(x, y);
