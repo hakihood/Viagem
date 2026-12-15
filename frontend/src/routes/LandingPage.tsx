@@ -1,16 +1,160 @@
+import { lazy, type ReactNode, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
+import { formatDataDate, fetchDatasets } from "../datasets";
+import { fetchMosaicFacts, type MosaicFacts } from "../landing/mosaic";
+import { HEIGHT_EXAGGERATION } from "../landing/story";
+import { useStillness } from "../landing/useStillness";
+import { SceneBoundary } from "../terrain/SceneBoundary";
+
+// three.js is most of this page's JavaScript and loads only here and in the 3D preview of a parcel.
+const LandingScene = lazy(async () => import("../landing/LandingScene"));
+
+const whole = new Intl.NumberFormat("cs-CZ");
+
+/** Calls back once the page is drawn and the browser has nothing else to do. */
+function whenIdle(callback: () => void): () => void {
+  if ("requestIdleCallback" in window) {
+    const handle = requestIdleCallback(callback, { timeout: 3000 });
+    return () => cancelIdleCallback(handle);
+  }
+  const timer = setTimeout(callback, 300);
+  return () => clearTimeout(timer);
+}
+
+/** The facts of the mosaic, asked for only once the page itself is on the screen. */
+function useMosaicFacts(): { facts: MosaicFacts | null; date: string | null } {
+  const [facts, setFacts] = useState<MosaicFacts | null>(null);
+  const [date, setDate] = useState<string | null>(null);
+  useEffect(() => {
+    const request = new AbortController();
+    const cancel = whenIdle(() => {
+      // Before the first import there is neither, and the page does without them.
+      fetchMosaicFacts(request.signal).then(setFacts, () => undefined);
+      fetchDatasets(request.signal).then(
+        ({ ruian }) => setDate(ruian?.date ?? null),
+        () => undefined,
+      );
+    });
+    return () => {
+      cancel();
+      request.abort();
+    };
+  }, []);
+  return { facts, date };
+}
 
 export function LandingPage() {
+  const story = useRef<HTMLDivElement>(null);
+  const still = useStillness();
+  const { facts, date } = useMosaicFacts();
+  const [drawn, setDrawn] = useState(false);
+  const onDrawn = useCallback(() => setDrawn(true), []);
+
   return (
-    <main className="mx-auto flex min-h-full max-w-xl flex-col justify-center gap-6 p-6">
-      <h1 className="text-3xl font-semibold">Mapa parcel okresu Jičín</h1>
-      <p className="text-lg">Všechny parcely okresu na jedné mapě.</p>
-      <Link
-        to="/mapa"
-        className="inline-flex min-h-11 items-center justify-center self-start rounded-full bg-ink px-6 text-lg font-medium text-paper"
+    <main ref={story} className="relative">
+      {/* The scene stays in place while the story scrolls over it. */}
+      <div
+        aria-hidden="true"
+        data-testid="landing-scene"
+        data-drawn={drawn}
+        className={`pointer-events-none fixed inset-0 transition-opacity duration-700 motion-reduce:transition-none ${drawn ? "" : "opacity-0"}`}
       >
-        Otevřít mapu
-      </Link>
+        {facts !== null && (
+          <SceneBoundary>
+            <Suspense>
+              {/* A new scene when the wish for stillness changes, so it starts over from its first view. */}
+              <LandingScene
+                key={String(still)}
+                bounds={facts.bounds}
+                story={story}
+                still={still}
+                onDrawn={onDrawn}
+              />
+            </Suspense>
+          </SceneBoundary>
+        )}
+      </div>
+
+      <div className="relative">
+        <Step first>
+          <h1 className="text-4xl font-semibold text-balance sm:text-5xl">
+            Mapa parcel okresu Jičín
+          </h1>
+          <p className="mt-4 text-lg">Všechny parcely okresu na jedné mapě.</p>
+          <p className="mt-2 text-lg">Klepněte na parcelu a uvidíte její výměru a druh pozemku.</p>
+        </Step>
+        <Step>
+          <h2 className="text-3xl font-semibold">
+            {facts === null ? "Mozaika parcel" : `${whole.format(facts.parcels)} parcel`}
+          </h2>
+          <p className="mt-3 text-lg">
+            Mozaika je nakreslená ze skutečných parcel. Barva ukazuje druh pozemku.
+          </p>
+          {facts !== null && (
+            <p className="mt-2 text-lg">
+              Počet obcí je {whole.format(facts.municipalities)}, katastrálních území{" "}
+              {whole.format(facts.cadastralAreas)}.
+            </p>
+          )}
+        </Step>
+        <Step>
+          <h2 className="text-3xl font-semibold">
+            {facts === null
+              ? "Zemědělská půda"
+              : `Zemědělská půda tvoří ${Math.round((facts.farmlandArea / facts.area) * 100)} % výměry parcel`}
+          </h2>
+          <p className="mt-3 text-lg">
+            Počítáme do ní ornou půdu, chmelnice, vinice, zahrady, ovocné sady a trvalé travní
+            porosty.
+          </p>
+        </Step>
+        <Step>
+          <h2 className="text-3xl font-semibold">Kopce a údolí</h2>
+          <p className="mt-3 text-lg">
+            Terén vychází z výškového modelu ČÚZK. Výšky jsou tady {HEIGHT_EXAGGERATION}× zvětšené,
+            aby kopce vynikly.
+          </p>
+          <p className="mt-2 text-lg">Na mapě si terén zapnete tlačítkem 3D.</p>
+        </Step>
+        <Step>
+          <h2 className="text-3xl font-semibold">Vlastníte tu parcelu?</h2>
+          <p className="mt-3 text-lg">Najděte ji na mapě a nabídněte ji Viagemu k prodeji.</p>
+          <p className="mt-6 text-sm">
+            {date === null
+              ? "Parcely ČÚZK, terén Mapterhorn."
+              : `Parcely ČÚZK k ${formatDataDate(date)}, terén Mapterhorn.`}{" "}
+            <Link to="/zdroje-dat" className="inline-flex min-h-11 items-center underline">
+              Zdroje dat
+            </Link>
+          </p>
+        </Step>
+      </div>
+
+      {/* The one button of the page, always within reach of a thumb. */}
+      <div className="fixed inset-x-0 bottom-0 flex flex-col items-center gap-2 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:items-start sm:px-12 sm:pb-10">
+        <Link
+          to="/mapa"
+          className="inline-flex min-h-12 items-center justify-center rounded-full bg-ink px-8 text-lg font-medium text-paper shadow-lg"
+        >
+          Otevřít mapu
+        </Link>
+        {drawn && (
+          <p className="text-xs">
+            ČÚZK{date === null ? "" : `, ${date.slice(0, 4)}`} · © Mapterhorn
+          </p>
+        )}
+      </div>
     </main>
+  );
+}
+
+/** One screen of the story. Its text stays readable over the scene. */
+function Step({ children, first = false }: { children: ReactNode; first?: boolean }) {
+  return (
+    <section
+      className={`flex h-svh flex-col p-4 sm:justify-center sm:px-12 ${first ? "pt-12 sm:pt-4" : "pt-8 sm:pt-4"}`}
+    >
+      <div className={`max-w-md rounded-3xl ${first ? "p-1" : "bg-paper/85 p-5"}`}>{children}</div>
+    </section>
   );
 }
