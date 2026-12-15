@@ -31,12 +31,18 @@ final class ParcelsModule implements Module
                 $c->get(CadastreGateway::class),
             ),
         );
+        $container->set(Search::class, static fn(Container $c): Search => new Search($c->get(PDO::class)));
+        $container->set(
+            SearchHandler::class,
+            static fn(Container $c): SearchHandler => new SearchHandler($c->get(Search::class)),
+        );
     }
 
     #[Override]
     public function routes(Router $router, Container $container): void
     {
         $router->get('/api/parcels/{id:number}', new LazyHandler($container, ParcelDetailHandler::class));
+        $router->get('/api/search', new LazyHandler($container, SearchHandler::class));
     }
 
     #[Override]
@@ -46,8 +52,8 @@ final class ParcelsModule implements Module
     }
 
     #[Override]
-    public function migrationsDirectory(): ?string
+    public function migrationsDirectory(): string
     {
-        return null;
+        return __DIR__ . '/migrations';
     }
 }

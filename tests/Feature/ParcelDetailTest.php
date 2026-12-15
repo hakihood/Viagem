@@ -15,7 +15,7 @@ function parcel_detail(Application $app, int|string $id): ResponseInterface
 it('describes a parcel to the public with the facts from RÚIAN', function (): void {
     $app = TestApp::bootWithParcels();
 
-    $response = parcel_detail($app, 1_753_233_604);
+    $response = parcel_detail($app, id: 1_753_233_604);
 
     expect($response->getStatusCode())->toBe(200);
     /** @var array<string, mixed> $detail */
@@ -39,7 +39,7 @@ it('lists the bonitované díly with the areas published in RÚIAN', function ()
     $app = TestApp::bootWithParcels();
 
     /** @var array<string, mixed> $detail */
-    $detail = json_body(parcel_detail($app, 1_762_045_604));
+    $detail = json_body(parcel_detail($app, id: 1_762_045_604));
 
     // 1726/1 in KÚ Jičín: the fixture file lists these three parts. We closed the 1 m²
     // rounding gap on the middle one, but the public sees what ČÚZK publishes.
@@ -64,7 +64,7 @@ it('links the parcel to Nahlížení do KN by its RÚIAN id, with the VDP page a
     $app = TestApp::bootWithParcels();
 
     /** @var array{cadastre: array<string, mixed>} $detail */
-    $detail = json_body(parcel_detail($app, 1_753_233_604));
+    $detail = json_body(parcel_detail($app, id: 1_753_233_604));
 
     // The URL formats were checked by hand in a browser, see docs/research/overene-zdroje.md.
     expect($detail['cadastre'])->toBe([
@@ -77,7 +77,7 @@ it('gives the bounds of the parcel so the map can zoom to it', function (): void
     $app = TestApp::bootWithParcels();
 
     /** @var array{bounds: list<float>} $detail */
-    $detail = json_body(parcel_detail($app, 1_753_233_604));
+    $detail = json_body(parcel_detail($app, id: 1_753_233_604));
 
     // A 1 m² parcel on Valdštejnovo náměstí, 15.3507 E 50.4360 N give or take a block.
     [$west, $south, $east, $north] = $detail['bounds'];
