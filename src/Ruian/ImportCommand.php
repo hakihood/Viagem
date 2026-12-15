@@ -12,7 +12,6 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
-use Viagem\Platform\Datasets;
 use Viagem\Tiles\TileStore;
 
 #[AsCommand(
@@ -22,15 +21,15 @@ use Viagem\Tiles\TileStore;
 final class ImportCommand extends Command
 {
     /**
-     * @param Closure(): DistrictCatalogue $catalogue
-     * @param Closure(): RuianImporter $importer
-     * @param Closure(): Datasets $datasets
+     * @param Closure(): DistrictImport $import
+     * @param Closure(): RuianStore $store
+     * @param Closure(): ParcelListeners $listeners
      * @param Closure(): TileStore $tiles
      */
     public function __construct(
-        private readonly Closure $catalogue,
-        private readonly Closure $importer,
-        private readonly Closure $datasets,
+        private readonly Closure $import,
+        private readonly Closure $store,
+        private readonly Closure $listeners,
         private readonly Closure $tiles,
     ) {
         parent::__construct();
@@ -66,28 +65,21 @@ final class ImportCommand extends Command
         $municipalities = $input->getOption('municipality');
         /** @var string $date */
         $date = $input->getOption('date');
-        if ($municipalities === []) {
-            /** @var string $district */
-            $district = $input->getOption('district');
-            $municipalities = ($this->catalogue)()->municipalities((int) $district);
-            $output->writeln(sprintf('Okres %d: %d obce', (int) $district, count($municipalities)));
-        }
+        /** @var string $district */
+        $district = $input->getOption('district');
 
-        $importer = ($this->importer)();
-        foreach ($municipalities as $code) {
-            $report = $importer->importMunicipality((int) $code, new DateTimeImmutable($date));
-            $output->writeln(sprintf(
-                '%s: %d parcels, %d addresses, %d cadastral areas, data as of %s, rounding gap closed on %d parcels',
-                $report->municipality,
-                $report->count(RuianTable::Parcel),
-                $report->count(RuianTable::AddressPoint),
-                $report->count(RuianTable::CadastralArea),
-                $report->datasetDate->format('Y-m-d'),
-                $report->roundedParcels,
-            ));
-            ($this->datasets)()->record('ruian', $report->datasetDate);
-        }
-        $output->writeln(sprintf('%d tiles are live.', ($this->tiles)()->rebuild()));
+        ($this->store)()->exclusively(function () use ($district, $municipalities, $date, $output): void {
+            ($this->import)()->run(
+                (int) $district,
+                array_map(intval(...), $municipalities),
+                new DateTimeImmutable($date),
+                static function (string $line) use ($output): void {
+                    $output->writeln($line);
+                },
+            );
+            ($this->listeners)()->parcelsChanged();
+            $output->writeln(sprintf('%d tiles are live.', ($this->tiles)()->rebuild()));
+        });
 
         return Command::SUCCESS;
     }
