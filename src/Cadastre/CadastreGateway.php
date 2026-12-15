@@ -16,4 +16,10 @@ interface CadastreGateway
      * @param int $parcelId the RÚIAN id of the parcel
      */
     public function links(int $parcelId): CadastreLinks;
+
+    /**
+     * The list vlastnictví number and the plomby of a parcel, for the admin only. Never
+     * throws: an outage or a used up limit comes back as the status of the lookup.
+     */
+    public function lookup(ParcelIdentity $parcel): CadastreLookup;
 }

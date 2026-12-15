@@ -38,6 +38,8 @@ final class TestApp
             'PROTECTED_AREAS_SOURCE' => __DIR__ . '/../Fixtures/aopk',
             'VDP_SOURCE' => __DIR__ . '/../Fixtures/vdp',
             'MAP_DATA_DIRECTORY' => self::MAP_DATA_DIRECTORY,
+            // A real key in the environment is for the live contract test only, see CadastreLookupTest.
+            'CADASTRE_API_KEY' => '',
             ...$environment,
         ];
 

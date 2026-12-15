@@ -20,4 +20,10 @@ final readonly class LinkOnlyCadastre implements CadastreGateway
             fallbackUrl: sprintf('https://vdp.cuzk.gov.cz/vdp/ruian/parcely/%d', $parcelId),
         );
     }
+
+    #[Override]
+    public function lookup(ParcelIdentity $parcel): CadastreLookup
+    {
+        return new CadastreLookup(CadastreStatus::NotConfigured);
+    }
 }
