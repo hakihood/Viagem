@@ -7,11 +7,13 @@ namespace Viagem\Parcels;
 use League\Route\Router;
 use Override;
 use PDO;
+use Viagem\Admin\AdminOnly;
 use Viagem\Cadastre\CadastreGateway;
 use Viagem\Kernel\Container;
 use Viagem\Kernel\LazyHandler;
 use Viagem\Kernel\Module;
 use Viagem\Overlays\ParcelOverlays;
+use Viagem\Valuation\ParcelValuation;
 
 /**
  * Parcel query: the detail of a parcel and search, over the imported RÚIAN data.
@@ -33,6 +35,10 @@ final class ParcelsModule implements Module
                 $c->get(ParcelOverlays::class),
             ),
         );
+        $container->set(
+            AdminParcelHandler::class,
+            static fn(Container $c): AdminParcelHandler => new AdminParcelHandler($c->get(ParcelValuation::class)),
+        );
         $container->set(Search::class, static fn(Container $c): Search => new Search($c->get(PDO::class)));
         $container->set(
             SearchHandler::class,
@@ -44,6 +50,7 @@ final class ParcelsModule implements Module
     public function routes(Router $router, Container $container): void
     {
         $router->get('/api/parcels/{id:number}', new LazyHandler($container, ParcelDetailHandler::class));
+        $router->get('/api/admin/parcels/{id:number}', new AdminOnly($container, AdminParcelHandler::class));
         $router->get('/api/search', new LazyHandler($container, SearchHandler::class));
     }
 

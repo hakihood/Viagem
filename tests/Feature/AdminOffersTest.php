@@ -2,17 +2,8 @@
 
 declare(strict_types=1);
 
-use Viagem\Kernel\Application;
 use Viagem\Tests\Support\FrozenClock;
 use Viagem\Tests\Support\TestApp;
-
-/**
- * @return array{cookie: string, csrf: string}
- */
-function demo_admin(Application $app): array
-{
-    return admin_session(log_in($app, 'admin', 'admin'));
-}
 
 it('lists the sale offers for the admin only, newest first', function (): void {
     $clock = new FrozenClock('2026-12-14T09:30:00+01:00');

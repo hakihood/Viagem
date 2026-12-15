@@ -74,3 +74,13 @@ function session_state(Application $app, ?string $cookie = null): array
 
     return $state;
 }
+
+/**
+ * Logs in with the demo account, which exists when the app runs with APP_DEMO=1.
+ *
+ * @return array{cookie: string, csrf: string}
+ */
+function demo_admin(Application $app): array
+{
+    return admin_session(log_in($app, 'admin', 'admin'));
+}
