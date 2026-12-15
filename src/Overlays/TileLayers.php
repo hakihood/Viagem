@@ -59,4 +59,26 @@ final class TileLayers
             ),
         );
     }
+
+    public static function protectedAreas(): TileLayer
+    {
+        return new TileLayer(
+            name: 'protected_areas',
+            minZoom: 8,
+            maxZoom: 16,
+            extent: 'SELECT ST_Extent(geom_3857) FROM protected_area',
+            // The wording of the source, see docs/zdroje-dat.md.
+            attribution: "SELECT '© AOPK ČR'",
+            features: sprintf(
+                'SELECT
+                    id,
+                    ST_AsMVTGeom(geom_3857, envelope, %d, %d) AS geom,
+                    category,
+                    name
+                FROM protected_area JOIN tile ON geom_3857 && buffered',
+                TileStore::EXTENT,
+                TileStore::BUFFER,
+            ),
+        );
+    }
 }

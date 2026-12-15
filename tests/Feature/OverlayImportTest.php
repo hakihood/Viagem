@@ -84,3 +84,26 @@ it('serves the flood zones Q100 as tiles named by their stream', function (): vo
         expect($zone)->toBe(['stream' => 'Cidlina']);
     }
 });
+
+it('serves the protected areas as tiles with their category and name', function (): void {
+    $app = TestApp::bootWithParcels();
+    TestApp::importOverlays($app);
+
+    // The tile of 1726/2 in KÚ Jičín, 15.3910 E 50.4425 N, in the obora Libosad.
+    $areas = overlay_tile($app, 'protected_areas', [16, 35_569, 22_100]);
+
+    // KAT and NAZEV in the recorded WFS responses: the site is both a přírodní památka and an EVL.
+    expect(array_values($areas))->toEqualCanonicalizing([
+        ['category' => 'PP', 'name' => 'Libosad - obora'],
+        ['category' => 'EVL', 'name' => 'Libosad - obora'],
+    ]);
+});
+
+it('keeps only the protected areas that reach into the imported obce', function (): void {
+    $app = TestApp::bootWithParcels();
+
+    $output = TestApp::importOverlays($app);
+
+    // The recorded responses hold three areas. PP Ostruženské rybníky lies outside obec Jičín.
+    expect($output)->toContain('Protected areas: 2');
+});

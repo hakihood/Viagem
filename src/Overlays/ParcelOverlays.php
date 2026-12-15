@@ -12,6 +12,7 @@ use PDO;
  * @phpstan-type Overlays array{
  *     lpis: list<array{block: string, culture: string, area: int}>,
  *     floodZones: list<array{stream: string, area: int}>,
+ *     protectedAreas: list<array{kind: string, category: string, name: string, area: int}>,
  * }
  */
 final readonly class ParcelOverlays
@@ -33,7 +34,7 @@ final readonly class ParcelOverlays
      */
     public function find(int $id): array
     {
-        $statement = $this->pdo->prepare(sprintf("
+        $statement = $this->pdo->prepare(strtr("
             SELECT json_build_object(
                 'lpis', coalesce((
                     SELECT json_agg(json_build_object(
@@ -53,10 +54,25 @@ final readonly class ParcelOverlays
                         WHERE p.id = :id
                         GROUP BY f.stream
                     ) AS overlap
-                    WHERE %s
+                    WHERE {counts}
+                ), '[]'),
+                'protectedAreas', coalesce((
+                    SELECT json_agg(json_build_object(
+                        'kind', kind,
+                        'category', category,
+                        'name', name,
+                        'area', round(area)::integer
+                    ) ORDER BY area DESC, kind, code)
+                    FROM (
+                        SELECT a.kind, a.code, a.category, a.name, p.area AS parcel_area,
+                            ST_Area(ST_Intersection(a.geom, p.geom)) AS area
+                        FROM parcel p JOIN protected_area a ON a.geom && p.geom AND ST_Intersects(a.geom, p.geom)
+                        WHERE p.id = :id
+                    ) AS overlap
+                    WHERE {counts}
                 ), '[]')
             )
-        ", self::COUNTS));
+        ", ['{counts}' => self::COUNTS]));
         $statement->execute(['id' => $id]);
 
         /** @var Overlays */

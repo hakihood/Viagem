@@ -24,12 +24,14 @@ final class ImportCommand extends Command
     /**
      * @param Closure(): LpisImporter $lpis
      * @param Closure(): FloodZoneImporter $floodZones
+     * @param Closure(): ProtectedAreaImporter $protectedAreas
      * @param Closure(): Datasets $datasets
      * @param Closure(): TileStore $tiles
      */
     public function __construct(
         private readonly Closure $lpis,
         private readonly Closure $floodZones,
+        private readonly Closure $protectedAreas,
         private readonly Closure $datasets,
         private readonly Closure $tiles,
     ) {
@@ -65,6 +67,12 @@ final class ImportCommand extends Command
         $floodZonesDate = ($this->floodZones)()->import();
         $datasets->record('q100', $floodZonesDate);
         $output->writeln(sprintf('Q100: data as of %s', $floodZonesDate->format('Y-m-d')));
+
+        // The WFS serves the current data and states no date, so the day of the import stands in.
+        $areas = ($this->protectedAreas)()->import();
+        $today = new DateTimeImmutable('today');
+        $datasets->record('protected_areas', $today);
+        $output->writeln(sprintf('Protected areas: %d, data as of %s', $areas, $today->format('Y-m-d')));
 
         $output->writeln(sprintf('%d tiles are live.', ($this->tiles)()->rebuild()));
 

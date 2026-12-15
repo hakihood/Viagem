@@ -65,3 +65,21 @@ it('names the flood zone Q100 a parcel lies in', function (int $id, array $expec
     // 1725/3 lies in the fields far from any stream.
     '1725/3' => [2_526_538_604, []],
 ]);
+
+it('names the protected areas a parcel lies in', function (int $id, array $expected): void {
+    $app = TestApp::bootWithParcels();
+    TestApp::importOverlays($app);
+
+    expect(overlay_detail($app, $id)['protectedAreas'])->toBe($expected);
+})->with([
+    // 1726/2 in KÚ Jičín, 7 121 m², lies wholly in the obora Libosad, a přírodní památka and an EVL.
+    '1726/2' => [
+        1_762_046_604,
+        [
+            ['kind' => 'evl', 'category' => 'EVL', 'name' => 'Libosad - obora', 'area' => 7_121],
+            ['kind' => 'mzchu', 'category' => 'PP', 'name' => 'Libosad - obora', 'area' => 7_121],
+        ],
+    ],
+    // 1726/1 only touches its boundary.
+    '1726/1' => [1_762_045_604, []],
+]);

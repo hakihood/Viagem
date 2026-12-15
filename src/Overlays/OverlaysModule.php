@@ -47,11 +47,23 @@ final class OverlaysModule implements Module
             ),
         );
         $container->set(
+            ProtectedAreaImporter::class,
+            static fn(Container $c): ProtectedAreaImporter => new ProtectedAreaImporter(
+                $c->get(PDO::class),
+                new ProtectedAreaSource($c->get(Environment::class)->get(
+                    'PROTECTED_AREAS_SOURCE',
+                    ProtectedAreaSource::AOPK,
+                )),
+                $c->get(ImportedArea::class),
+            ),
+        );
+        $container->set(
             ParcelOverlays::class,
             static fn(Container $c): ParcelOverlays => new ParcelOverlays($c->get(PDO::class)),
         );
         $container->get(\Viagem\Tiles\TileLayers::class)->add(TileLayers::lpis());
         $container->get(\Viagem\Tiles\TileLayers::class)->add(TileLayers::floodZones());
+        $container->get(\Viagem\Tiles\TileLayers::class)->add(TileLayers::protectedAreas());
     }
 
     #[Override]
@@ -64,6 +76,7 @@ final class OverlaysModule implements Module
             new ImportCommand(
                 static fn(): LpisImporter => $container->get(LpisImporter::class),
                 static fn(): FloodZoneImporter => $container->get(FloodZoneImporter::class),
+                static fn(): ProtectedAreaImporter => $container->get(ProtectedAreaImporter::class),
                 static fn(): Datasets => $container->get(Datasets::class),
                 static fn(): TileStore => $container->get(TileStore::class),
             ),
