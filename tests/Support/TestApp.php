@@ -20,6 +20,9 @@ final class TestApp
     /** Veliš, a second and much smaller excerpt. */
     public const int OTHER_MUNICIPALITY = 573_728;
 
+    /** Where tests let the app keep the files it serves as they are, such as the basemap. */
+    public const string MAP_DATA_DIRECTORY = '/tmp/viagem-test-map-data';
+
     /**
      * @param list<Module>|null $modules the registered modules, by default those in config/modules.php
      */
@@ -29,6 +32,7 @@ final class TestApp
             ...getenv(),
             'RUIAN_SOURCE' => __DIR__ . '/../Fixtures/ruian',
             'VDP_SOURCE' => __DIR__ . '/../Fixtures/vdp',
+            'MAP_DATA_DIRECTORY' => self::MAP_DATA_DIRECTORY,
         ];
 
         return Application::boot($environment, $modules ?? RegisteredModules::load());
