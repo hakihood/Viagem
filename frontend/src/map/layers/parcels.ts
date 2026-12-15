@@ -11,6 +11,10 @@ const OFFER_FILL_LAYER = "parcels-offer";
 const OFFER_OUTLINE_LAYER = "parcels-offer-outline";
 const OFFER_COLOUR = "#1d4ed8";
 
+/** Outlines blocks of contiguous farmland the admin found, by the feature state "block". */
+const BLOCK_LAYER = "parcels-block";
+const BLOCK_COLOUR = "#b45309";
+
 /** How much of its colour a parcel keeps when the filter chips leave it out. */
 const DIMMED_OPACITY = 0.2;
 
@@ -90,6 +94,17 @@ export const parcels: MapLayerModule = {
       paint: { "line-color": OFFER_COLOUR, "line-width": 2 },
     },
     {
+      id: BLOCK_LAYER,
+      type: "line",
+      source: "parcels",
+      "source-layer": "parcels",
+      paint: {
+        "line-color": BLOCK_COLOUR,
+        "line-width": 2,
+        "line-opacity": ["case", ["boolean", ["feature-state", "block"], false], 1, 0],
+      },
+    },
+    {
       id: SELECTED_PARCEL_LAYER,
       type: "line",
       source: "parcels",
@@ -127,13 +142,25 @@ export function showOfferParcels(map: MapLibreMap, ids: readonly number[]): void
 
 /**
  * Highlights the parcels that match the filter chips across the whole map by dimming
- * the rest. The tiles carry druh pozemku and výměra, so no request is needed.
+ * the rest. The tiles carry druh pozemku and výměra, so no request is needed. The admin
+ * filters add a condition over the feature state of the admin attributes.
  */
-export function applyParcelFilter(map: MapLibreMap, filter: ParcelFilter): void {
-  const matches = matchExpression(filter);
+export function applyParcelFilter(
+  map: MapLibreMap,
+  filter: ParcelFilter,
+  adminMatch: ExpressionSpecification | null = null,
+): void {
+  const conditions = [matchExpression(filter), adminMatch].filter(
+    (condition): condition is ExpressionSpecification => condition !== null,
+  );
   map.setPaintProperty(
     "parcels-fill",
     "fill-opacity",
-    matches === null ? 1 : ["case", matches, 1, DIMMED_OPACITY],
+    conditions.length === 0 ? 1 : ["case", ["all", ...conditions], 1, DIMMED_OPACITY],
   );
+}
+
+/** The feature of a parcel in the parcel tiles, for its feature state. */
+export function parcelFeature(id: number): { source: string; sourceLayer: string; id: number } {
+  return { source: "parcels", sourceLayer: "parcels", id };
 }

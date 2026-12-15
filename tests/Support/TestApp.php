@@ -39,6 +39,8 @@ final class TestApp
             'VDP_SOURCE' => __DIR__ . '/../Fixtures/vdp',
             'BASEMAP_SOURCE' => __DIR__ . '/../Fixtures/protomaps/basemap-20261214-jicin.pmtiles',
             'MAP_DATA_DIRECTORY' => self::MAP_DATA_DIRECTORY,
+            // A real key in the environment is for the live contract test only, see CadastreLookupTest.
+            'CADASTRE_API_KEY' => '',
             ...$environment,
         ];
 

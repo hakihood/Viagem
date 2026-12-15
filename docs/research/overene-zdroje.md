@@ -92,7 +92,7 @@ Třídy ochrany I až V jsou v tabulkách 1 až 5 vyhlášky 48/2011 Sb. (https:
 
 Dále existuje `Parcely/SousedniParcely/{id}`, `Parcely/Vyhledani` (podle přirozené identifikace) a `Parcely/Polygon` (parcely, jejichž definiční bod leží v polygonu).
 
-Parametr `id` je podle specifikace „Unikátní identifikátor nemovitosti v ISKN“. Shodu s `Id` z RÚIAN je potřeba potvrdit první nahranou odpovědí.
+Parametr `id` je podle specifikace „Unikátní identifikátor nemovitosti v ISKN“. Shoduje se s `Id` z RÚIAN, ověřeno 15. 12. 2026 odpovědí pro st. 11/4 (id 1753233604, LV 10001) a 1042/16 (id 1761072604, LV 9589) v k. ú. Jičín. Neexistující id vrací 404 s tělem `application/problem+json`, `Parcely/Vyhledani` bez shody vrací 200 s prázdným `data`.
 
 Specifikace nemá endpoint, který by vrátil parcely zjednodušené evidence ležící pod parcelou KN. Objekt `Parcela` má jen pole pro parcelu ZE samotnou (`typParcely`, `zdrojParcelyZE`, `dilParcely`, `katastralniUzemiPuvodni`).
 

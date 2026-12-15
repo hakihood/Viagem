@@ -9,6 +9,16 @@ import {
   useRef,
   useState,
 } from "react";
+import { AdminContext } from "../admin/AdminContext";
+import { AdminMapTools } from "../admin/AdminMapTools";
+import {
+  adminMatchExpression,
+  type AdminFilter,
+  NO_ADMIN_FILTER,
+  parcelStates,
+} from "../admin/adminFilter";
+import { fetchAttributes } from "../admin/insightApi";
+import { useAdminSession } from "../admin/useAdminSession";
 import { FilterChips } from "../map/FilterChips";
 import { failedLayer } from "../map/layerChoice";
 import { LayerNotice } from "../map/LayerNotice";
@@ -16,7 +26,7 @@ import { mapLayers } from "../map/layers";
 import { LayersControl } from "../map/LayersControl";
 import { Legend } from "../map/Legend";
 import { MapShell } from "../map/MapShell";
-import { applyParcelFilter, showOfferParcels } from "../map/layers/parcels";
+import { applyParcelFilter, parcelFeature, showOfferParcels } from "../map/layers/parcels";
 import type { OfferSelectionMode, SheetControls } from "../map/layers/types";
 import { NO_FILTER, type ParcelFilter } from "../map/parcelFilter";
 import { fetchOkresView } from "../map/okresView";
@@ -120,65 +130,90 @@ export default function MapPage() {
     [sheet, viewInUrl],
   );
 
-  const changeFilter = useCallback((next: ParcelFilter) => {
-    setFilter(next);
-  }, []);
+  // The admin works on the same map, with the admin attributes as feature state.
+  const { session } = useAdminSession();
+  const admin = session?.username !== null && session?.username !== undefined;
+  const [adminFilter, setAdminFilter] = useState<AdminFilter>(NO_ADMIN_FILTER);
+  useEffect(() => {
+    if (map === null || !admin) return undefined;
+    let current = true;
+    fetchAttributes().then(
+      (attributes) => {
+        if (!current) return;
+        for (const [id, state] of parcelStates(attributes))
+          map.setFeatureState(parcelFeature(id), state);
+      },
+      () => undefined,
+    );
+    return () => {
+      current = false;
+    };
+  }, [map, admin]);
+
   // Chips can be on before the map is ready, so the filter is applied once it is.
   useEffect(() => {
-    if (map !== null) applyParcelFilter(map, filter);
-  }, [map, filter]);
+    if (map !== null)
+      applyParcelFilter(map, filter, admin ? adminMatchExpression(adminFilter) : null);
+  }, [map, filter, admin, adminFilter]);
 
   return (
-    <main>
-      <h1 className="sr-only">Mapa parcel okresu Jičín</h1>
-      <MapShell
-        map={
-          mapWanted && (
-            <Suspense>
-              <MapView
-                sheet={sheet}
-                onReady={onReady}
-                onSourceError={onSourceError}
-                offer={offer}
+    <AdminContext value={admin}>
+      <main>
+        <h1 className="sr-only">Mapa parcel okresu Jičín</h1>
+        <MapShell
+          map={
+            mapWanted && (
+              <Suspense>
+                <MapView
+                  sheet={sheet}
+                  onReady={onReady}
+                  onSourceError={onSourceError}
+                  offer={offer}
+                />
+              </Suspense>
+            )
+          }
+          search={
+            <>
+              <SearchBox map={map} sheet={sheet} />
+              <FilterChips filter={filter} onChange={setFilter} />
+            </>
+          }
+          controls={
+            <>
+              {admin && map !== null && (
+                <AdminMapTools map={map} filter={adminFilter} onChange={setAdminFilter} />
+              )}
+              <Legend />
+              {map !== null && <LayersControl map={map} layers={mapLayers} />}
+              {selection === null && (
+                <button
+                  type="button"
+                  onClick={startOffer}
+                  className="min-h-11 self-end rounded-full bg-ink px-5 font-medium text-paper shadow-lg"
+                >
+                  Nabídnout k prodeji
+                </button>
+              )}
+            </>
+          }
+          notice={
+            failed === null ? undefined : <LayerNotice label={failed} onClose={closeNotice} />
+          }
+          sheet={
+            selection !== null ? (
+              <OfferPanel
+                selection={selection}
+                onShareChange={changeShare}
+                onClose={endOffer}
+                onSent={offerSentNow}
               />
-            </Suspense>
-          )
-        }
-        search={
-          <>
-            <SearchBox map={map} sheet={sheet} />
-            <FilterChips filter={filter} onChange={changeFilter} />
-          </>
-        }
-        controls={
-          <>
-            <Legend />
-            {map !== null && <LayersControl map={map} layers={mapLayers} />}
-            {selection === null && (
-              <button
-                type="button"
-                onClick={startOffer}
-                className="min-h-11 self-end rounded-full bg-ink px-5 font-medium text-paper shadow-lg"
-              >
-                Nabídnout k prodeji
-              </button>
-            )}
-          </>
-        }
-        notice={failed === null ? undefined : <LayerNotice label={failed} onClose={closeNotice} />}
-        sheet={
-          selection !== null ? (
-            <OfferPanel
-              selection={selection}
-              onShareChange={changeShare}
-              onClose={endOffer}
-              onSent={offerSentNow}
-            />
-          ) : sheetContent === null ? undefined : (
-            sheetContent
-          )
-        }
-      />
-    </main>
+            ) : sheetContent === null ? undefined : (
+              sheetContent
+            )
+          }
+        />
+      </main>
+    </AdminContext>
   );
 }

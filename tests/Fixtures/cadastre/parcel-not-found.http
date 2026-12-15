@@ -1,0 +1,4 @@
+HTTP/2 404 
+content-type: application/json; charset=utf-8
+
+{"type":"https://tools.ietf.org/html/rfc9110#section-15.5.5","title":"Not found","status":404,"detail":"No data found","traceId":"00-f967a854dbe3f3165a7bff59b33669e1-83915f545c029114-00"}

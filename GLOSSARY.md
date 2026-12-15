@@ -72,6 +72,10 @@ _Avoid_: úřední cena, odhad ceny, tržní cena, hodnota
 Stupeň ochrany zemědělské půdy (I až V) přiřazený každému kódu **BPEJ** vyhláškou. I je nejcennější půda.
 _Avoid_: bonita, kvalita půdy
 
+**Souvislý blok**:
+Skupina sousedících zemědělských **parcel** (druh pozemku 2 až 7), které se navzájem dotýkají. Cesta nebo potok mezi nimi blok rozdělí, protože jsou samostatné **parcely**.
+_Avoid_: půdní blok (to je pojem LPIS), lán
+
 **Díl půdního bloku**:
 Plocha zemědělské půdy z registru LPIS, kterou obhospodařuje jeden **uživatel půdy**. Hranice nesouhlasí s **parcelami**.
 _Avoid_: DPB bez vysvětlení, půdní blok, pole

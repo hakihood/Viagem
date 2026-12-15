@@ -1,0 +1,4 @@
+HTTP/2 200 
+content-type: application/json; charset=utf-8
+
+{"data":{"id":1761072604,"typParcely":"PKN","druhCislovaniParcely":2,"kmenoveCisloParcely":1042,"poddeleniCislaParcely":16,"katastralniUzemi":{"kod":659541,"nazev":"Jičín"},"zdrojParcelyZE":null,"katastralniUzemiPuvodni":null,"dilParcely":null,"vymera":11417,"lv":{"id":37491194010,"cislo":9589,"katastralniUzemi":{"kod":659541,"nazev":"Jičín"}},"mapovyList":{"kod":6780,"oznaceni":"DKM"},"zpusobUrceniVymery":{"kod":2,"nazev":"Ze souřadnic v S-JTSK"},"druhPozemku":{"kod":6,"nazev":"ovocný sad"},"stavba":null,"pravoStavby":null,"definicniBod":{"id":92291604,"x":-670228.08,"y":-1013316.05},"zpusobVyuziti":null,"zpusobyOchrany":[{"kod":27,"nazev":"zemědělský půdní fond"}],"bpej":[{"kod":31000,"vymera":1948},{"kod":32001,"vymera":4972},{"kod":32011,"vymera":4497}],"rizeniPlomby":[]},"zpravy":[],"aktualnostDatK":"2026-12-15T14:00:00","provedenoVolani":3}
