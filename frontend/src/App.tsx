@@ -1,10 +1,14 @@
 import { lazy, Suspense } from "react";
 import { BrowserRouter, Route, Routes } from "react-router";
 import { LandingPage } from "./routes/LandingPage";
+import { AdminPage } from "./routes/AdminPage";
 import { NotFoundPage } from "./routes/NotFoundPage";
+import { OfferDeletionPage } from "./routes/OfferDeletionPage";
+import { PrivacyPage } from "./routes/PrivacyPage";
 
 // MapLibre is heavy, so the map route loads it only when it is opened.
 const MapPage = lazy(async () => import("./routes/MapPage"));
+const AdminOfferPage = lazy(async () => import("./routes/AdminOfferPage"));
 
 export function App() {
   return (
@@ -16,6 +20,17 @@ export function App() {
           element={
             <Suspense fallback={<p className="p-4">Načítám mapu…</p>}>
               <MapPage />
+            </Suspense>
+          }
+        />
+        <Route path="/nabidka/smazani" element={<OfferDeletionPage />} />
+        <Route path="/ochrana-osobnich-udaju" element={<PrivacyPage />} />
+        <Route path="/admin" element={<AdminPage />} />
+        <Route
+          path="/admin/nabidky/:id"
+          element={
+            <Suspense fallback={<p className="p-4">Načítám mapu…</p>}>
+              <AdminOfferPage />
             </Suspense>
           }
         />

@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { createClickDispatcher } from "./clickDispatcher";
 import { clickHandlersFor } from "./layerClicks";
 import { buildStyle, mapLayers } from "./layers";
-import type { SheetControls } from "./layers/types";
+import { NO_OFFER_SELECTION, type OfferSelectionMode, type SheetControls } from "./layers/types";
 
 setWorkerUrl(workerUrl);
 
@@ -23,9 +23,11 @@ interface MapViewProps {
   sheet: SheetControls;
   /** Called once the style is loaded, so its layers can be changed. */
   onReady?: (map: MapLibreMap) => void;
+  /** The selection mode of a nabídka k prodeji. Must keep its identity too. */
+  offer?: OfferSelectionMode;
 }
 
-export function MapView({ sheet, onReady }: MapViewProps) {
+export function MapView({ sheet, onReady, offer = NO_OFFER_SELECTION }: MapViewProps) {
   const container = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<MapLibreMap | null>(null);
 
@@ -63,9 +65,12 @@ export function MapView({ sheet, onReady }: MapViewProps) {
 
   useEffect(() => {
     if (map === null) return undefined;
-    // Each layer module decides what a click on it does. A click on nothing closes the sheet.
-    return createClickDispatcher(map, clickHandlersFor(mapLayers, { map, sheet }), sheet.close);
-  }, [map, sheet]);
+    // Each layer module decides what a click on it does. A click on nothing closes the
+    // sheet, except while parcels are being selected, when the sheet holds the selection.
+    return createClickDispatcher(map, clickHandlersFor(mapLayers, { map, sheet, offer }), () => {
+      if (!offer.isSelecting()) sheet.close();
+    });
+  }, [map, sheet, offer]);
 
   // MapLibre's CSS sets position: relative on its container and beats Tailwind's
   // layered utilities, so the positioning lives on a wrapper MapLibre never touches.

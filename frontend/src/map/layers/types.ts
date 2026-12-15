@@ -8,14 +8,37 @@ export interface SheetControls {
   close: () => void;
 }
 
+/** A parcel as the selection for a nabídka k prodeji needs it, read from its tile. */
+export interface ParcelFacts {
+  id: number;
+  number: string;
+  area: number;
+}
+
 /**
- * What a layer's click handler may act on. A later feature that changes what a
- * click means (for example a selection mode) adds its state here.
+ * The selection mode of a nabídka k prodeji. While it is on, a click on a parcel
+ * adds it to the selection or removes it, instead of opening its detail.
+ */
+export interface OfferSelectionMode {
+  isSelecting: () => boolean;
+  toggle: (parcel: ParcelFacts) => void;
+}
+
+/**
+ * What a layer's click handler may act on. A feature that changes what a click
+ * means adds its state here, as the selection mode does.
  */
 export interface MapClickContext {
   map: MapLibreMap;
   sheet: SheetControls;
+  offer: OfferSelectionMode;
 }
+
+/** For maps without a nabídka k prodeji, such as the admin's view of one. */
+export const NO_OFFER_SELECTION: OfferSelectionMode = {
+  isSelecting: () => false,
+  toggle: () => undefined,
+};
 
 /**
  * One map layer: its sources, its MapLibre layers and what a click on them does.
