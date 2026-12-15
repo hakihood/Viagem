@@ -17,6 +17,35 @@ it('imports the parcels, addresses and boundaries of an obec from its RÚIAN fil
     expect($output)->toContain('Jičín: 289 parcels, 76 addresses, 5 cadastral areas, data as of 2026-11-30');
 });
 
+it('imports every obec of okres Jičín when no obec is named', function (): void {
+    $app = TestApp::boot();
+    TestApp::run($app, ['command' => 'migrate']);
+
+    $output = TestApp::run($app, ['command' => 'ruian:import', '--date' => '2026-11-30']);
+
+    // The fixture list of the okres holds Jičín and Veliš, the two obce with a fixture file.
+    expect($output)->toContain('Okres 3604: 2 obce')->toContain('Jičín: 289 parcels')->toContain('Veliš: ');
+});
+
+it('imports the obce of the okres it is given', function (): void {
+    $app = TestApp::boot();
+    TestApp::run($app, ['command' => 'migrate']);
+
+    $output = TestApp::run($app, ['command' => 'ruian:import', '--district' => '3604', '--date' => '2026-11-30']);
+
+    expect($output)->toContain('Jičín: 289 parcels')->toContain('Veliš: ');
+});
+
+it('fails with a clear message for an okres without obce', function (): void {
+    $app = TestApp::boot();
+    TestApp::run($app, ['command' => 'migrate']);
+
+    $console = new ApplicationTester($app->console());
+    $console->run(['command' => 'ruian:import', '--district' => '1', '--date' => '2026-11-30']);
+
+    expect($console->getStatusCode())->not->toBe(0)->and($console->getDisplay())->toContain('Okres 1');
+});
+
 it('gives a rounding gap of the bonitované díly to the largest one and records it', function (): void {
     $app = TestApp::boot();
     TestApp::run($app, ['command' => 'migrate']);

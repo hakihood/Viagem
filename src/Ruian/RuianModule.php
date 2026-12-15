@@ -30,6 +30,13 @@ final class RuianModule implements Module
             )),
         );
         $container->set(
+            DistrictCatalogue::class,
+            static fn(Container $c): DistrictCatalogue => new DistrictCatalogue($c->get(Environment::class)->get(
+                'VDP_SOURCE',
+                DistrictCatalogue::VDP,
+            )),
+        );
+        $container->set(
             RuianStore::class,
             static fn(Container $c): RuianStore => new RuianStore($c->get(Pgsql::class)),
         );
@@ -51,6 +58,7 @@ final class RuianModule implements Module
     {
         return [
             new ImportCommand(
+                static fn(): DistrictCatalogue => $container->get(DistrictCatalogue::class),
                 static fn(): RuianImporter => $container->get(RuianImporter::class),
                 static fn(): Datasets => $container->get(Datasets::class),
                 static fn(): TileStore => $container->get(TileStore::class),

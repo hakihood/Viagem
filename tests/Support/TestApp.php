@@ -25,7 +25,11 @@ final class TestApp
      */
     public static function boot(?array $modules = null): Application
     {
-        $environment = [...getenv(), 'RUIAN_SOURCE' => __DIR__ . '/../Fixtures/ruian'];
+        $environment = [
+            ...getenv(),
+            'RUIAN_SOURCE' => __DIR__ . '/../Fixtures/ruian',
+            'VDP_SOURCE' => __DIR__ . '/../Fixtures/vdp',
+        ];
 
         return Application::boot($environment, $modules ?? RegisteredModules::load());
     }
