@@ -21,6 +21,13 @@ final readonly class TileStore
      */
     private const int BUFFER_SHARE = 64;
 
+    /**
+     * Features without an id go into a vector layer of their own, named after the tile layer
+     * with this suffix. The browser skips a vector layer that no style reads, but would parse
+     * every feature of one that a style reads.
+     */
+    private const string POINTS_SUFFIX = '_points';
+
     /** Serialises rebuilds, for example of a nightly sync and an import run by hand. */
     private const int LOCK_KEY = 72_616_702;
 
@@ -208,13 +215,16 @@ final readonly class TileStore
                 FROM (SELECT %4\$s END AS extent) AS grid
             ),
             features AS (%1\$s)
-            SELECT ST_AsMVT(features, '%5\$s', (SELECT extent FROM tile), 'geom', 'id')
+            SELECT
+                ST_AsMVT(features, '%5\$s', (SELECT extent FROM tile), 'geom', 'id') FILTER (WHERE id IS NOT NULL)
+                || ST_AsMVT(features, '%5\$s%6\$s', (SELECT extent FROM tile), 'geom', 'id') FILTER (WHERE id IS NULL)
             FROM features WHERE geom IS NOT NULL",
             $layer->features,
             self::BUFFER_SHARE,
             1 / self::BUFFER_SHARE,
             $extent,
             $layer->name,
+            self::POINTS_SUFFIX,
         );
     }
 
