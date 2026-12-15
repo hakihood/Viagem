@@ -2,8 +2,10 @@
 
 declare(strict_types=1);
 
+use Nyholm\Psr7\ServerRequest;
 use Symfony\Component\Console\Tester\ApplicationTester;
 use Viagem\Kernel\Application;
+use Viagem\Tests\Support\FrozenClock;
 use Viagem\Tests\Support\TestApp;
 use Viagem\Tests\Support\TestDatabase;
 
@@ -122,7 +124,7 @@ it('takes a login only as JSON, so a form on another site cannot log someone in'
     $app = migrated_app(DEMO);
 
     $response = $app->handle(
-        new Nyholm\Psr7\ServerRequest(
+        new ServerRequest(
             'POST',
             '/api/admin/login',
             ['Content-Type' => 'application/x-www-form-urlencoded'],
@@ -134,7 +136,7 @@ it('takes a login only as JSON, so a form on another site cannot log someone in'
 });
 
 it('ends a session 12 hours after the login', function (): void {
-    $clock = new Viagem\Tests\Support\FrozenClock('2026-12-15T08:00:00+01:00');
+    $clock = new FrozenClock('2026-12-15T08:00:00+01:00');
     $app = TestApp::boot(clock: $clock, environment: DEMO);
     TestApp::run($app, ['command' => 'migrate']);
     $session = admin_session(log_in($app, 'admin', 'admin'));

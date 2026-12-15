@@ -2,9 +2,6 @@
 
 declare(strict_types=1);
 
-use Nyholm\Psr7\ServerRequest;
-use Psr\Http\Message\ResponseInterface;
-use Viagem\Kernel\Application;
 use Viagem\Tests\Support\FrozenClock;
 use Viagem\Tests\Support\TestApp;
 use Viagem\Tests\Support\TestDatabase;

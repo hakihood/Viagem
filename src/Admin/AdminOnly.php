@@ -32,7 +32,7 @@ final readonly class AdminOnly implements RequestHandlerInterface
     public function handle(ServerRequestInterface $request): ResponseInterface
     {
         $session = AdminModule::session($this->container, $request);
-        if ($session === null) {
+        if (!$session instanceof AdminSession) {
             return Json::response(['error' => 'unauthorized'], 401);
         }
 

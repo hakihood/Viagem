@@ -150,9 +150,14 @@ final readonly class SaleOffers
         ", self::SUBMITTED_AT));
         $statement->execute(['id' => $id]);
         $json = $statement->fetchColumn();
+        if (!is_string($json)) {
+            return null;
+        }
 
-        /** @var array<string, mixed>|null */
-        return is_string($json) ? json_decode($json, associative: true, flags: JSON_THROW_ON_ERROR) : null;
+        /** @var array<string, mixed> $offer */
+        $offer = json_decode($json, associative: true, flags: JSON_THROW_ON_ERROR);
+
+        return $offer;
     }
 
     /**

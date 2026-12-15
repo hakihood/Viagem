@@ -42,7 +42,7 @@ final readonly class LoginHandler implements RequestHandlerInterface
 
         $token = $this->sessions->start($userId);
         $session = $this->sessions->find($token);
-        if ($session === null) {
+        if (!$session instanceof AdminSession) {
             return Json::response(['error' => 'invalid_credentials'], 401);
         }
 
