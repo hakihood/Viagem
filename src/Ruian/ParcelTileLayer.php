@@ -55,7 +55,7 @@ final class ParcelTileLayer
                 -- Neighbours in the tile look alike, so brotli packs them better.
                 ORDER BY land_type, id', self::DETAILS_FROM_ZOOM),
             // Measured on the densest tiles of okres Jičín: a grid of 256 units keeps them at
-            // about a third of the size with 4096. One unit is then 2 to 4 pixels, which a
+            // about half the size with 4096. One unit is then 2 to 4 pixels, which a
             // mosaic of filled parcels hides. Outlines show from zoom 14, so does the fine grid.
             extents: [0 => 256, 13 => 512, 14 => 4_096],
         );

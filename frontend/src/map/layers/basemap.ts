@@ -13,7 +13,8 @@ export const basemap: MapLayerModule = {
     basemap: {
       type: "vector",
       url: "pmtiles:///data/basemap.pmtiles",
-      attribution: '<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>',
+      attribution:
+        '<a href="https://www.openstreetmap.org/copyright">© přispěvatelé OpenStreetMap</a>',
     },
   },
   layers: layers("basemap", namedFlavor("light"), { lang: "cs" }).filter(

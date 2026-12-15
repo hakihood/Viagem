@@ -23,13 +23,21 @@ Příkaz spustí tři služby:
 
 Aplikace běží na http://localhost:8080, mapa na http://localhost:8080/mapa. Při startu se samy použijí čekající migrace databáze.
 
-Po prvním spuštění je mapa prázdná. Parcely jedné obce stáhne z ČÚZK a ukáže na mapě příkaz:
+Po prvním spuštění je mapa prázdná. Parcely všech 111 obcí okresu Jičín stáhne z ČÚZK a ukáže na mapě příkaz:
 
 ```sh
-docker compose exec app php bin/console ruian:import --municipality=572659
+docker compose exec app php bin/console ruian:import
 ```
 
-Číslo je kód obce v RÚIAN, tady Jičín. Volbu `--municipality` můžete opakovat. Bez volby `--date` se bere konec minulého měsíce.
+Jiný okres vybere volba `--district` s kódem okresu v RÚIAN. Jen některé obce naimportuje volba `--municipality` s kódem obce, kterou můžete opakovat. Bez volby `--date` se bere konec minulého měsíce.
+
+Podkladovou mapu okolí vyřízne z denního sestavení Protomaps příkaz:
+
+```sh
+docker compose exec app php bin/console basemap:extract
+```
+
+Stáhne asi 26 MB. Potom mapa nepotřebuje žádnou službu mimo náš server.
 
 Výchozí nastavení je lokální ukázka (`APP_DEMO=1`).
 
@@ -66,9 +74,12 @@ npm test            # Vitest
 npm run e2e:data    # nahraje do Compose testovací parcely Jičína
 npm run e2e         # Playwright v Chrome a Firefoxu proti Compose
 npm run lighthouse  # Lighthouse proti Compose
+npm run perf        # změří cíle výkonu proti Compose
 ```
 
-Testovací parcely nahrajte před testy v prohlížeči. Jsou to skutečná data, ale jen výřez, proto nahradí všechny parcely obce Jičín v databázi.
+Příkaz `npm run perf` vypíše tabulku: skóre Lighthouse a LCP na mobilním profilu pro úvodní stránku i mapu, velikost JavaScriptu, největší dlaždici každé vrstvy a čas, za který worker vydá dlaždici. Volba `-- --json` vypíše totéž jako JSON.
+
+Testovací parcely nahrajte před testy v prohlížeči. Jsou to skutečná data, ale jen výřez, proto nahradí všechny parcely obce Jičín v databázi. Spolu s nimi se nahraje i malý výřez podkladové mapy.
 
 Playwright používá nainstalovaný Google Chrome. Firefox pro něj stáhne `npx playwright install firefox`.
 
@@ -89,7 +100,9 @@ Modul pak přidejte jedním řádkem do `config/modules.php`. Plánovanou úlohu
 
 Na serveru modul v `wire()` přidá do `TileLayers` objekt `TileLayer` s dotazy SQL. Vzor je v `src/Ruian/ParcelTileLayer.php`. Každý sloupec dotazu je veřejný, proto do dlaždic nepatří nic, co smí vidět jen admin. Po změně vrstvy dlaždice znovu vytvoří `bin/console tiles:rebuild`. Modul, který mění data, zavolá po importu `TileStore::rebuild()`.
 
-Na frontendu má každá vrstva mapy vlastní modul stylu v `frontend/src/map/layers` a zapíše se jedním řádkem do `index.ts`. Kliknutí do mapy rozděluje jediný dispečer podle vrstvy (`frontend/src/map/clickDispatcher.ts`).
+Vrstva může mít v různém přiblížení různě jemnou mřížku dlaždic (`extents` v `TileLayer`). Hrubší mřížka dělá lehčí dlaždice.
+
+Na frontendu má každá vrstva mapy vlastní modul stylu v `frontend/src/map/layers` a zapíše se jedním řádkem do `index.ts`. Kliknutí do mapy rozděluje jediný dispečer podle vrstvy (`frontend/src/map/clickDispatcher.ts`). Popisky používají písma ze složky `frontend/public/fonts`.
 
 ## Zápisník
 
@@ -139,6 +152,36 @@ Na vývojovém počítači nebylo PHP ani Homebrew. Composer, Mago, PHPStan, Rec
 ### MapLibre 6 a jeho worker
 
 MapLibre 6 hledá soubor svého workeru vedle vlastního modulu. Po sestavení přes Vite tam není a mapa se nevykreslí. Odhalil to až test v prohlížeči. Řešením je nechat Vite worker sestavit a předat jeho adresu přes `setWorkerUrl`.
+
+### Všechny parcely okresu v každém přiblížení
+
+Okres Jičín má 271 714 parcel. V pohledu na celý okres jich jedna dlaždice nese až 165 000. Aby žádná nechyběla, dostane parcela menší než mřížka dlaždice místo tvaru bod.
+
+Rozpočet 200 kB na dlaždici se v přiblížení 8 až 11 splnit nepodařilo. Na celém okrese jsme naměřili tyto největší dlaždice:
+
+- přiblížení 8: 509 kB
+- přiblížení 9: 573 kB
+- přiblížení 10: 740 kB
+- přiblížení 11: 360 kB
+- přiblížení 12 a dál: nejvýš 175 kB
+
+Co dlaždice zlehčilo:
+
+- hrubší mřížka v přiblížení 8 až 13, dlaždice klesly asi na polovinu
+- vzdálené dlaždice nemají výměru ani číslo parcely, výměra sama brala přes 40 %
+- parcely v dlaždici řadíme podle druhu pozemku a id, brotli je pak lépe zabalí
+
+Zbytek tvoří hlavně id parcel, které dlaždice nést musí, aby šlo parcely později obarvit a zvýraznit. Dál by pomohlo jen parcely slučovat nebo vynechat, a to zadání nedovoluje ([ADR 0003](docs/adr/0003-dlazdice-predem-v-postgresu.md)).
+
+### Popisky parcel a hranic
+
+Velká parcela leží v několika dlaždicích a každá dlaždice by jí dala vlastní číslo. Blízké dlaždice proto mají pro každou parcelu ještě jeden bod v jejím definičním bodu z RÚIAN a číslo se kreslí jen u něj. Stejně jsou udělané názvy obcí a katastrálních území.
+
+Klepnutí na obec nebo katastrální území přiblíží mapu na celé území. Dlaždice nesou jeho rozsah ve stupních, protože v klepnuté dlaždici bývá jen část území. V pohledu na celý okres klepnutí vybere obec, v bližším pohledu katastrální území.
+
+### Překvapení: pracovník dlaždic „umřel“
+
+Dlaždice celého okresu staví několik procesů najednou a každý ohlásí výsledek až na konci. Na celém okrese to trvá minuty a hlavní proces po 60 sekundách přestal čekat, protože PHP má takové výchozí čekání na socket. Sestavení pak skončilo hláškou o mrtvém procesu. Na malém výřezu v testech se to nikdy neukázalo.
 
 ### Výkon mapy zatím pod cílem
 
