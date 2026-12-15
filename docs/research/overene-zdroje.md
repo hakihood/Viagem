@@ -82,7 +82,13 @@ Třídy ochrany I až V jsou v tabulkách 1 až 5 vyhlášky 48/2011 Sb. (https:
 * `bpej`
 * `zpusobyOchrany`
 
-Dále existuje `Parcely/SousedniParcely/{id}`.
+Dále existuje `Parcely/SousedniParcely/{id}`, `Parcely/Vyhledani` (podle přirozené identifikace) a `Parcely/Polygon` (parcely, jejichž definiční bod leží v polygonu).
+
+Parametr `id` je podle specifikace „Unikátní identifikátor nemovitosti v ISKN“. Shodu s `Id` z RÚIAN je potřeba potvrdit první nahranou odpovědí.
+
+Specifikace nemá endpoint, který by vrátil parcely zjednodušené evidence ležící pod parcelou KN. Objekt `Parcela` má jen pole pro parcelu ZE samotnou (`typParcely`, `zdrojParcelyZE`, `dilParcely`, `katastralniUzemiPuvodni`).
+
+`GET /api/v1/AplikacniSluzby/StavUctu` vrací `provedenoVolani`, `limitVolani`, `aktualniObdobi` a `expiraceApiKey`. Každá odpověď nese také `provedenoVolani` a `aktualnostDatK`.
 
 ### Nahlížení do KN
 
@@ -113,13 +119,23 @@ Katastrální zákon 256/2013 Sb.:
 
 ČÚZK nevydává terén ve formátu, který MapLibre čte přímo, proto Mapterhorn.
 
+### LPIS SHP
+
+Export pro okres Jičín ze dne 12. 12. 2026 (`20261212-3604-DPB-SHP.zip`, 8,2 MB) obsahuje 240 zipů po KÚ. Sloupce ověřené v souboru KÚ 718696 jsou mimo jiné `ID_DPB`, `NKOD_DPB`, `ZKOD_DPB`, `ID_UZ`, `VYMERA` (ha), `KULTURA`, `KULTURANAZ`, `EKO`, `VYSKA`, `SVAZITOST`, `KU_KOD`, `OKRES_KOD`. Jméno uživatele půdy v SHP není, je tam jen jeho číselné `ID_UZ`.
+
+### Mapterhorn ke stažení
+
+Stránka https://mapterhorn.com/data-access nabízí kromě dlaždic i archivy PMTiles: `https://download.mapterhorn.com/planet.pmtiles` pro zoom 0 až 12 a archivy pro zoom 13 až 17 podle pokrytí (seznam v `download_urls.json`). Výřez se dělá příkazem `pmtiles extract --bbox=...`.
+
+FAQ (https://mapterhorn.com/faq): „Yes, you can download the PMTiles archives and self-host them.“ Uvádět Mapterhorn není povinné, uvádět zdroje dat ano. Pro ČR uvádí stránka https://mapterhorn.com „Czech Republic, country-wide, 5 m“.
+
 Licence ČÚZK (Podmínky poskytování prostorových dat ČÚZK): CC BY 4.0 a „prohlížecí služby nad těmito daty musí obsahovat uvedení zdroje ve formátu: „ČÚZK, [rok]“ … v případě šíření upraveného díla, uvést popis úpravy.“
 
 ## Viagem
 
 * **Firma:** IČO 04817320, Praha 8.
 * **Co dělá:** vykupuje hlavně pozemky a spoluvlastnické podíly, které jsou majitelům „k ničemu“. Majitele oslovuje dopisy, callcentrem a vyjednavači.
-* **Mapa na webu:** veřejný soubor `https://www.viagem.cz/assets/js/map.js` má vrstvy vlastnictví, LPIS a územního plánu a režim dopisů. Kontakt hospodáře vidí jen zaměstnanci.
+* **Mapa na webu:** veřejný soubor `https://www.viagem.cz/assets/js/map.js` má vrstvy vlastnictví, LPIS a územního plánu a režim dopisů. Kontakt hospodáře vidí jen zaměstnanci. Mapa běží na Google Maps JavaScript API se značkami (`google.maps.marker.AdvancedMarkerElement`, `google.maps.Marker`), ověřeno v souboru 15. 12. 2026.
 * **Formulář pro majitele** (`/prodej-nemovitosti`) má jen jméno, e-mail, telefon a zprávu.
 * **Stack podle inzerátu:** PHP s vlastním frameworkem, PostgreSQL, Docker, LLM API.
 * **Dálkový přístup ČÚZK:** mají zákaznický účet.

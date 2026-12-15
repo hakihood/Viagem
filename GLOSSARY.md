@@ -86,6 +86,10 @@ _Avoid_: nájemce, pachtýř (právní vztah z dat neplyne)
 Dokument katastru, který k **parcelám** přiřazuje vlastníky. V otevřených datech není.
 _Avoid_: LV bez vysvětlení, vlastnický list
 
+**Spoluvlastnický podíl**:
+Část vlastnictví **parcely** zapsaná zlomkem (např. 1/4). **Majitel** může vlastnit celou parcelu nebo jen podíl.
+_Avoid_: díl (to je **bonitovaný díl** nebo **díl půdního bloku**), část
+
 **Majitel**:
 Člověk, který vlastní **parcelu** nebo její podíl a může ji Viagemu nabídnout k prodeji. V aplikaci ho známe jen z toho, co sám vyplní v **nabídce k prodeji**.
 _Avoid_: vlastník (v UI), klient, zákazník
