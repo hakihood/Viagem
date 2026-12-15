@@ -283,6 +283,23 @@ it('leaves parcel numbers and areas out of the tiles until the map is zoomed in 
         ->toBe(['land_type', 'area', 'number']);
 });
 
+it('gives every parcel one label point with its number in close tiles', function (): void {
+    $app = TestApp::bootWithParcels();
+    $tileJson = tile_json($app, layer: 'parcels');
+
+    $labels = [];
+    foreach (tiles_covering($tileJson['bounds'], z: 16) as $tile) {
+        foreach (decoded_tile($app, $tileJson['tiles'][0], $tile)['parcels'] ?? [] as $feature) {
+            if ($feature['type'] === 'Point' && array_key_exists('number', $feature['properties'])) {
+                $labels[] = $feature['id'];
+            }
+        }
+    }
+
+    // A parcel cut by tile edges still gets its number once, so it is not repeated on the map.
+    expect($labels)->toHaveCount(289)->and(array_unique($labels))->toHaveCount(289);
+});
+
 it('keeps every tile under the 200 kB budget', function (string $layer): void {
     $app = TestApp::bootWithParcels();
     $tileJson = tile_json($app, $layer);
