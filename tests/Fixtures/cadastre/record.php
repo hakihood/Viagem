@@ -13,7 +13,7 @@ declare(strict_types=1);
  * parcel-unauthorized.http was recorded on 2026-12-15 with a made up key, the API answers
  * every request without a valid key alike.
  *
- * Usage: CADASTRE_API_KEY=<key> php record.php
+ * Usage, with the key in .env: docker compose run --rm tools php tests/Fixtures/cadastre/record.php
  */
 
 const API = 'https://api-kn.cuzk.gov.cz/api/v1/';

@@ -219,9 +219,9 @@ it('keeps an answer for 24 hours and asks for the call limit once a day', functi
 })->skip(recording_missing('parcel-1753233604.http') || recording_missing('account.http'), AWAITS_RECORDING);
 
 /*
- * The contract with the real API, on demand:
- * CADASTRE_API_KEY=<key> docker compose run --rm -e CADASTRE_API_KEY tools composer test -- --filter=live
- * It spends two calls of the key.
+ * The contract with the real API, on demand and with the key from .env:
+ * docker compose run --rm -e CADASTRE_LIVE_TEST=1 tools composer test -- --filter=live
+ * It spends up to two calls of the key, so a plain test run leaves it out.
  */
 it('reads the real API (live)', function (): void {
     $app = TestApp::bootWithParcels(environment: [
@@ -230,4 +230,7 @@ it('reads the real API (live)', function (): void {
     ]);
 
     expect(cadastre_lookup($app))->toMatchArray(['status' => 'found', 'ownershipSheet' => 10_001]);
-})->skip(in_array(getenv('CADASTRE_API_KEY'), [false, ''], strict: true), 'Runs only with CADASTRE_API_KEY set');
+})->skip(
+    getenv('CADASTRE_LIVE_TEST') !== '1' || in_array(getenv('CADASTRE_API_KEY'), [false, ''], strict: true),
+    'Runs only with CADASTRE_LIVE_TEST=1 and CADASTRE_API_KEY set',
+);

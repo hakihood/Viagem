@@ -49,6 +49,14 @@ Volba `--lpis-date` je den exportu LPIS z jeho názvu. Příkaz spusťte až po 
 
 Výchozí nastavení je lokální ukázka (`APP_DEMO=1`).
 
+Číslo listu vlastnictví a plomby ukáže admin jen s klíčem k REST API katastru ČÚZK. Klíč zapište do souboru `.env` v kořeni repozitáře:
+
+```sh
+CADASTRE_API_KEY=váš-klíč
+```
+
+Soubor `.env` git ignoruje. Compose z něj klíč předá službám `app`, `scheduler` i `tools`. Volitelně jde změnit adresu API (`CADASTRE_API_URL`) a čekání na odpověď v sekundách (`CADASTRE_API_TIMEOUT`, výchozí 5). Bez klíče aplikace běží dál a admin dostane odkaz do Nahlížení do KN. Klíč zůstává na serveru a do prohlížeče se nedostane.
+
 Když je port 8080 obsazený, zvolte jiný proměnnou `HTTP_PORT`, třeba v souboru `.env` s řádkem `HTTP_PORT=8090`. Testům v prohlížeči a příkazu `npm run dev` pak předejte adresu v proměnné `BASE_URL`.
 
 ## Vývoj
@@ -233,3 +241,21 @@ Překvapení: katastrální mapu kreslí služba ČÚZK jen do měřítka 1 : 5 
 ### Výkon mapy zatím pod cílem
 
 Stránku mapy zpomaluje spuštění balíčku s knihovnou MapLibre, které blokuje hlavní vlákno. Lighthouse na to zatím jen upozorní. Aktuální čísla jsou v posledním pull requestu.
+
+### Cena podle BPEJ a třídy ochrany
+
+Ceny z číselníku `SC_BPEJ` a třídy ochrany z vyhlášky 48/2011 Sb. jsou v migraci, stejně jako ostatní číselníky. Mění se jen se změnou vyhlášky, a pak přijde nová migrace. Import ani síť k tomu nepotřebujeme.
+
+Překvapilo nás, že tabulky vyhlášky 48/2011 Sb. obsahují přesně 2 995 kódů, tedy stejné kódy jako platná část číselníku `SC_BPEJ`. Kontrolu shody proto stačí udělat počtem.
+
+Cenu ani třídu ochrany nedáváme do dlaždic. Admin je dostane zvlášť jako sloupce pro celý okres a mapa je přiloží k parcelám jako stav prvku (feature state). Filtry admina jsou pak výrazy nad tímto stavem a nepotřebují další dotaz na server.
+
+### REST API katastru bez klíče
+
+Klíč k REST API katastru jsme při vývoji neměli. Bránu jsme postavili podle specifikace API. Testy běží proti malému místnímu serveru, který přehrává skutečné nahrané odpovědi nebo vrací jen stavový kód bez těla. Bez klíče šla nahrát jen odpověď 401. Testy odpovědí s daty jsou proto přeskočené, dokud někdo s klíčem nespustí `tests/Fixtures/cadastre/record.php`. Se zapsaným klíčem spustí živý test proti API příkaz `docker compose run --rm -e CADASTRE_LIVE_TEST=1 tools composer test -- --filter=live`. Běžné spuštění testů ho vynechá, aby nespotřebovalo volání. Vymyšlenou odpověď ČÚZK do repozitáře nedáváme.
+
+Neověřené zůstává, jestli id parcely v API je totéž co id z RÚIAN. Když API id nezná, hledáme parcelu podle katastrálního území a parcelního čísla.
+
+### Souvislé bloky
+
+Blok tvoří sousedící parcely orné půdy, chmelnic, vinic, zahrad, sadů a trvalých travních porostů. Sousedí, když jsou od sebe nejvýš 10 cm, což přemostí úsečky místo oblouků. Cesta nebo potok mezi poli je samostatná parcela, takže pole rozdělí. Bloky počítá PostGIS při každém dotazu (`ST_ClusterDBSCAN`). Rychlost na celém okrese jsme zatím neměřili.
