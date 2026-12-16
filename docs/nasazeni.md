@@ -96,13 +96,13 @@ docker compose exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -Fc "$POSTGRES_DB"'
 ### Databáze
 
 1. V novém projektu Supabase spusťte v SQL editoru `deploy/supabase/setup.sql` a roli `viagem_app` nastavte vlastní heslo.
-2. Do souboru `~/.viagem/supabase.env` zapište `DB_HOST`, `DB_PORT=5432`, `DB_NAME=postgres`, `DB_USER`, `DB_PASSWORD`, `PGSSLMODE=require` a `APP_DEMO=0`. Adresu a uživatele ukáže Supabase u připojení Session pooler.
+2. Do souboru `~/.viagem/supabase.env` zapište `DB_HOST`, `DB_PORT=5432`, `DB_NAME=postgres`, `DB_USER`, `DB_PASSWORD`, `PGSSLMODE=require` a `APP_DEMO=1`. Adresu a uživatele ukáže Supabase u připojení Session pooler.
 3. Tabulky založí migrace: `docker run --rm --entrypoint php --env-file ~/.viagem/supabase.env viagem-app bin/console migrate`
 4. Data z místní databáze zkopíruje `deploy/supabase/copy-data.sh`. Cíl čte z proměnných popsaných na jeho začátku. Účty, kampaně a nabídky nepřenáší.
 
 Aplikace na Vercelu používá port 6543 a `DB_POOL_MODE=transaction`, protože na portu 5432 má tarif zdarma jen 15 spojení. Příkazy `bin/console` patří na port 5432, drží si zámky po celou dobu spojení.
 
-Účet admina založí stejné spuštění kontejneru s volbou `-it` a příkazem `bin/console admin:create-user jmeno`.
+Živá ukázka běží v ukázkovém režimu. `APP_DEMO=1` založí účet admin/admin a přihlašovací stránka ho ukáže, takže nabídky i kampaně vidí a může smazat kdokoliv. Pro skutečný provoz nastavte `APP_DEMO=0` v souboru i na Vercelu, ukázkový účet tím zmizí. Vlastní účet pak založí stejné spuštění kontejneru s volbou `-it` a příkazem `bin/console admin:create-user jmeno`.
 
 ### Aplikace
 

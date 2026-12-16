@@ -15,11 +15,14 @@ export default function AdminPage() {
 
   return (
     <main className="mx-auto flex max-w-3xl flex-col gap-6 p-6">
-      <AdminLinksFor session={session} reload={reload} className="justify-end" />
       {session.username === null || session.csrfToken === null ? (
+        // Without the admin's links: logged out they only lead to this page.
         <LoginForm demo={session.demoCredentials} onLoggedIn={reload} />
       ) : (
-        <Dashboard username={session.username} csrfToken={session.csrfToken} />
+        <>
+          <AdminLinksFor session={session} reload={reload} className="justify-end" />
+          <Dashboard username={session.username} csrfToken={session.csrfToken} />
+        </>
       )}
     </main>
   );

@@ -25,9 +25,19 @@ curl -fsSLo "$tmp/pmtiles.tar.gz" \
 echo "$PMTILES_SHA256  $tmp/pmtiles.tar.gz" | sha256sum -c -
 tar -xzf "$tmp/pmtiles.tar.gz" -C "$tmp" pmtiles
 
-for archive in planet 6-34-21; do
-    "$tmp/pmtiles" extract "https://download.mapterhorn.com/$archive.pmtiles" "$tmp/$archive.pmtiles" \
+extract() {
+    "$tmp/pmtiles" extract "https://download.mapterhorn.com/$1.pmtiles" "$tmp/$1.pmtiles" \
         --bbox="$TERRAIN_BOUNDS" --maxzoom=13
+}
+
+# Mapterhorn answers 503 now and then, which a short wait gets over.
+for archive in planet 6-34-21; do
+    attempt=1
+    until extract "$archive"; do
+        [ "$attempt" -lt 5 ] || exit 1
+        sleep $((attempt * 10))
+        attempt=$((attempt + 1))
+    done
 done
 "$tmp/pmtiles" merge "$tmp/planet.pmtiles" "$tmp/6-34-21.pmtiles" "$out/terrain.pmtiles"
 echo "$TERRAIN_SHA256  $out/terrain.pmtiles" | sha256sum -c -
