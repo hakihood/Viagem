@@ -76,6 +76,7 @@ it('turns down an offer that misses what it needs', function (array $changes, ar
     'a phone that is none' => [['email' => '', 'phone' => '12 34'], ['phone']],
     'no consent' => [['consent' => false], ['consent']],
     'no consent text version' => [['consentVersion' => ''], ['consent']],
+    'a consent text version we never had' => [['consentVersion' => '2020-01-01'], ['consent']],
 ]);
 
 it('takes a phone instead of an email', function (): void {
