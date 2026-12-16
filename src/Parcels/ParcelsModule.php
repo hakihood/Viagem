@@ -41,6 +41,13 @@ final class ParcelsModule implements Module
             static fn(Container $c): ParcelShapeHandler => new ParcelShapeHandler($c->get(PDO::class)),
         );
         $container->set(
+            ParcelLists::class,
+            static fn(Container $c): ParcelLists => new ParcelLists(
+                $c->get(PDO::class),
+                $c->get(ParcelValuation::class),
+            ),
+        );
+        $container->set(
             AdminParcelHandler::class,
             static fn(Container $c): AdminParcelHandler => new AdminParcelHandler(
                 $c->get(ParcelValuation::class),

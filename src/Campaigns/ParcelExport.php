@@ -6,11 +6,13 @@ namespace Viagem\Campaigns;
 
 use RuntimeException;
 use Viagem\Acquisition\AcquisitionStatus;
+use Viagem\Parcels\ParcelList;
+use Viagem\Parcels\ParcelLists;
 
 /**
  * Parcels as files for other tools. Both formats name their columns the same.
  *
- * @phpstan-import-type SelectedParcel from SelectedParcels
+ * @phpstan-import-type SelectedParcel from ParcelList
  */
 final readonly class ParcelExport
 {
@@ -29,7 +31,8 @@ final readonly class ParcelExport
     ];
 
     public function __construct(
-        private SelectedParcels $parcels,
+        private ParcelLists $lists,
+        private SelectedParcels $selected,
     ) {}
 
     /**
@@ -51,7 +54,7 @@ final readonly class ParcelExport
             self::COLUMNS,
             ...array_map(static fn(array $parcel): array => array_values(self::properties(
                 $parcel,
-            )), $this->parcels->find($ids)),
+            )), $this->lists->find($ids)->parcels),
         ];
         foreach ($rows as $row) {
             fputcsv($file, $row, separator: ';', escape: '', eol: "\r\n");
@@ -69,7 +72,7 @@ final readonly class ParcelExport
      */
     public function geoJson(array $ids): string
     {
-        $geometries = $this->parcels->geometries($ids);
+        $geometries = $this->selected->geometries($ids);
         // The database writes the geometries as JSON already, so they go in as they are.
         $features = array_map(static fn(array $parcel): string => sprintf(
             '{"type":"Feature","id":%d,"geometry":%s,"properties":%s}',
@@ -79,7 +82,7 @@ final readonly class ParcelExport
                 self::properties($parcel),
                 JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES,
             ),
-        ), $this->parcels->find($ids));
+        ), $this->lists->find($ids)->parcels);
 
         return sprintf('{"type":"FeatureCollection","features":[%s]}', implode(',', $features));
     }

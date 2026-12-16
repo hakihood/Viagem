@@ -12,7 +12,7 @@ use Viagem\Kernel\Clock;
 use Viagem\Kernel\Container;
 use Viagem\Kernel\LazyHandler;
 use Viagem\Kernel\Module;
-use Viagem\Valuation\ParcelValuation;
+use Viagem\Parcels\ParcelLists;
 
 /**
  * Sale offers: nabídky k prodeji from majitelé, their deletion and retention, and
@@ -46,7 +46,7 @@ final class OffersModule implements Module
             AdminOfferHandler::class,
             static fn(Container $c): AdminOfferHandler => new AdminOfferHandler(
                 $c->get(SaleOffers::class),
-                $c->get(ParcelValuation::class),
+                $c->get(ParcelLists::class),
             ),
         );
         $container->set(

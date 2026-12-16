@@ -4,15 +4,16 @@ Written on 2026-12-16 for the agent that takes over. The full review with diagra
 
 | Candidate | State |
 | --- | --- |
-| 1. Publish a parcel change in one place | Designed and agreed with the user. No code written yet. Build it on this branch, `publish-parcel-changes`. |
-| 2. One module for a list of parcels with prices and totals | Not designed. Needs decisions from the user first. |
+| 1. Publish a parcel change in one place | Done, merged in #17. |
+| 2. One module for a list of parcels with prices and totals | Done, merged in this PR. |
 | 3. One owner for what a tap on a parcela means | Not designed. Needs decisions from the user first. |
-| 4 to 7 | Not planned. |
+| 4 to 7 | Skipped by the user. |
 
 ## What the user asked for
 
 - Few tests: one per acceptance criterion. Otherwise the formatter, linter and static analysis are enough. The existing tests must keep passing.
 - When candidate 1 is finished, push the branch and merge it to `main`. This was said about candidate 1 only.
+- Run only the tests of the acceptance criteria and of the touched parts. Run the full suite only when the user asks, or when the change touches what most of the app uses, and ask first.
 - The project rules in `AGENTS.md` apply, including Czech for ADRs and the README.
 
 ## Candidate 1: publish a parcel change in one place
@@ -82,10 +83,13 @@ No new tests for the `overlays:import` lock, a failed step after publishing, or 
 
 ## Candidate 2: a list of parcels with prices and totals
 
-Read card 2 of the review. Nabídka k prodeji and kampaň each compute the same totals, and the price rule is written three times.
+Done. Decisions:
 
-- Defect to fix with it: parcels the cadastre cancelled count in `count` and `undetermined` of a nabídka, while a kampaň leaves them out.
-- The user has to decide which of the two is right, and how a nabídka shows its cancelled parcels.
+- A parcel the cadastre cancelled counts in no total of a nabídka or a kampaň. It is counted apart as `cancelled`.
+- The offer page keeps a cancelled parcel in its list and says how many there are.
+- The price rule lives only in `ParcelValuation`: `basePrices()` for many parcels, `find()` for one. The offer, the kampaň and the admin map all use it.
+- `ParcelLists` and `ParcelList` in `src/Parcels` give a list of parcels by id, with its totals.
+- The `parcelCount` of the offers list is unchanged.
 
 ## Candidate 3: what a tap on a parcela means
 

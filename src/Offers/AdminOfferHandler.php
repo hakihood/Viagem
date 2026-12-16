@@ -11,7 +11,7 @@ use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use Viagem\Kernel\Json;
 use Viagem\Kernel\RouteAttribute;
-use Viagem\Valuation\ParcelValuation;
+use Viagem\Parcels\ParcelLists;
 
 /**
  * GET and DELETE /api/admin/offers/{id}: one offer with its parcels, and its deletion on request.
@@ -20,7 +20,7 @@ final readonly class AdminOfferHandler implements RequestHandlerInterface
 {
     public function __construct(
         private SaleOffers $offers,
-        private ParcelValuation $valuation,
+        private ParcelLists $lists,
     ) {}
 
     #[Override]
@@ -39,34 +39,27 @@ final readonly class AdminOfferHandler implements RequestHandlerInterface
 
     /**
      * The základní cena podle BPEJ of every parcel, for the whole parcel whatever the podíl, and
-     * the totals. The price is for the admin only (ADR 0004), and this route is admin only.
+     * the totals, which leave out a parcel the cadastre cancelled and count it apart. The price
+     * is for the admin only (ADR 0004), and this route is admin only.
      *
      * @param array<string, mixed> $offer
      * @return array<string, mixed>
      */
     private function priced(array $offer): array
     {
-        /** @var list<array{id: int, area: int|null, basePrice?: float|null}> $parcels */
+        /** @var list<array{id: int, basePrice?: float|null}> $parcels */
         $parcels = $offer['parcels'];
+        $list = $this->lists->find(array_column($parcels, 'id'));
         foreach ($parcels as &$parcel) {
-            $parcel['basePrice'] = $this->valuation->find($parcel['id'])['basePrice'] ?? null;
+            $parcel['basePrice'] = $list->basePrice($parcel['id']);
         }
         unset($parcel);
-
-        $prices = array_values(array_filter(
-            array_column($parcels, 'basePrice'),
-            static fn(?float $price): bool => $price !== null,
-        ));
 
         return [
             ...$offer,
             'parcels' => $parcels,
-            'totals' => [
-                'count' => count($parcels),
-                'area' => array_sum(array_column($parcels, 'area')),
-                'basePrice' => $prices === [] ? null : round(array_sum($prices), precision: 2),
-                'undetermined' => count($parcels) - count($prices),
-            ],
+            'totals' => $list->totals(),
+            'cancelled' => $list->cancelled,
         ];
     }
 }
