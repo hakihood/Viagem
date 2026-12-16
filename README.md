@@ -97,7 +97,7 @@ Testovací parcely nahrajte před testy v prohlížeči. Jsou to skutečná data
 
 Playwright používá nainstalovaný Google Chrome. Firefox pro něj stáhne `npx playwright install firefox`.
 
-Projekt nemá CI. Hooky lefthook spustí při commitu formát, lint a statickou analýzu. Před pushem spustí zbylé kontroly PHP, testy Pest a Vitest. Test v prohlížeči potřebuje sestavený stack, proto ho před pull requestem spusťte ručně přes `npm run e2e`.
+Projekt nemá CI. Hooky lefthook spustí při commitu formát, lint a statickou analýzu. Před pushem spustí zbylé kontroly PHP. Testy žádný hook nespouští. Pest, Vitest a test v prohlížeči spusťte ručně přes `composer test`, `npm test` a `npm run e2e`.
 
 ### Nový modul
 
