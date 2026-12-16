@@ -47,6 +47,16 @@ test("production never runs in demo mode, even when the environment asks for it"
   assert.equal(config.services.scheduler.environment.APP_DEMO, "0");
 });
 
+test("the scheduled RÚIAN jobs take the okres from one setting, okres Jičín by default", () => {
+  const defaults = productionConfig({ DB_PASSWORD: "secret" }).config.services;
+  assert.equal(defaults.app.environment.RUIAN_DISTRICT, "3604");
+  assert.equal(defaults.scheduler.environment.RUIAN_DISTRICT, "3604");
+  const other = productionConfig({ DB_PASSWORD: "secret", RUIAN_DISTRICT: "3603" }).config.services;
+  assert.equal(other.scheduler.environment.RUIAN_DISTRICT, "3603");
+  const crontab = readFileSync(join(ROOT, "docker/scheduler/crontab"), "utf8");
+  assert.doesNotMatch(crontab, /--district/);
+});
+
 test("production refuses to start without its own database password", () => {
   const { ok, stderr } = productionConfig({});
   assert.equal(ok, false);

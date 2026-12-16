@@ -171,6 +171,24 @@ it('imports the whole okres first on an empty database', function (): void {
         ->toBe('2026-12-01');
 });
 
+it('imports the okres of the setting when the command is not given one', function (): void {
+    $app = TestApp::boot(
+        clock: new FrozenClock('2026-12-02T01:00:00+01:00'),
+        environment: ['RUIAN_DISTRICT' => '3603'],
+    );
+    TestApp::run($app, ['command' => 'migrate']);
+
+    $console = new ApplicationTester($app->console());
+    $console->run(['command' => 'ruian:sync']);
+
+    // The VDP fixtures hold only okres Jičín, so any other okres is reported by its code.
+    expect($console->getStatusCode())
+        ->not
+        ->toBe(0)
+        ->and(preg_replace('/\s+/', replacement: '', subject: $console->getDisplay()))
+        ->toContain('Okres3603');
+});
+
 it('imports the whole okres again when asked to, then applies the change files since', function (): void {
     $app = sync_app('2026-12-02');
     TestApp::run($app, ['command' => 'ruian:sync']);
@@ -198,7 +216,7 @@ it('leaves the tiles alone when no change file is new', function (): void {
 });
 
 it('rebuilds the tiles on the next sync when the first build failed', function (): void {
-    $failures = new ArrayObject(['left' => 1]);
+    $failures = new ArrayObject(['left' => 0]);
     // A module whose listener fails once, as a failing build of the tiles would.
     $flaky = new class($failures) implements Module {
         public function __construct(
@@ -233,6 +251,7 @@ it('rebuilds the tiles on the next sync when the first build failed', function (
     TestApp::run($app, ['command' => 'migrate']);
     TestApp::importParcels($app, KOPIDLNO, LIBUN);
     $before = sync_tile_template($app);
+    $failures['left'] = 1;
 
     $console = new ApplicationTester($app->console());
     $console->run(['command' => 'ruian:sync']);
