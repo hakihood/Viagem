@@ -20,7 +20,7 @@ export function Totals({ totals }: { totals: SelectionTotals }) {
       {totals.basePrice !== null && (
         <p className="mt-1 text-sm text-black/60">
           Podle § 6 odst. 1 až 3 vyhlášky č. 441/2013 Sb. Bez přirážek a srážek podle přílohy 5.
-          Předpokládá, že územní plán ponechá pozemky zemědělské. Části bez bonitovaného dílu v ní
+          Předpokládá, že územní plán ponechá parcely zemědělské. Části bez bonitovaného dílu v ní
           nejsou.
           {totals.undetermined > 0 &&
             ` U ${formatCount(totals.undetermined)} z ${formatCount(totals.count)} parcel cenu z BPEJ nelze určit.`}

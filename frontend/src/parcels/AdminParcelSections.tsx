@@ -112,7 +112,7 @@ function Valuation({ valuation }: { valuation: AdminParcel["valuation"] }) {
       {valuation.basePrice !== null && (
         <p className="text-sm text-black/60">
           Podle § 6 odst. 1 až 3 vyhlášky č. 441/2013 Sb. Bez přirážek a srážek podle přílohy 5.
-          Předpokládá, že územní plán ponechá pozemek zemědělský.
+          Předpokládá, že územní plán ponechá parcelu zemědělskou.
           {valuation.uncoveredArea > 0 &&
             ` Cena je jen za část parcely, ${area(valuation.uncoveredArea)} nemá bonitovaný díl s cenou.`}
         </p>

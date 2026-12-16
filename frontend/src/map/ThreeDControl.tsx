@@ -87,7 +87,7 @@ export function ThreeDControl({ map, match, admin }: ThreeDControlProps) {
             {heights === "none"
               ? `Výšky terénu jsou ${factor}× zvětšené.`
               : closeEnough
-                ? "Čtyřikrát větší hodnota znamená dvakrát vyšší parcelu. Není to výška stavby."
+                ? "Čtyřikrát větší výměra nebo základní cena znamená dvakrát vyšší parcelu. Není to výška stavby."
                 : "Parcely se zvednou, až mapu víc přiblížíte."}
           </p>
         </section>

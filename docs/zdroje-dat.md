@@ -114,7 +114,7 @@ Admin vidí u zemědělské parcely základní cenu podle BPEJ. Veřejnost ji ne
 **Známé odchylky:**
 
 - Nepočítáme přirážky a srážky podle § 6 odst. 4 a přílohy 5. Část z nich je na úvaze znalce.
-- § 6 odst. 1 platí, jen když územní plán nepočítá s jiným než zemědělským využitím. Územní plán neznáme, proto cena předpokládá, že pozemek zůstane zemědělský. Detail to u ceny píše.
+- § 6 odst. 1 platí, jen když územní plán nepočítá s jiným než zemědělským využitím. Územní plán neznáme, proto cena předpokládá, že parcela zůstane zemědělská. Detail to u ceny píše.
 - Nejde o úřední ani tržní cenu.
 
 ## Třídy ochrany zemědělské půdy
