@@ -43,6 +43,20 @@ export function parcelStates(attributes: ParcelAttributes): [number, ParcelState
   ]);
 }
 
+/**
+ * Whether the attributes must be on the parcels. They slow every new tile, so they load only
+ * for an admin filter or while the 3D view raises parcels by their price.
+ */
+export function adminAttributesWanted({
+  filtering,
+  priceHeights,
+}: {
+  filtering: boolean;
+  priceHeights: boolean;
+}): boolean {
+  return filtering || priceHeights;
+}
+
 function stateText(key: keyof ParcelState): ExpressionSpecification {
   return ["to-string", ["coalesce", ["feature-state", key], ""]];
 }

@@ -19,10 +19,12 @@ interface ThreeDControlProps {
   /** The parcels that pass the filters, null for all. Only they are raised. */
   match: ExpressionSpecification | null;
   admin: boolean;
+  /** Told whether the parcels are raised by their price, which needs the prices loaded. */
+  onPriceHeights: (raised: boolean) => void;
 }
 
 /** The 3D button, and while 3D is on the choice of what raises the parcels. */
-export function ThreeDControl({ map, match, admin }: ThreeDControlProps) {
+export function ThreeDControl({ map, match, admin, onPriceHeights }: ThreeDControlProps) {
   const [on, setOn] = useState(false);
   const [chosen, setChosen] = useState<ParcelHeights>("area");
   const toggle = useCallback(() => setOn((current) => !current), []);
@@ -32,6 +34,12 @@ export function ThreeDControl({ map, match, admin }: ThreeDControlProps) {
   }, []);
   // After a logout the prices are gone, so is the choice of them.
   const heights = chosen === "price" && !admin ? "area" : chosen;
+
+  const priceHeights = on && heights === "price";
+  useEffect(() => {
+    onPriceHeights(priceHeights);
+    return () => onPriceHeights(false);
+  }, [priceHeights, onPriceHeights]);
 
   // The 3D view and all it adds to the map exist only between turning it on and off.
   const [view, setView] = useState<typeof import("./threeD") | null>(null);
