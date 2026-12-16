@@ -1,6 +1,6 @@
 # Nasazení
 
-Jak aplikaci spustit na serveru pro skutečný provoz. Pro vývoj a lokální ukázku stačí README.
+Jak aplikaci spustit na serveru pro skutečný provoz. Lokální ukázku popisuje [README](../README.md), vývoj [vyvoj.md](vyvoj.md).
 
 Produkční profil je stejný Compose jako pro vývoj, jen s druhým souborem `compose.prod.yaml`. Oproti vývoji:
 

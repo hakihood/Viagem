@@ -360,7 +360,7 @@ Vrstva přes mapu. Prohlížeč ji načítá přímo ze služby WMS ČÚZK.
 
 ## REST API katastru nemovitostí
 
-Admin vidí u parcely číslo listu vlastnictví a plomby. Bez klíče k API dostane jen odkaz do Nahlížení do KN.
+Server vrací adminovi číslo listu vlastnictví a plomby parcely. Bez klíče k API vrátí jen odkaz do Nahlížení do KN. V aplikaci se tyto údaje zatím nezobrazují.
 
 **Adresa:** `https://api-kn.cuzk.gov.cz`, specifikace `https://api-kn.cuzk.gov.cz/swagger/v1.0/swagger.json`. Používáme `GET /api/v1/Parcely/{id}`, `GET /api/v1/Parcely/Vyhledani` a `GET /api/v1/AplikacniSluzby/StavUctu`.
 
@@ -436,7 +436,7 @@ Stránku neposoudil právník. Před ostrým provozem ji musí zkontrolovat Viag
 
 ## Knihovny a nástroje
 
-Odkud pochází verze knihoven a jejich požadavky uvedené v README. Ověřeno 15. 12. 2026.
+Odkud pochází verze knihoven a jejich požadavky uvedené v [zápisníku](zapisnik.md). Ověřeno 15. 12. 2026.
 
 - league/route 7.0: https://packagist.org/packages/league/route
 - nyholm/psr7 1.8: https://packagist.org/packages/nyholm/psr7
