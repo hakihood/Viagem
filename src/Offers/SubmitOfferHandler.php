@@ -33,17 +33,18 @@ final readonly class SubmitOfferHandler implements RequestHandlerInterface
         }
 
         $ip = self::clientIp($request);
-        if (!$this->limit->allows($ip)) {
+        if (!$this->limit->claim($ip)) {
             return Json::response(['error' => 'too_many_offers'], 429);
         }
 
         $submission = SaleOfferForm::read($body, $this->offers);
         if (is_array($submission)) {
+            $this->limit->release($ip);
+
             return Json::response(['error' => 'invalid', 'fields' => $submission], 422);
         }
 
         $token = $this->offers->submit($submission);
-        $this->limit->record($ip);
 
         return Json::response(['deletionToken' => $token], 201);
     }

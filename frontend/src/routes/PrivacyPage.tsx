@@ -21,8 +21,8 @@ export function PrivacyPage() {
           <li>čas odeslání a verzi textu souhlasu, který jste potvrdili.</li>
         </ul>
         <p>
-          Kvůli ochraně před spamem si na hodinu pamatujeme otisk vaší IP adresy (SHA-256), ne
-          adresu samotnou. Pak ho smažeme.
+          Kvůli ochraně před spamem používáme otisk vaší IP adresy (SHA-256), ne adresu samotnou.
+          Platí hodinu. Smaže se nejpozději při nočním úklidu, tedy do 25 hodin od odeslání.
         </p>
       </Section>
       <Section title="Proč">

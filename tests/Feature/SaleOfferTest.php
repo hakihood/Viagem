@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Viagem\Offers\SubmissionLimit;
 use Viagem\Tests\Support\FrozenClock;
 use Viagem\Tests\Support\TestApp;
 use Viagem\Tests\Support\TestDatabase;
@@ -111,4 +112,32 @@ it('limits how many offers one IP address submits in an hour', function (): void
 
     $clock->set('2026-12-15T11:00:01+01:00');
     expect(submit_offer($app, offer(), ip: '203.0.113.10')->getStatusCode())->toBe(201);
+});
+
+it('stores the consent version the server knows', function (): void {
+    $app = TestApp::bootWithParcels();
+    submit_offer($app, offer());
+
+    $statement = TestDatabase::connect()->query('SELECT DISTINCT consent_version FROM sale_offer');
+
+    expect($statement === false ? [] : $statement->fetchAll(PDO::FETCH_COLUMN))->toBe(['2026-12-15']);
+});
+
+it('does not count an invalid offer against the limit', function (): void {
+    $app = TestApp::bootWithParcels();
+
+    foreach (range(start: 1, end: 6) as $_) {
+        expect(submit_offer($app, offer(['name' => '']))->getStatusCode())->toBe(422);
+    }
+
+    expect(submit_offer($app, offer())->getStatusCode())->toBe(201);
+});
+
+it('lets one address claim only five places in the window, one after the other', function (): void {
+    TestApp::run(TestApp::boot(), ['command' => 'migrate']);
+    $limit = new SubmissionLimit(TestDatabase::connect(), new FrozenClock('2026-12-15T10:00:00+01:00'));
+
+    $claims = array_map(static fn(int $_): bool => $limit->claim('203.0.113.10'), range(start: 1, end: 7));
+
+    expect($claims)->toBe([true, true, true, true, true, false, false]);
 });
