@@ -36,7 +36,7 @@ RUIAN_DISTRICT=3604
 - `DOMAIN` je adresa webu. Bez ní aplikace běží jen přes HTTP na portu 80
 - `DB_PASSWORD` je heslo databáze. Heslo z vývoje (`viagem`) sem nedávejte
 - `CADDY_GLOBAL_OPTIONS` je nepovinné. Na tento e-mail píše Let's Encrypt o certifikátu
-- `CADASTRE_API_KEY` je nepovinné, popisuje ho README
+- `CADASTRE_API_KEY` je nepovinné, popisuje ho [spusteni.md](spusteni.md)
 - `RUIAN_DISTRICT` je nepovinný kód okresu v RÚIAN. Používají ho oba noční úkoly a příkaz `ruian:import` bez volby `--district`. Bez něj platí okres Jičín (3604)
 
 Heslo databáze se zapíše při prvním spuštění. Pozdější změna v `.env` už heslo v databázi nezmění.
