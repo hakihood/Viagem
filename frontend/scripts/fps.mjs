@@ -4,7 +4,7 @@
  *
  * - the time from navigation until every visible parcel is drawn, with an empty and a warm cache
  * - the blocking of the main thread by then, the part of every long task over 50 ms
- * - the processor time of the map workers by then, and per loaded parcel tile
+ * - the total duration of map worker tasks by then, and per loaded parcel tile
  * - frame times while panning and zooming the whole okres, at zoom 11.5 and at zoom 15
  * - the time one frame takes to draw when the GPU has to finish it, which the 60 Hz of the
  *   screen hides
@@ -177,8 +177,8 @@ async function open(page, url) {
 }
 
 /**
- * The processor time of the worker threads until the parcels are drawn, from a Chrome trace.
- * Unlike time on the clock it hardly changes when other programs load the machine.
+ * Sum the elapsed durations of worker tasks until parcels are drawn. Chrome on Windows
+ * omits thread CPU time (tdur), so use the same wall clock (dur) across all machines.
  */
 async function workerTime(browser, page, url) {
   let tiles = 0;
@@ -200,7 +200,10 @@ async function workerTime(browser, page, url) {
     .filter(
       ({ name, ph, pid, tid }) => ph === "X" && name === "RunTask" && workers.has(`${pid}/${tid}`),
     )
-    .reduce((sum, { tdur }) => sum + tdur / 1000, 0);
+    .reduce((sum, { dur }) => sum + dur / 1000, 0);
+  if (!Number.isFinite(busy) || busy <= 0 || tiles === 0) {
+    throw new Error(`Incomplete worker trace for ${url}: ${tiles} parcel tiles, ${busy} ms`);
+  }
   return { workerMs: busy, tiles };
 }
 
@@ -208,7 +211,12 @@ async function workerTime(browser, page, url) {
 async function measure(baseUrl) {
   const browser = await chromium.launch({
     channel: "chrome",
-    args: ["--enable-gpu", "--use-angle=metal", "--ignore-gpu-blocklist"],
+    args: [
+      "--enable-gpu",
+      "--ignore-gpu-blocklist",
+      // Forcing Metal on Windows silently switches Chrome to software rendering.
+      ...(process.platform === "darwin" ? ["--use-angle=metal"] : []),
+    ],
   });
   try {
     const run = { views: {} };
@@ -271,7 +279,7 @@ if (process.argv.includes("--json")) {
     metric("Parcels drawn, warm cache", " ms", (view) => view.warm.parcelsMs),
     metric("Main thread blocked until then", " ms", (view) => view.cold.blockingMs),
     metric("Longest task", " ms", (view) => view.cold.longestTaskMs),
-    metric("Workers' processor time", " ms", (view) => view.worker.workerMs),
+    metric("Worker tasks, total duration", " ms", (view) => view.worker.workerMs),
     metric("The same per parcel tile", " ms", (view) => view.worker.workerMs / view.worker.tiles),
     metric("One frame with the GPU", " ms", (view) => view.drawMs),
     ...["pan", "zoom"].flatMap((kind) => [

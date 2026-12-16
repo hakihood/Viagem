@@ -51,9 +51,16 @@ function tileLayers() {
   return [...new Set(names)];
 }
 
+/** Use the same npm that launched this script. Windows npm.cmd cannot run via execFileSync. */
+function runNpm(...args) {
+  execFileSync(process.execPath, [process.env.npm_execpath, ...args], {
+    stdio: ["ignore", "ignore", "inherit"],
+  });
+}
+
 /** Builds the frontend and sums its JavaScript, as it is and compressed with brotli. */
 function bundleSize() {
-  execFileSync("npm", ["run", "build"], { stdio: "ignore" });
+  runNpm("run", "build");
   const directory = "dist/assets";
   let bytes = 0;
   let brotli = 0;
@@ -68,16 +75,14 @@ function bundleSize() {
 /** Runs Lighthouse once per page with its default, the mobile profile. */
 function lighthouse() {
   rmSync(LIGHTHOUSE_DIRECTORY, { recursive: true, force: true });
-  execFileSync(
-    "npx",
-    [
-      "lhci",
-      "collect",
-      ...PAGES.map((page) => `--url=${BASE_URL}${page}`),
-      "--numberOfRuns=1",
-      "--settings.chromeFlags=--headless=new --no-sandbox",
-    ],
-    { stdio: "ignore" },
+  runNpm(
+    "exec",
+    "--",
+    "lhci",
+    "collect",
+    ...PAGES.map((page) => `--url=${BASE_URL}${page}`),
+    "--numberOfRuns=1",
+    "--settings.chromeFlags=--headless=new --no-sandbox",
   );
   return readdirSync(LIGHTHOUSE_DIRECTORY)
     .filter((file) => file.startsWith("lhr-") && file.endsWith(".json"))
