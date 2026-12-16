@@ -75,6 +75,19 @@ final readonly class Campaigns
         return json_decode((string) $statement->fetchColumn(), associative: true, flags: JSON_THROW_ON_ERROR);
     }
 
+    /**
+     * Deletes the kampaň, and its parcels with it (ON DELETE CASCADE).
+     *
+     * @return bool whether the kampaň existed
+     */
+    public function delete(int $id): bool
+    {
+        $statement = $this->pdo->prepare('DELETE FROM campaign WHERE id = :id');
+        $statement->execute(['id' => $id]);
+
+        return $statement->rowCount() > 0;
+    }
+
     public function find(int $id): ?Campaign
     {
         $statement = $this->pdo->prepare(sprintf('

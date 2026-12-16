@@ -1,7 +1,9 @@
 import type { Map as MapLibreMap } from "maplibre-gl";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
+import type { CampaignPicks } from "../map/mapMode";
 import { parcelFeature } from "../map/layers/parcels";
+import { PanelHeader } from "../map/PanelParts";
 import {
   createCampaign,
   exportParcels,
@@ -18,13 +20,13 @@ import { ParcelList, Totals } from "./Totals";
 const PICKED = "parcels-picked";
 
 const secondaryClass =
-  "flex min-h-11 items-center justify-center rounded-full border border-black/20 px-4 disabled:opacity-40";
+  "flex min-h-11 cursor-pointer items-center justify-center rounded-full border border-black/20 px-4 hover:bg-black/5 disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent";
 
 interface SelectionPanelProps {
   map: MapLibreMap;
   csrfToken: string;
-  /** Takes what a click on a parcel does while the panel is open. Must keep its identity. */
-  onPick: (pick: ((parcelId: number) => void) | null) => void;
+  /** Takes the parcels the map mode chooses while the panel is open. Must keep its identity. */
+  onPick: (picks: CampaignPicks | null) => void;
   onClose: () => void;
 }
 
@@ -62,9 +64,16 @@ export default function SelectionPanel({ map, csrfToken, onPick, onClose }: Sele
         ),
     });
     parcels.current = created;
-    onPick((id) => {
-      setProblem(null);
-      created.toggle(id);
+    onPick({
+      toggle: (id) => {
+        setProblem(null);
+        created.toggle(id);
+      },
+      // Chosen by search, which never removes a parcel.
+      add: (id) => {
+        setProblem(null);
+        if (!picked.has(id)) created.toggle(id);
+      },
     });
     addParcelFill(map, PICKED, {
       "fill-color": "#1d4ed8",
@@ -92,6 +101,10 @@ export default function SelectionPanel({ map, csrfToken, onPick, onClose }: Sele
 
   const toggleLasso = useCallback(() => setDrawing((on) => !on), []);
   const clear = useCallback(() => parcels.current?.clear(), []);
+  const remove = useCallback((id: number) => {
+    setProblem(null);
+    parcels.current?.toggle(id);
+  }, []);
   const save = useCallback(
     (format: "csv" | "geojson") => {
       exportParcels(format, selection.ids, csrfToken).catch(() =>
@@ -113,26 +126,17 @@ export default function SelectionPanel({ map, csrfToken, onPick, onClose }: Sele
 
   return (
     <article aria-label="Výběr parcel" className="flex flex-col gap-3">
-      <header className="flex items-start justify-between gap-2">
-        <div>
-          <h2 className="text-xl font-semibold">
-            {empty ? "Výběr parcel" : `Vybráno ${formatParcelCount(selection.count)}`}
-          </h2>
-          <p className="text-sm text-black/60">
-            {drawing
-              ? "Tahem po mapě obkružte parcely. Vyberou se ty, jejichž číslo leží uvnitř."
-              : "Přibližte mapu a klepnutím parcelu vyberte nebo odeberte. Víc parcel najednou vybere laso."}
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Zavřít výběr"
-          className="flex size-11 shrink-0 items-center justify-center rounded-full text-2xl hover:bg-black/5"
-        >
-          ×
-        </button>
-      </header>
+      <PanelHeader
+        title={empty ? "Výběr parcel" : `Vybráno ${formatParcelCount(selection.count)}`}
+        closeLabel="Zavřít výběr"
+        onClose={onClose}
+      >
+        <p className="text-sm text-black/60">
+          {drawing
+            ? "Tahem po mapě obkružte parcely. Vyberou se ty, jejichž číslo leží uvnitř."
+            : "Přibližte mapu a klepnutím parcelu vyberte nebo odeberte. Víc parcel najednou vybere laso."}
+        </p>
+      </PanelHeader>
       <div className="flex flex-wrap gap-2">
         <button
           type="button"
@@ -160,14 +164,16 @@ export default function SelectionPanel({ map, csrfToken, onPick, onClose }: Sele
           <button
             type="button"
             onClick={makeCampaign}
-            className="flex min-h-11 items-center justify-center rounded-full bg-ink px-6 font-medium text-paper"
+            className="flex min-h-11 cursor-pointer items-center justify-center rounded-full bg-ink px-6 font-medium text-paper hover:bg-ink/85"
           >
             Vytvořit kampaň
           </button>
           {/* Folded, so the sheet leaves room on the map for more clicks. */}
           <details>
-            <summary className="flex min-h-11 cursor-pointer items-center">Seznam parcel</summary>
-            <ParcelList parcels={selection.parcels} count={selection.count} />
+            <summary className="flex min-h-11 cursor-pointer items-center hover:text-black/70">
+              Seznam parcel
+            </summary>
+            <ParcelList parcels={selection.parcels} count={selection.count} onRemove={remove} />
           </details>
         </>
       )}

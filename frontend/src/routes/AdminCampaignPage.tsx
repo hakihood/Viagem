@@ -1,24 +1,24 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 import {
   type CampaignDetail,
+  deleteCampaign,
   downloadPdf,
   fetchCampaign,
-  markContacted,
 } from "../admin/campaignApi";
 import { formatParcelCount, formatSubmittedAt } from "../admin/format";
 import { ParcelList, Totals } from "../admin/Totals";
+import { AdminLinksFor } from "../admin/AdminLinks";
 import { useAdminSession } from "../admin/useAdminSession";
 
 const buttonClass =
   "flex min-h-11 items-center justify-center rounded-full bg-ink px-6 font-medium text-paper";
 
-const CONTACTED = "Parcely bez stavu a se stavem zájem mají teď stav osloveno.";
-
 /** One kampaň for the admin: its totals, its parcels and the message to copy or to print. */
 export default function AdminCampaignPage() {
   const campaignId = Number(useParams()["id"]);
-  const { session } = useAdminSession();
+  const { session, reload } = useAdminSession();
+  const navigate = useNavigate();
   const [campaign, setCampaign] = useState<CampaignDetail | "missing" | "failed" | null>(null);
   const loggedIn = session?.username != null;
 
@@ -30,10 +30,17 @@ export default function AdminCampaignPage() {
     );
   }, [campaignId, loggedIn]);
 
+  const remove = useCallback(() => {
+    // oxlint-disable-next-line no-alert
+    if (!window.confirm("Smazat kampaň natrvalo?")) return;
+    void deleteCampaign(campaignId, session?.csrfToken ?? "").then(() => navigate("/admin"));
+  }, [campaignId, session, navigate]);
+
   if (session === null) return <p className="p-6">Načítám…</p>;
 
   return (
     <main className="mx-auto flex max-w-3xl flex-col gap-6 p-6">
+      <AdminLinksFor tone="page" session={session} reload={reload} className="justify-end" />
       <h1 className="text-2xl font-semibold">Kampaň</h1>
       {!loggedIn && <p>Kampaně vidí jen přihlášený admin.</p>}
       {loggedIn && campaign === null && <p>Načítám kampaň…</p>}
@@ -55,6 +62,13 @@ export default function AdminCampaignPage() {
             </h2>
             <ParcelList parcels={campaign.parcels} count={campaign.count} />
           </section>
+          <button
+            type="button"
+            onClick={remove}
+            className="min-h-11 self-start px-4 text-red-700 underline"
+          >
+            Smazat kampaň
+          </button>
         </>
       )}
       <nav className="flex gap-6">
@@ -73,27 +87,16 @@ function Message({ campaign, csrfToken }: { campaign: CampaignDetail; csrfToken:
   const [result, setResult] = useState<string | null>(null);
 
   const copy = useCallback(() => {
-    const run = async () => {
-      try {
-        await navigator.clipboard.writeText(campaign.message);
-      } catch {
-        // Browsers allow it only over HTTPS and on localhost.
-        setResult("Zprávu se nepodařilo zkopírovat. Označte text a zkopírujte ho ručně.");
-        return;
-      }
-      try {
-        await markContacted(campaign.id, csrfToken);
-        setResult(`Zpráva je zkopírovaná. ${CONTACTED}`);
-      } catch {
-        setResult("Zpráva je zkopírovaná, ale stav výkupu se nepodařilo změnit.");
-      }
-    };
-    void run();
-  }, [campaign, csrfToken]);
+    navigator.clipboard.writeText(campaign.message).then(
+      () => setResult("Zpráva je zkopírovaná."),
+      // Browsers allow it only over HTTPS and on localhost.
+      () => setResult("Zprávu se nepodařilo zkopírovat. Označte text a zkopírujte ho ručně."),
+    );
+  }, [campaign]);
 
   const download = useCallback(() => {
     downloadPdf(campaign.id, csrfToken).then(
-      () => setResult(`PDF je stažené. ${CONTACTED}`),
+      () => setResult("PDF je stažené."),
       () => setResult("PDF se nepodařilo stáhnout."),
     );
   }, [campaign, csrfToken]);

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Viagem\Campaigns;
 
 use RuntimeException;
-use Viagem\Acquisition\AcquisitionStatus;
 use Viagem\Parcels\ParcelList;
 use Viagem\Parcels\ParcelLists;
 
@@ -27,7 +26,6 @@ final readonly class ParcelExport
         'vymera_m2',
         'druh_pozemku',
         'zakladni_cena_bpej_kc',
-        'stav_vykupu',
     ];
 
     public function __construct(
@@ -104,7 +102,6 @@ final readonly class ParcelExport
             $parcel['area'],
             $parcel['landType'],
             $parcel['basePrice'] === null ? null : (int) round($parcel['basePrice']),
-            AcquisitionStatus::tryFrom($parcel['status'] ?? '')?->label(),
         ]);
     }
 }

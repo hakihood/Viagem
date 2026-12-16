@@ -1,5 +1,6 @@
 import { type ChangeEvent, type FormEvent, type ReactNode, useCallback, useState } from "react";
 import { Link } from "react-router";
+import { PanelHeader, RemoveParcelButton } from "../map/PanelParts";
 import { deletionLink, submitOffer, type OfferContact, type SubmitResult } from "./api";
 import { CONSENT_TEXT } from "./consent";
 import { isReadyToSend, type OfferSelection, parseShare, totalArea } from "./offerSelection";
@@ -24,12 +25,14 @@ const TOO_MANY = "Z tohoto připojení přišlo hodně nabídek. Zkuste to pros�
 const FAILED = "Nabídku se nepodařilo odeslat. Zkuste to prosím znovu.";
 
 const buttonClass =
-  "flex min-h-11 items-center justify-center rounded-full bg-ink px-6 font-medium text-paper disabled:opacity-40";
-const secondaryClass = "flex min-h-11 items-center justify-center rounded-full px-6 underline";
+  "flex min-h-11 cursor-pointer items-center justify-center rounded-full bg-ink px-6 font-medium text-paper hover:bg-ink/85 disabled:cursor-default disabled:opacity-40";
+const secondaryClass =
+  "flex min-h-11 cursor-pointer items-center justify-center rounded-full px-6 underline hover:bg-black/5";
 
 interface OfferPanelProps {
   selection: OfferSelection;
   onShareChange: (id: number, share: string) => void;
+  onRemove: (id: number) => void;
   /** Ends the selection mode. */
   onClose: () => void;
   /** Called once the offer is sent, so the map stops selecting. */
@@ -37,10 +40,16 @@ interface OfferPanelProps {
 }
 
 /**
- * The nabídka k prodeji in the bottom sheet: the selected parcels with their výměra
+ * The nabídka k prodeji in the right panel: the selected parcels with their výměra
  * and podíl, then the contact and consent, then the confirmation with the private link.
  */
-export function OfferPanel({ selection, onShareChange, onClose, onSent }: OfferPanelProps) {
+export function OfferPanel({
+  selection,
+  onShareChange,
+  onRemove,
+  onClose,
+  onSent,
+}: OfferPanelProps) {
   const [step, setStep] = useState<"parcels" | "contact">("parcels");
   const [token, setToken] = useState<string | null>(null);
   const toContact = useCallback(() => setStep("contact"), []);
@@ -57,26 +66,20 @@ export function OfferPanel({ selection, onShareChange, onClose, onSent }: OfferP
 
   return (
     <article aria-label="Nabídka k prodeji" className="flex flex-col gap-4">
-      <header className="flex items-start justify-between gap-2">
-        <div>
-          <h2 className="text-xl font-semibold">Nabídka k prodeji</h2>
-          <p className="text-sm text-black/60">
-            {step === "parcels"
-              ? "Klepnutím do mapy vyberte své parcely. Druhým klepnutím parcelu z výběru odeberete."
-              : "Kontakt, na kterém vám Viagem pošle nabídku."}
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Zrušit nabídku"
-          className="flex size-11 shrink-0 items-center justify-center rounded-full text-2xl hover:bg-black/5"
-        >
-          ×
-        </button>
-      </header>
+      <PanelHeader title="Nabídka k prodeji" closeLabel="Zrušit nabídku" onClose={onClose}>
+        <p className="text-sm text-black/60">
+          {step === "parcels"
+            ? "Klepnutím do mapy vyberte své parcely. Druhým klepnutím parcelu z výběru odeberete."
+            : "Kontakt, na kterém vám Viagem pošle nabídku."}
+        </p>
+      </PanelHeader>
       {step === "parcels" ? (
-        <SelectedParcels selection={selection} onShareChange={onShareChange} onNext={toContact} />
+        <SelectedParcels
+          selection={selection}
+          onShareChange={onShareChange}
+          onRemove={onRemove}
+          onNext={toContact}
+        />
       ) : (
         <ContactForm selection={selection} onBack={toParcels} onSent={sent} />
       )}
@@ -87,10 +90,12 @@ export function OfferPanel({ selection, onShareChange, onClose, onSent }: OfferP
 function SelectedParcels({
   selection,
   onShareChange,
+  onRemove,
   onNext,
 }: {
   selection: OfferSelection;
   onShareChange: (id: number, share: string) => void;
+  onRemove: (id: number) => void;
   onNext: () => void;
 }) {
   const changeShare = useCallback(
@@ -108,8 +113,8 @@ function SelectedParcels({
             const valid = parseShare(parcel.share).valid;
             const inputId = `share-${parcel.id}`;
             return (
-              <li key={parcel.id} className="flex flex-wrap items-end justify-between gap-2">
-                <div>
+              <li key={parcel.id} className="group flex flex-wrap items-end justify-between gap-2">
+                <div className="flex-1">
                   <span className="block font-semibold">{parcel.number}</span>
                   <span className="text-sm">{formatArea(parcel.area)}</span>
                 </div>
@@ -134,6 +139,7 @@ function SelectedParcels({
                     </span>
                   )}
                 </div>
+                <RemoveParcelButton id={parcel.id} number={parcel.number} onRemove={onRemove} />
               </li>
             );
           })}
@@ -254,10 +260,14 @@ function ContactForm({
         />
       </div>
       <label className="flex min-h-11 items-start gap-3">
-        <input type="checkbox" required className="mt-1 size-5 shrink-0" />
+        <input type="checkbox" required className="mt-1 size-5 shrink-0 cursor-pointer" />
         <span>
           {CONSENT_TEXT}{" "}
-          <Link to="/ochrana-osobnich-udaju" target="_blank" className="underline">
+          <Link
+            to="/ochrana-osobnich-udaju"
+            target="_blank"
+            className="cursor-pointer underline hover:text-black/70"
+          >
             Jak s údaji zacházíme
           </Link>
         </span>
@@ -311,7 +321,7 @@ function Confirmation({ token, onClose }: { token: string; onClose: () => void }
       </p>
       <div className="flex flex-col gap-2 rounded-lg bg-black/5 p-3">
         <p>Tímto soukromým odkazem nabídku kdykoli smažete. Uložte si ho, zobrazíme ho jen teď.</p>
-        <a href={link} className="break-all underline">
+        <a href={link} className="cursor-pointer break-all underline hover:text-black/70">
           {link}
         </a>
         <button type="button" onClick={copy} className={secondaryClass}>

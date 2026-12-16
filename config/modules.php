@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use Viagem\Acquisition\AcquisitionModule;
 use Viagem\Admin\AdminModule;
 use Viagem\Basemap\BasemapModule;
 use Viagem\Cadastre\CadastreModule;
@@ -29,7 +28,6 @@ return [
     new ValuationModule(),
     new ParcelsModule(),
     new OffersModule(),
-    new AcquisitionModule(),
     new CampaignsModule(),
     new BasemapModule(),
     new LandingModule(),

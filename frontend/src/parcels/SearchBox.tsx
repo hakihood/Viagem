@@ -8,9 +8,8 @@ import {
   useMemo,
   useState,
 } from "react";
-import type { SheetControls } from "../map/layers/types";
+import type { ParcelChooser } from "../map/mapMode";
 import { search, type SearchResult } from "./api";
-import { openParcel } from "./openParcel";
 import { createPendingPick } from "./pendingPick";
 
 /** Waits this long after the last key before asking, so fast typing sends one request. */
@@ -25,14 +24,15 @@ const TYPE_LABEL: Record<SearchResult["type"], string> = {
 interface SearchBoxProps {
   /** Null while MapLibre still loads. The field shows anyway, a pick waits for the map. */
   map: MapLibreMap | null;
-  sheet: SheetControls;
+  /** Decides by the map's mode what picking a parcel means. */
+  chooser: ParcelChooser;
 }
 
 /**
  * One search field for a parcel within a katastrální území ("Jičín st. 11/4"), an obec
  * or an address, with suggestions as buttons below it while typing. Enter picks the first.
  */
-export function SearchBox({ map, sheet }: SearchBoxProps) {
+export function SearchBox({ map, chooser }: SearchBoxProps) {
   const [query, setQuery] = useState("");
   const [suggestions, setSuggestions] = useState<SearchResult[]>([]);
   const [open, setOpen] = useState(false);
@@ -55,11 +55,11 @@ export function SearchBox({ map, sheet }: SearchBoxProps) {
   const results = useMemo(() => (query.trim() === "" ? [] : suggestions), [query, suggestions]);
 
   const [picks] = useState(() =>
-    createPendingPick<MapLibreMap, { result: SearchResult; sheet: typeof sheet }>(
-      (readyMap, { result, sheet: pickSheet }) => {
+    createPendingPick<MapLibreMap, { result: SearchResult; chooser: ParcelChooser }>(
+      (readyMap, { result, chooser: pickChooser }) => {
         readyMap.fitBounds(result.bounds, { maxZoom: 18, padding: 48 });
-        if (result.parcelId === null) pickSheet.close();
-        else openParcel(readyMap, pickSheet, result.parcelId);
+        if (result.parcelId === null) pickChooser.chooseNothing();
+        else pickChooser.choose({ id: result.parcelId }, "search");
       },
     ),
   );
@@ -72,9 +72,9 @@ export function SearchBox({ map, sheet }: SearchBoxProps) {
     (result: SearchResult) => {
       setOpen(false);
       setQuery(result.label);
-      picks.pick(map, { result, sheet });
+      picks.pick(map, { result, chooser });
     },
-    [map, picks, sheet],
+    [map, picks, chooser],
   );
 
   const onChange = useCallback((event: ChangeEvent<HTMLInputElement>) => {
@@ -100,7 +100,7 @@ export function SearchBox({ map, sheet }: SearchBoxProps) {
   );
 
   return (
-    <form onSubmit={onSubmit} className="relative mx-auto w-full max-w-xl">
+    <form onSubmit={onSubmit} className="relative w-full">
       <input
         type="search"
         aria-label="Hledat parcelu, obec nebo adresu"
@@ -109,12 +109,12 @@ export function SearchBox({ map, sheet }: SearchBoxProps) {
         enterKeyHint="search"
         value={query}
         onChange={onChange}
-        className="min-h-12 w-full rounded-full bg-white px-5 text-base shadow-lg outline-none focus:ring-2 focus:ring-ink"
+        className="min-h-11 w-full rounded-lg border border-black/20 bg-white px-3 text-base outline-none hover:border-black/40 focus:ring-2 focus:ring-ink"
       />
       {open && results.length > 0 && (
         <ul
           aria-label="Návrhy"
-          className="absolute inset-x-0 top-full z-10 mt-2 overflow-hidden rounded-2xl bg-white shadow-lg"
+          className="absolute inset-x-0 top-full z-10 mt-1 overflow-hidden rounded-lg border border-black/15 bg-white shadow-lg"
         >
           {results.map((result, index) => (
             <li key={`${result.type}-${result.label}-${result.context}`}>
@@ -122,7 +122,7 @@ export function SearchBox({ map, sheet }: SearchBoxProps) {
                 type="button"
                 data-index={index}
                 onClick={onPick}
-                className="flex min-h-11 w-full flex-col justify-center px-5 py-2 text-left hover:bg-black/5 focus:bg-black/5"
+                className="flex min-h-11 w-full cursor-pointer flex-col justify-center px-3 py-2 text-left hover:bg-black/5 focus:bg-black/5"
               >
                 <span className="font-medium">{result.label}</span>
                 <span className="text-sm text-black/60">

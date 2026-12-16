@@ -1,5 +1,6 @@
 import { lazy, type ReactNode, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
+import { AdminLinks } from "../admin/AdminLinks";
 import { formatDataDate, fetchDatasets } from "../datasets";
 import { fetchMosaicFacts, type MosaicFacts } from "../landing/mosaic";
 import { HEIGHT_EXAGGERATION } from "../landing/story";
@@ -52,6 +53,7 @@ export function LandingPage() {
 
   return (
     <main ref={story} className="relative">
+      <AdminLinks tone="landing" className="fixed top-3 right-3 z-20" />
       {/* The scene stays in place while the story scrolls over it. */}
       <div
         aria-hidden="true"

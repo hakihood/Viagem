@@ -1,5 +1,4 @@
 import type { ExpressionSpecification, FilterSpecification, Map as MapLibreMap } from "maplibre-gl";
-import { openParcel } from "../../parcels/openParcel";
 import { NOTHING_SELECTED, SELECTED_PARCEL_LAYER } from "../../parcels/selection";
 import { LAND_TYPES, UNKNOWN_LAND_TYPE_COLOR } from "../landTypes";
 import { matchExpression, type ParcelFilter } from "../parcelFilter";
@@ -11,9 +10,6 @@ const OFFER_FILL_LAYER = "parcels-offer";
 const OFFER_OUTLINE_LAYER = "parcels-offer-outline";
 const OFFER_COLOUR = "#1d4ed8";
 
-/** Parcels raised by a value in the 3D view. Only map/threeD.ts adds this layer. */
-export const PARCEL_HEIGHTS_LAYER = "parcels-heights";
-
 /** Outlines blocks of contiguous farmland the admin found, by the feature state "block". */
 const BLOCK_LAYER = "parcels-block";
 const BLOCK_COLOUR = "#b45309";
@@ -21,8 +17,8 @@ const BLOCK_COLOUR = "#b45309";
 /** Leaves out the points of close tiles, which only carry the parcel numbers. */
 const SHAPES: FilterSpecification = ["!=", ["geometry-type"], "Point"];
 
-/** How much of its colour a parcel keeps when the filter chips leave it out. */
-const DIMMED_OPACITY = 0.2;
+/** The light grey of a parcel the filter leaves out, so matching parcels keep their colours. */
+const DIMMED_COLOUR = "#e2e2e2";
 
 const [first, ...others] = LAND_TYPES;
 export const colorByLandType: ExpressionSpecification = [
@@ -120,22 +116,22 @@ export const parcels: MapLayerModule = {
       source: "parcels",
       "source-layer": "parcels",
       filter: NOTHING_SELECTED,
-      paint: { "line-color": "#1f2933", "line-width": 3 },
+      paint: { "line-color": "#dc2626", "line-width": 4 },
     },
   ],
   // Over a photo or another map the colours would hide it. Outlines stay.
   ownBasemapOnly: ["parcels-fill"],
-  addedLayers: [PARCEL_HEIGHTS_LAYER],
-  onClick: (feature, { map, sheet, offer }) => {
+  onClick: (feature, { chooser }) => {
     if (typeof feature.id !== "number") return;
-    if (offer.isSelecting()) {
-      const { number, area } = feature.properties;
-      if (typeof area === "number") {
-        offer.toggle({ id: feature.id, number: typeof number === "string" ? number : null, area });
-      }
-      return;
-    }
-    openParcel(map, sheet, feature.id);
+    const { number, area } = feature.properties;
+    chooser.choose(
+      {
+        id: feature.id,
+        number: typeof number === "string" ? number : null,
+        ...(typeof area === "number" ? { area } : {}),
+      },
+      "map",
+    );
   },
 };
 
@@ -176,8 +172,8 @@ export function applyParcelFilter(
   const match = parcelMatch(filter, adminMatch);
   map.setPaintProperty(
     "parcels-fill",
-    "fill-opacity",
-    match === null ? 1 : ["case", match, 1, DIMMED_OPACITY],
+    "fill-color",
+    match === null ? colorByLandType : ["case", match, colorByLandType, DIMMED_COLOUR],
   );
 }
 

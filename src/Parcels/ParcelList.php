@@ -9,8 +9,7 @@ namespace Viagem\Parcels;
  * A cancelled parcel is in no total.
  *
  * label is the parcelní číslo as people write it, for example "st. 11/4", basePrice the
- * základní cena podle BPEJ in Kč, null when it cannot be determined, and status a value of
- * AcquisitionStatus.
+ * základní cena podle BPEJ in Kč, null when it cannot be determined.
  *
  * @phpstan-type SelectedParcel array{
  *     id: int,
@@ -23,7 +22,6 @@ namespace Viagem\Parcels;
  *     area: int,
  *     landType: string,
  *     basePrice: float|null,
- *     status: string|null,
  * }
  */
 final readonly class ParcelList
