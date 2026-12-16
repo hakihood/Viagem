@@ -15,6 +15,8 @@ interface MapShellProps {
   zoom?: ReactNode | undefined;
   /** Top right, beside the right panel toggle, for example the admin links. */
   topRight?: ReactNode | undefined;
+  /** Bottom centre, above the attribution, for example the admin's selection tools. */
+  bottom?: ReactNode | undefined;
 }
 
 /** Wide screens start with the left panel open, phones with the map alone. */
@@ -36,6 +38,7 @@ export function MapShell({
   panelKey,
   zoom,
   topRight,
+  bottom,
 }: MapShellProps) {
   const hasLeft = search !== undefined || controls !== undefined;
   const [leftOpen, setLeftOpen] = useState(wideScreen);
@@ -69,6 +72,13 @@ export function MapShell({
           className={`absolute top-[max(0.75rem,env(safe-area-inset-top))] z-30 ${hasRight ? "right-16" : "right-3"} ${leftOpen ? "max-md:hidden" : ""}`}
         >
           {topRight}
+        </div>
+      )}
+      {bottom !== undefined && (
+        <div
+          className={`pointer-events-none absolute inset-x-0 bottom-[max(2.5rem,env(safe-area-inset-bottom))] z-30 flex justify-center px-3 *:pointer-events-auto ${hasLeft && leftOpen ? "md:pl-80" : ""} ${rightShown ? "md:pr-96" : ""}`}
+        >
+          {bottom}
         </div>
       )}
       {hasLeft && (

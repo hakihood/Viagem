@@ -40,6 +40,7 @@ import { OfferPanel } from "../offers/OfferPanel";
 // Only the admin downloads the admin tools.
 const AdminMapTools = lazy(async () => import("../admin/AdminMapTools"));
 const SelectionPanel = lazy(async () => import("../admin/SelectionPanel"));
+const SelectionTools = lazy(async () => import("../admin/SelectionTools"));
 
 // MapLibre is most of the page's JavaScript. The controls around the map render without
 // waiting for it, so the page shows its content as soon as its own small chunk is in.
@@ -183,6 +184,18 @@ export default function MapPage() {
           }
           panelKey={panelKey(mode)}
           zoom={map === null ? undefined : <ZoomControl map={map} />}
+          bottom={
+            admin && map !== null && mode.kind !== "offer" ? (
+              <Suspense>
+                <SelectionTools
+                  map={map}
+                  csrfToken={session?.csrfToken ?? ""}
+                  mode={mode}
+                  store={store}
+                />
+              </Suspense>
+            ) : undefined
+          }
           topRight={<AdminLinksFor tone="map" session={session} reload={reload} />}
         />
       </main>
@@ -217,12 +230,7 @@ function ModePanel({ mode, store, map }: { mode: MapMode; store: MapModeStore; m
   if (mode.kind === "campaignSelection")
     return (
       <Suspense fallback={<output>Načítám výběr…</output>}>
-        <SelectionPanel
-          map={map}
-          csrfToken={csrfToken ?? ""}
-          onPick={store.registerCampaignPicks}
-          onClose={store.close}
-        />
+        <SelectionPanel csrfToken={csrfToken ?? ""} onClose={store.close} />
       </Suspense>
     );
   if (mode.parcel === null) return null;
