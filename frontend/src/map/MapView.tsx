@@ -8,8 +8,19 @@ import { useEffect, useRef, useState } from "react";
 import { createClickDispatcher } from "./clickDispatcher";
 import { clickHandlersFor } from "./layerClicks";
 import { buildStyle, mapLayers } from "./layers";
+import { TAP_TARGETS_UNTIL_ZOOM } from "./layers/boundaries";
 import { NO_OFFER_SELECTION, type OfferSelectionMode, type SheetControls } from "./layers/types";
 import { fetchOkresView } from "./okresView";
+import { parcelUnderTap } from "./parcelUnderTap";
+
+/** Whether the parcel areas are not drawn and so cannot be tapped, as over a photo. */
+function parcelAreasHidden(map: MapLibreMap): boolean {
+  return (
+    map.getZoom() >= TAP_TARGETS_UNTIL_ZOOM &&
+    map.getLayer("parcels-fill") !== undefined &&
+    map.getLayoutProperty("parcels-fill", "visibility") === "none"
+  );
+}
 
 setWorkerUrl(workerUrl);
 // The basemap is one PMTiles file, which MapLibre reads in parts with range requests.
@@ -106,9 +117,16 @@ export function MapView({
     if (map === null) return undefined;
     // Each layer module decides what a click on it does. A click on nothing closes the
     // sheet, except while parcels are being selected, when the sheet holds the selection.
-    return createClickDispatcher(map, clickHandlersFor(mapLayers, { map, sheet, offer }), () => {
-      if (!offer.isSelecting()) sheet.close();
-    });
+    return createClickDispatcher(
+      map,
+      clickHandlersFor(mapLayers, { map, sheet, offer }),
+      () => {
+        if (!offer.isSelecting()) sheet.close();
+      },
+      // Over a photo or another map no layer draws the parcel areas, so the parcel under the
+      // tap is looked up on the tap itself. From zoom 14 on, where the boundary areas end.
+      (tap) => (parcelAreasHidden(map) ? parcelUnderTap(map, tap) : undefined),
+    );
   }, [map, sheet, offer]);
 
   // MapLibre's CSS sets position: relative on its container and beats Tailwind's

@@ -37,6 +37,10 @@ final class ParcelsModule implements Module
             ),
         );
         $container->set(
+            ParcelShapeHandler::class,
+            static fn(Container $c): ParcelShapeHandler => new ParcelShapeHandler($c->get(PDO::class)),
+        );
+        $container->set(
             AdminParcelHandler::class,
             static fn(Container $c): AdminParcelHandler => new AdminParcelHandler(
                 $c->get(ParcelValuation::class),
@@ -62,6 +66,7 @@ final class ParcelsModule implements Module
     public function routes(Router $router, Container $container): void
     {
         $router->get('/api/parcels/{id:number}', new LazyHandler($container, ParcelDetailHandler::class));
+        $router->get('/api/parcels/{id:number}/shape', new LazyHandler($container, ParcelShapeHandler::class));
         $router->get('/api/admin/parcels/{id:number}', new AdminOnly($container, AdminParcelHandler::class));
         $router->get('/api/admin/blocks', new AdminOnly($container, BlocksHandler::class));
         $router->get('/api/search', new LazyHandler($container, SearchHandler::class));

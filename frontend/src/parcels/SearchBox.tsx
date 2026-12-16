@@ -11,6 +11,7 @@ import {
 import type { SheetControls } from "../map/layers/types";
 import { search, type SearchResult } from "./api";
 import { openParcel } from "./openParcel";
+import { createPendingPick } from "./pendingPick";
 
 /** Waits this long after the last key before asking, so fast typing sends one request. */
 const DEBOUNCE_MS = 150;
@@ -22,7 +23,7 @@ const TYPE_LABEL: Record<SearchResult["type"], string> = {
 };
 
 interface SearchBoxProps {
-  /** Null while MapLibre still loads. The field shows anyway, picking waits for the map. */
+  /** Null while MapLibre still loads. The field shows anyway, a pick waits for the map. */
   map: MapLibreMap | null;
   sheet: SheetControls;
 }
@@ -53,16 +54,27 @@ export function SearchBox({ map, sheet }: SearchBoxProps) {
 
   const results = useMemo(() => (query.trim() === "" ? [] : suggestions), [query, suggestions]);
 
+  const [picks] = useState(() =>
+    createPendingPick<MapLibreMap, { result: SearchResult; sheet: typeof sheet }>(
+      (readyMap, { result, sheet: pickSheet }) => {
+        readyMap.fitBounds(result.bounds, { maxZoom: 18, padding: 48 });
+        if (result.parcelId === null) pickSheet.close();
+        else openParcel(readyMap, pickSheet, result.parcelId);
+      },
+    ),
+  );
+
+  useEffect(() => {
+    if (map !== null) picks.mapReady(map);
+  }, [map, picks]);
+
   const pick = useCallback(
     (result: SearchResult) => {
-      if (map === null) return;
       setOpen(false);
       setQuery(result.label);
-      map.fitBounds(result.bounds, { maxZoom: 18, padding: 48 });
-      if (result.parcelId === null) sheet.close();
-      else openParcel(map, sheet, result.parcelId);
+      picks.pick(map, { result, sheet });
     },
-    [map, sheet],
+    [map, picks, sheet],
   );
 
   const onChange = useCallback((event: ChangeEvent<HTMLInputElement>) => {

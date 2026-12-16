@@ -21,7 +21,8 @@ final class Bytes
     {
         $bytes = '';
         while (strlen($bytes) < $length && !feof($stream)) {
-            $bytes .= (string) fread($stream, max(1, $length - strlen($bytes)));
+            // A zip stream may return just a few kilobytes even for a multi-megabyte ring.
+            $bytes .= (string) fread($stream, min(65_536, max(1, $length - strlen($bytes))));
         }
         if (strlen($bytes) !== $length && (!$allowEnd || $bytes !== '')) {
             throw new UnexpectedValueException('The file is cut short.');

@@ -12,6 +12,7 @@ use Viagem\Kernel\Clock;
 use Viagem\Kernel\Container;
 use Viagem\Kernel\LazyHandler;
 use Viagem\Kernel\Module;
+use Viagem\Valuation\ParcelValuation;
 
 /**
  * Sale offers: nabídky k prodeji from majitelé, their deletion and retention, and
@@ -43,7 +44,10 @@ final class OffersModule implements Module
         );
         $container->set(
             AdminOfferHandler::class,
-            static fn(Container $c): AdminOfferHandler => new AdminOfferHandler($c->get(SaleOffers::class)),
+            static fn(Container $c): AdminOfferHandler => new AdminOfferHandler(
+                $c->get(SaleOffers::class),
+                $c->get(ParcelValuation::class),
+            ),
         );
         $container->set(
             DeleteOfferHandler::class,
@@ -64,9 +68,11 @@ final class OffersModule implements Module
     #[Override]
     public function commands(Container $container): array
     {
-        return [new PurgeCommand(static fn(): SaleOffers => $container->get(
-            SaleOffers::class,
-        ), $container->get(Clock::class))];
+        return [new PurgeCommand(
+            static fn(): SaleOffers => $container->get(SaleOffers::class),
+            static fn(): SubmissionLimit => $container->get(SubmissionLimit::class),
+            $container->get(Clock::class),
+        )];
     }
 
     #[Override]

@@ -2,6 +2,15 @@
 
 Webová aplikace pro výkup pozemků. Ukáže všechny parcely okresu Jičín na mapě a pomůže najít ty, které stojí za oslovení majitele. Pojmy jsou vysvětlené v [GLOSSARY.md](GLOSSARY.md), rozhodnutí v [docs/adr](docs/adr), původ dat v [docs/zdroje-dat.md](docs/zdroje-dat.md).
 
+## Rychlý start
+
+1. Spusťte služby: `docker compose up --build`
+2. Naimportujte parcely okresu: `docker compose exec app php bin/console ruian:import`
+3. Naimportujte vrstvy: `docker compose exec app php bin/console overlays:import --lpis-date=2026-12-12`
+4. Otevřete http://localhost:8080/mapa
+
+Podrobnosti jsou níž. Nasazení na server s HTTPS popisuje [docs/nasazeni.md](docs/nasazeni.md).
+
 ## Požadavky
 
 - Docker s Docker Compose v2
@@ -36,6 +45,15 @@ Import zároveň vyřízne z denního sestavení Protomaps podkladovou mapu okre
 ```sh
 docker compose exec app php bin/console basemap:extract
 ```
+
+Stejně import vyřízne terén z Mapterhorn pro 3D, asi 48 MB, a nakreslí mozaiku parcel pro úvodní stránku. Jiný zdroj terénu vybere proměnná `TERRAIN_SOURCE` s adresou nebo složkou, kde je `download_urls.json` a archivy. Kdo má data naimportovaná z dřívější verze, doplní terén a mozaiku příkazy:
+
+```sh
+docker compose exec app php bin/console terrain:extract
+docker compose exec app php bin/console landing:mosaic
+```
+
+Bez terénu a mozaiky aplikace funguje dál, jen úvodní stránka nemá scénu a 3D ukazuje rovinu.
 
 Vrstvy LPIS, záplavová území Q100 a chráněná území pro importované obce stáhne příkaz:
 
@@ -98,6 +116,10 @@ Testovací parcely nahrajte před testy v prohlížeči. Jsou to skutečná data
 Playwright používá nainstalovaný Google Chrome. Firefox pro něj stáhne `npx playwright install firefox`.
 
 Projekt nemá CI. Hooky lefthook spustí při commitu formát, lint a statickou analýzu. Před pushem spustí zbylé kontroly PHP. Testy žádný hook nespouští. Pest, Vitest a test v prohlížeči spusťte ručně přes `composer test`, `npm test` a `npm run e2e`.
+
+### Prohlídka aplikace
+
+Skill `walkthrough` v `.claude/skills/walkthrough` projde aplikaci v prohlížeči jako návštěvník i jako admin, změří výkon proti cílové větvi a napíše text pull requestu. Postup je v souboru `SKILL.md` a skripty v `frontend/scripts/walkthrough`. Údaje z API katastru do ní nikdy nepatří.
 
 ### Nový modul
 
@@ -192,8 +214,8 @@ Překvapení: `fieldset` je v prohlížeči vždy aspoň tak široký jako jeho 
 - **Výběr parcel** je režim mapy. Tlačítko „Nabídnout k prodeji“ ho zapne a přidá stav do kontextu kliknutí. Klik na parcelu ji pak přidá do výběru nebo odebere, místo aby otevřel detail. Výměru a číslo bere výběr přímo z dlaždice.
 - **Podíl** se píše zlomkem. Prázdné pole nebo 1/1 znamená celou parcelu. Stejná pravidla platí v prohlížeči i na serveru.
 - **Odkaz pro smazání** nese token za `#`, takže ho prohlížeč nepošle na server ani do logu. Server zná jen jeho SHA-256. Špatný token nesmaže nic.
-- **Spam** zastaví skryté pole, které vyplní jen robot, a limit 5 nabídek za hodinu z jedné IP adresy. Robot dostane stejnou odpověď jako člověk, ale nic se neuloží. FrankenPHP běží bez proxy, takže adresa klienta je adresa spojení. Docker Desktop ale může všem spojením dát adresu své brány. Pak limit platí pro všechny dohromady. Při opakovaném testu v prohlížeči proto pomůže `docker compose exec db psql -U viagem -c "DELETE FROM sale_offer_attempt"`.
-- **Mazání po 12 měsících** dělá příkaz `bin/console offers:purge`, plánovač ho spouští každou noc ve 2:30.
+- **Spam** zastaví skryté pole, které vyplní jen robot, a limit 5 nabídek za hodinu z jedné IP adresy. Robot dostane stejnou odpověď jako člověk, ale nic se neuloží. FrankenPHP běží bez proxy, takže adresa klienta je adresa spojení. Docker Desktop ale může všem spojením dát adresu své brány. Pak limit platí pro všechny dohromady. Limit se kontroluje pod zámkem v databázi, takže souběžné požadavky ho neobejdou. Odmítnutá a neplatná nabídka se do limitu nepočítá. Při opakovaném testu v prohlížeči proto pomůže `docker compose exec db psql -U viagem -c "DELETE FROM sale_offer_attempt"`.
+- **Mazání po 12 měsících** dělá příkaz `bin/console offers:purge`, plánovač ho spouští každou noc ve 2:30. Stejný příkaz maže i otisky IP adres starší než hodina, takže zmizí i tehdy, když nikdo nic neodešle.
 - **Přihlášení admina** popisuje [ADR 0006](docs/adr/0006-prihlaseni-admina-a-serverove-relace.md). Účet založí `docker compose run --rm tools bin/console admin:create-user <jméno>`, heslo se zeptá dvakrát.
 - **Ukázkový režim** je zapnutý ve výchozím Compose (`APP_DEMO=1`). Bez něj účet admin/admin ani nápověda na formuláři neexistují.
 - **Detail nabídky** pro admina ukáže parcely na mapě a vedle nich podíl. Klik na parcelu otevře její detail, zavření vrátí nabídku.
@@ -252,6 +274,20 @@ Na celém okrese Jičín a mobilním profilu Lighthouse jsme naměřili:
 - LCP mapy dříve 7,2 s, teď 0,8 s
 
 LCP je teď na vyhledávacím poli, které se vykreslí před mapou. Skóre dál sráží spuštění knihovny MapLibre. Jedna úloha na hlavním vlákně trvá asi 1,8 s a celkové blokování je asi 2,5 s. Bez menší knihovny map nebo kreslení mimo hlavní vlákno se to zlepšit nedá.
+
+### Úvodní stránka ve 3D
+
+- **Nejdřív text, potom scéna.** Nadpis, text a tlačítko do mapy jsou obyčejné HTML. Three.js, terén a mozaika se stahují, až když je stránka na obrazovce a prohlížeč nemá co dělat.
+- **Mozaika** není z dlaždic mapy, ty jsou pro první návštěvu moc těžké. Server při importu nakreslí jeden obrázek, kde pixel je kód druhu pozemku. Barvy přidá až prohlížeč ze stejného seznamu jako mapa. Obrázek kreslíme v PHP bez knihovny GD. Ta by obarvila i pixely, kterých se parcela jen dotkne, a malé parcely by vypadaly větší.
+- **Dekódování a výpočet povrchu** běží ve web workeru, aby stránka šla posouvat.
+- **Snímky** kreslíme, jen když se něco hýbe. Stojící scéna nestojí nic. S omezeným pohybem v systému se nakreslí jen první pohled.
+- **Plátno** si vytváříme sami přes `createRoot` z React Three Fiber. Hotová komponenta `Canvas` přidá do balíku celé three.js, zabalený byl 245 kB, teď má 182 kB. Knihovnu drei jsme proto nepoužili, otáčení náhledu je přímo z three.js.
+
+### 3D na mapě
+
+- **Ve 2D mapa za 3D neplatí.** Terén i zvednuté parcely se do mapy přidají až po zapnutí 3D a po vypnutí zase zmizí. Hlídají to testy.
+- **Výška parcely** roste s odmocninou výměry nebo ceny, protože parcely mají od 1 m² po víc než kilometr čtvereční. Čtyřikrát větší parcela je dvakrát vyšší. S filtrem se zvednou jen vyhovující parcely.
+- **Vzdálené dlaždice** mají výměru zaokrouhlenou ([ADR 0009](docs/adr/0009-lehke-vzdalene-dlazdice-parcel.md)), výška v nich je proto jen přibližná.
 
 ### Cena podle BPEJ a třídy ochrany
 

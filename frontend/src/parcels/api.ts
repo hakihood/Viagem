@@ -29,6 +29,12 @@ export interface ParcelDetail {
   cadastre: { url: string; fallbackUrl: string };
 }
 
+/** The boundary of a parcel in degrees, GET /api/parcels/{id}/shape. Its holes follow its outline. */
+export interface ParcelShape {
+  type: "Polygon";
+  coordinates: [number, number][][];
+}
+
 /** The feature types of the WFS of AOPK ČR we import. */
 export type ProtectedAreaKind = "vzchu" | "mzchu" | "evl" | "po";
 
@@ -50,6 +56,10 @@ function isParcelDetail(value: unknown): value is ParcelDetail {
   return isObject(value) && typeof value["id"] === "number" && typeof value["number"] === "string";
 }
 
+function isParcelShape(value: unknown): value is ParcelShape {
+  return isObject(value) && value["type"] === "Polygon" && Array.isArray(value["coordinates"]);
+}
+
 function isSearchAnswer(value: unknown): value is { results: SearchResult[] } {
   return isObject(value) && Array.isArray(value["results"]);
 }
@@ -64,6 +74,12 @@ async function getJson(url: string, signal: AbortSignal): Promise<unknown> {
 export async function fetchParcel(id: number, signal: AbortSignal): Promise<ParcelDetail> {
   const body = await getJson(`/api/parcels/${id}`, signal);
   if (!isParcelDetail(body)) throw new Error(`Parcel ${id} is not a parcel detail`);
+  return body;
+}
+
+export async function fetchParcelShape(id: number, signal: AbortSignal): Promise<ParcelShape> {
+  const body = await getJson(`/api/parcels/${id}/shape`, signal);
+  if (!isParcelShape(body)) throw new Error(`Parcel ${id} has no shape`);
   return body;
 }
 

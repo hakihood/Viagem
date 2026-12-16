@@ -11,6 +11,7 @@ import {
 } from "react";
 import { AdminContext } from "../admin/AdminContext";
 import {
+  adminAttributesWanted,
   adminMatchExpression,
   type AdminFilter,
   NO_ADMIN_FILTER,
@@ -25,8 +26,14 @@ import { mapLayers } from "../map/layers";
 import { LayersControl } from "../map/LayersControl";
 import { Legend } from "../map/Legend";
 import { MapShell } from "../map/MapShell";
-import { applyParcelFilter, parcelFeature, showOfferParcels } from "../map/layers/parcels";
+import {
+  applyParcelFilter,
+  parcelFeature,
+  parcelMatch,
+  showOfferParcels,
+} from "../map/layers/parcels";
 import type { OfferSelectionMode, SheetControls } from "../map/layers/types";
+import { ThreeDControl } from "../map/ThreeDControl";
 import { NO_FILTER, type ParcelFilter } from "../map/parcelFilter";
 import { fetchOkresView } from "../map/okresView";
 import { parcelFromUrl } from "../map/parcelUrl";
@@ -158,9 +165,15 @@ export default function MapPage() {
     [admin, adminFilter],
   );
   const filteringAsAdmin = adminMatch !== null;
+  // Price 3D reads the prices from the same attributes, so they load while it is on.
+  const [priceHeights, setPriceHeights] = useState(false);
+  const attributesWanted = adminAttributesWanted({
+    filtering: filteringAsAdmin,
+    priceHeights: admin && priceHeights,
+  });
   const mapWithAttributes = useRef<MapLibreMap | null>(null);
   useEffect(() => {
-    if (map === null || !filteringAsAdmin || mapWithAttributes.current === map) return undefined;
+    if (map === null || !attributesWanted || mapWithAttributes.current === map) return undefined;
     let current = true;
     fetchAttributes().then(
       (attributes) => {
@@ -174,12 +187,17 @@ export default function MapPage() {
     return () => {
       current = false;
     };
-  }, [map, filteringAsAdmin]);
+  }, [map, attributesWanted]);
 
   // Chips can be on before the map is ready, so the filter is applied once it is.
   useEffect(() => {
     if (map !== null) applyParcelFilter(map, filter, adminMatch);
   }, [map, filter, adminMatch]);
+
+  const match = useMemo(
+    () => parcelMatch(filter, admin ? adminMatchExpression(adminFilter) : null),
+    [filter, admin, adminFilter],
+  );
 
   return (
     <AdminContext value={admin ? session.csrfToken : null}>
@@ -217,6 +235,14 @@ export default function MapPage() {
                 </Suspense>
               )}
               <Legend />
+              {map !== null && (
+                <ThreeDControl
+                  map={map}
+                  match={match}
+                  admin={admin}
+                  onPriceHeights={setPriceHeights}
+                />
+              )}
               {map !== null && <LayersControl map={map} layers={mapLayers} />}
               {selection === null && !picking && (
                 <button

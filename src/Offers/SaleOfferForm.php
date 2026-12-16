@@ -10,6 +10,12 @@ namespace Viagem\Offers;
 final class SaleOfferForm
 {
     /**
+     * The versions of the consent text the app ever showed, newest last. A change of the text in
+     * frontend/src/offers/consent.ts adds its version here.
+     */
+    public const array CONSENT_VERSIONS = ['2026-12-15'];
+
+    /**
      * @param array<array-key, mixed> $body
      * @return SaleOfferSubmission|list<string> the submission, or the names of the invalid fields
      */
@@ -22,7 +28,10 @@ final class SaleOfferForm
             FormField::text($body, 'phone', maxLength: 40),
         );
         $consentVersion = FormField::text($body, 'consentVersion', maxLength: 32);
-        $consented = ($body['consent'] ?? null) === true && $consentVersion !== null;
+        $consented =
+            ($body['consent'] ?? null) === true
+            && $consentVersion !== null
+            && in_array($consentVersion, self::CONSENT_VERSIONS, strict: true);
 
         if (is_array($parcels) && $name !== null && $contact instanceof Contact && $consented) {
             return new SaleOfferSubmission($parcels, $name, $contact->email, $contact->phone, $consentVersion);

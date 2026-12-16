@@ -9,7 +9,7 @@ Produkční profil je stejný Compose jako pro vývoj, jen s druhým souborem `c
 - s nastavenou doménou aplikace běží přes HTTPS s certifikátem Let's Encrypt
 - aplikace poslouchá na portech 80 a 443
 
-Ukázkový režim, heslo databáze a HTTPS hlídá test `node --test tests/deployment`, který se spouští před každým pushem. Odkud pochází údaje v tomto návodu, je v [zdroje-dat.md](zdroje-dat.md#nasazení).
+Ukázkový režim, heslo databáze a HTTPS hlídá test `node --test tests/deployment/production.test.mjs`, který spustíte ručně z kořene repozitáře. Žádný hook ho nespouští. Odkud pochází údaje v tomto návodu, je v [zdroje-dat.md](zdroje-dat.md#nasazení).
 
 ## Co server potřebuje
 
@@ -29,6 +29,7 @@ DOMAIN=parcely.example.cz
 DB_PASSWORD=dlouhé-náhodné-heslo
 CADDY_GLOBAL_OPTIONS=email vas@example.cz
 CADASTRE_API_KEY=váš-klíč
+RUIAN_DISTRICT=3604
 ```
 
 - `COMPOSE_FILE` zařídí, že každý příkaz `docker compose` použije produkční profil
@@ -36,6 +37,7 @@ CADASTRE_API_KEY=váš-klíč
 - `DB_PASSWORD` je heslo databáze. Heslo z vývoje (`viagem`) sem nedávejte
 - `CADDY_GLOBAL_OPTIONS` je nepovinné. Na tento e-mail píše Let's Encrypt o certifikátu
 - `CADASTRE_API_KEY` je nepovinné, popisuje ho README
+- `RUIAN_DISTRICT` je nepovinný kód okresu v RÚIAN. Používají ho oba noční úkoly a příkaz `ruian:import` bez volby `--district`. Bez něj platí okres Jičín (3604)
 
 Heslo databáze se zapíše při prvním spuštění. Pozdější změna v `.env` už heslo v databázi nezmění.
 

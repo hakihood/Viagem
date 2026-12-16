@@ -33,10 +33,10 @@ export const boundaryLabels: MapLayerModule = {
     label(
       "cadastral-areas-label",
       { source: "cadastral-areas", "source-layer": "cadastral_areas" },
-      { minzoom: 9, maxzoom: 16 },
+      { minzoom: 8, maxzoom: 16 },
       {
         "text-font": REGULAR,
-        "text-size": ["interpolate", ["linear"], ["zoom"], 9, 10, 14, 14],
+        "text-size": ["interpolate", ["linear"], ["zoom"], 8, 9, 14, 14],
       },
     ),
     label(

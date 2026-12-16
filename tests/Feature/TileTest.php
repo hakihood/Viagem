@@ -3,9 +3,7 @@
 declare(strict_types=1);
 
 use Nyholm\Psr7\ServerRequest;
-use Psr\Http\Message\ResponseInterface;
 use Symfony\Component\Console\Tester\ApplicationTester;
-use Viagem\Kernel\Application;
 use Viagem\Kernel\RegisteredModules;
 use Viagem\Tests\Support\BrokenLayerModule\BrokenLayerModule;
 use Viagem\Tests\Support\MvtDecoder;
@@ -15,37 +13,6 @@ use Viagem\Tests\Support\TestApp;
 // The web mercator tile of Valdštejnovo náměstí in Jičín, 15.3507 E 50.4360 N, computed
 // by hand with the formula on https://wiki.openstreetmap.org/wiki/Slippy_map_tilenames
 const SQUARE_Z16 = [16, 35_562, 22_102];
-
-/**
- * @return array{tiles: list<string>, minzoom: int, maxzoom: int, bounds: list<float>, attribution: string}
- */
-function tile_json(Application $app, string $layer): array
-{
-    $response = $app->handle(new ServerRequest('GET', '/api/tiles/' . $layer));
-    expect($response->getStatusCode())->toBe(200);
-
-    /** @var array{tiles: list<string>, minzoom: int, maxzoom: int, bounds: list<float>, attribution: string} */
-    return json_body($response);
-}
-
-/**
- * @param list<int> $tile
- * @param array<string, string> $headers
- */
-function fetch_tile(
-    Application $app,
-    string $template,
-    array $tile,
-    array $headers = ['Accept-Encoding' => 'br'],
-): ResponseInterface {
-    return $app->handle(
-        new ServerRequest(
-            'GET',
-            str_replace(['{z}', '{x}', '{y}'], array_map(strval(...), $tile), $template),
-            $headers,
-        ),
-    );
-}
 
 it('serves the imported parcels as brotli compressed vector tiles that never change', function (): void {
     $app = TestApp::bootWithParcels();
@@ -216,44 +183,6 @@ it('has no layer, tile or version that was not built', function (string $path): 
     'number too large for the database' => '/api/tiles/VERSION/parcels/16/99999999999999999999/22102',
 ]);
 
-/**
- * The tiles of one zoom that cover the bounds of a TileJSON, with the formula on
- * https://wiki.openstreetmap.org/wiki/Slippy_map_tilenames
- *
- * @param list<float> $bounds west, south, east, north
- * @return list<list<int>>
- */
-function tiles_covering(array $bounds, int $z): array
-{
-    [$west, $south, $east, $north] = $bounds;
-    $column = static fn(float $longitude): int => (int) floor((($longitude + 180) / 360) * (2 ** $z));
-    $row = static fn(float $latitude): int => (int) floor(
-        ((1 - (log(tan(deg2rad($latitude)) + (1 / cos(deg2rad($latitude)))) / M_PI)) / 2) * (2 ** $z),
-    );
-    $tiles = [];
-    foreach (range($column($west), $column($east)) as $x) {
-        foreach (range($row($north), $row($south)) as $y) {
-            $tiles[] = [$z, $x, $y];
-        }
-    }
-
-    return $tiles;
-}
-
-/**
- * @param list<int> $tile
- * @return array<string, list<array{id: int|null, type: string, properties: array<string, string|int|float>}>>
- */
-function decoded_tile(Application $app, string $template, array $tile): array
-{
-    $response = fetch_tile($app, $template, $tile);
-    if ($response->getStatusCode() === 204) {
-        return [];
-    }
-
-    return MvtDecoder::features((string) brotli_uncompress((string) $response->getBody()));
-}
-
 it('has every parcel in the tiles of every zoom, the whole district view included', function (): void {
     $app = TestApp::bootWithParcels();
     $tileJson = tile_json($app, layer: 'parcels');
@@ -262,37 +191,40 @@ it('has every parcel in the tiles of every zoom, the whole district view include
         $ids = [];
         $points = 0;
         foreach (tiles_covering($tileJson['bounds'], $z) as $tile) {
-            foreach (decoded_tile($app, $tileJson['tiles'][0], $tile)['parcels'] ?? [] as $parcel) {
-                if ($parcel['id'] === null) {
-                    // A parcel too small for the grid, once in the tile where it lies.
-                    $points++;
-                } else {
-                    $ids[$parcel['id']] = true;
-                }
+            $layers = decoded_tile($app, $tileJson['tiles'][0], $tile);
+            foreach ($layers['parcels'] ?? [] as $parcel) {
+                $ids[] = $parcel['id'];
             }
+            // Parcels too small for the grid, each once in the tile where it lies.
+            $points += count($layers['parcels_points'] ?? []);
         }
         // All 289 parcels of the Jičín excerpt, see RuianImportTest.
-        expect(count($ids) + $points)->toBe(289, sprintf('zoom %d', $z));
+        expect($ids)->not->toContain(null);
+        expect(count(array_unique($ids)) + $points)->toBe(289, sprintf('zoom %d', $z));
     }
 });
 
-it('keeps a parcel too small for the grid as a bare point that carries its druh pozemku', function (): void {
+it('keeps parcels too small for the grid as bare points in a layer the map does not read', function (): void {
     $app = TestApp::bootWithParcels();
     $tileJson = tile_json($app, layer: 'parcels');
 
     $points = [];
     foreach (tiles_covering($tileJson['bounds'], z: 9) as $tile) {
-        foreach (decoded_tile($app, $tileJson['tiles'][0], $tile)['parcels'] ?? [] as $parcel) {
-            if ($parcel['type'] === 'Point') {
-                $points[] = $parcel;
-            }
-        }
+        $layers = decoded_tile($app, $tileJson['tiles'][0], $tile);
+        array_push($points, ...$layers['parcels_points'] ?? []);
+        // The browser reads whole layers, so a point here would slow the map down for nothing.
+        expect(array_column($layers['parcels'] ?? [], 'type'))->not->toContain('Point');
     }
 
     // No style draws such a point, so it needs no id to be clicked or highlighted.
     expect($points)->not->toBeEmpty();
     foreach ($points as $point) {
-        expect($point['id'])->toBeNull()->and(array_keys($point['properties']))->toBe(['land_type']);
+        expect($point['id'])
+            ->toBeNull()
+            ->and($point['type'])
+            ->toBe('Point')
+            ->and(array_keys($point['properties']))
+            ->toBe(['land_type']);
     }
 });
 
