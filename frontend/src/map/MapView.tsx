@@ -7,9 +7,10 @@ import { Protocol } from "pmtiles";
 import { useEffect, useRef, useState } from "react";
 import { createClickDispatcher } from "./clickDispatcher";
 import { clickHandlersFor } from "./layerClicks";
+import { basemapArchive } from "./basemapArchive";
 import { buildStyle, mapLayers } from "./layers";
 import { TAP_TARGETS_UNTIL_ZOOM } from "./layers/boundaries";
-import { NO_OFFER_SELECTION, type OfferSelectionMode, type SheetControls } from "./layers/types";
+import type { ParcelChooser } from "./mapMode";
 import { fetchOkresView } from "./okresView";
 import { parcelUnderTap } from "./parcelUnderTap";
 
@@ -24,7 +25,9 @@ function parcelAreasHidden(map: MapLibreMap): boolean {
 
 setWorkerUrl(workerUrl);
 // The basemap is one PMTiles file, which MapLibre reads in parts with range requests.
-addProtocol("pmtiles", new Protocol().tile);
+const protocol = new Protocol();
+protocol.add(basemapArchive);
+addProtocol("pmtiles", protocol.tile);
 
 /**
  * Approximate centre of okres Jičín as [longitude, latitude], picked by hand and
@@ -35,22 +38,15 @@ const INITIAL_CENTER: [number, number] = [15.4, 50.43];
 const INITIAL_ZOOM = 9;
 
 interface MapViewProps {
-  /** Must keep its identity between renders, or the click routing is rebuilt. */
-  sheet: SheetControls;
+  /** Decides what a tap on a parcel means. Must keep its identity, or the click routing is rebuilt. */
+  chooser: ParcelChooser;
   /** Called once the style is loaded, so its layers can be changed. */
   onReady?: (map: MapLibreMap) => void;
   /** Called with the id of a source that failed to load, for example a tile of a service. */
   onSourceError?: (sourceId: string) => void;
-  /** The selection mode of a nabídka k prodeji. Must keep its identity too. */
-  offer?: OfferSelectionMode;
 }
 
-export function MapView({
-  sheet,
-  onReady,
-  onSourceError,
-  offer = NO_OFFER_SELECTION,
-}: MapViewProps) {
+export function MapView({ chooser, onReady, onSourceError }: MapViewProps) {
   const container = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<MapLibreMap | null>(null);
 
@@ -115,19 +111,17 @@ export function MapView({
 
   useEffect(() => {
     if (map === null) return undefined;
-    // Each layer module decides what a click on it does. A click on nothing closes the
-    // sheet, except while parcels are being selected, when the sheet holds the selection.
+    // Each layer module decides what a click on it does. A click on nothing is a choice of
+    // nothing, and the chooser decides by the mode what that means.
     return createClickDispatcher(
       map,
-      clickHandlersFor(mapLayers, { map, sheet, offer }),
-      () => {
-        if (!offer.isSelecting()) sheet.close();
-      },
+      clickHandlersFor(mapLayers, { map, chooser }),
+      chooser.chooseNothing,
       // Over a photo or another map no layer draws the parcel areas, so the parcel under the
       // tap is looked up on the tap itself. From zoom 14 on, where the boundary areas end.
       (tap) => (parcelAreasHidden(map) ? parcelUnderTap(map, tap) : undefined),
     );
-  }, [map, sheet, offer]);
+  }, [map, chooser]);
 
   // MapLibre's CSS sets position: relative on its container and beats Tailwind's
   // layered utilities, so the positioning lives on a wrapper MapLibre never touches.

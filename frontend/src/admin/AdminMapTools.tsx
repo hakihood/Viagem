@@ -1,7 +1,6 @@
 import type { Map as MapLibreMap } from "maplibre-gl";
-import { type ChangeEvent, type FormEvent, useCallback, useId, useState } from "react";
+import { type ChangeEvent, type FormEvent, useCallback, useState } from "react";
 import { showBlocks } from "../map/layers/parcels";
-import { AcquisitionColours } from "./AcquisitionColours";
 import type { AdminFilter } from "./adminFilter";
 import { type FarmlandBlock, fetchBlocks } from "./insightApi";
 
@@ -22,10 +21,6 @@ interface AdminMapToolsProps {
  * blocks of contiguous farmland. Matching parcels stay bright, blocks get an outline.
  */
 export default function AdminMapTools({ map, filter, onChange, onSelect }: AdminMapToolsProps) {
-  const [open, setOpen] = useState(false);
-  const panel = useId();
-  const toggle = useCallback(() => setOpen((shown) => !shown), []);
-
   const changePrice = useCallback(
     (event: ChangeEvent<HTMLInputElement>) => {
       const value = event.currentTarget.valueAsNumber;
@@ -35,7 +30,10 @@ export default function AdminMapTools({ map, filter, onChange, onSelect }: Admin
   );
   const changeBpej = useCallback(
     (event: ChangeEvent<HTMLInputElement>) =>
-      onChange({ ...filter, bpej: event.currentTarget.value.replaceAll(/\D/g, "").slice(0, 5) }),
+      onChange({
+        ...filter,
+        bpej: event.currentTarget.value.replaceAll(/\D/g, "").slice(0, 5),
+      }),
     [filter, onChange],
   );
   const toggleClass = useCallback(
@@ -49,73 +47,61 @@ export default function AdminMapTools({ map, filter, onChange, onSelect }: Admin
   );
 
   return (
-    <div className="flex flex-col items-end gap-2">
-      <section
-        id={panel}
-        hidden={!open}
-        aria-label="Nástroje admina"
-        className="flex max-h-[60vh] w-72 flex-col gap-3 overflow-y-auto rounded-2xl bg-white p-3 text-sm shadow-lg"
-      >
-        <AcquisitionColours map={map} />
-        <h2 className="font-semibold">Zvýraznit zemědělskou půdu</h2>
-        <label className="flex flex-col gap-1">
-          Základní cena podle BPEJ od (Kč)
-          <input
-            type="number"
-            min={0}
-            step={10_000}
-            inputMode="numeric"
-            value={filter.minPrice ?? ""}
-            onChange={changePrice}
-            className="min-h-11 rounded-lg border border-black/20 px-3"
-          />
-        </label>
-        <label className="flex flex-col gap-1">
-          BPEJ nebo jeho začátek
-          <input
-            type="text"
-            inputMode="numeric"
-            value={filter.bpej}
-            onChange={changeBpej}
-            placeholder="například 310"
-            className="min-h-11 rounded-lg border border-black/20 px-3"
-          />
-        </label>
-        <fieldset className="flex flex-wrap gap-x-3">
-          <legend className="mb-1">Třída ochrany</legend>
-          {ROMAN.map((label, index) => (
-            <label key={label} className="flex min-h-11 items-center gap-1">
-              <input
-                type="checkbox"
-                value={index + 1}
-                checked={filter.classes.has(index + 1)}
-                onChange={toggleClass}
-              />
-              {label}
-            </label>
-          ))}
-        </fieldset>
-        <BlockFinder map={map} />
-      </section>
+    <section
+      aria-label="Nástroje admina"
+      className="flex flex-col gap-3 rounded-lg border border-amber-300 bg-amber-100 p-3 text-sm"
+    >
+      <h2 className="font-semibold">Nástroje admina</h2>
       {onSelect !== undefined && (
         <button
           type="button"
           onClick={onSelect}
-          className="min-h-11 rounded-full bg-amber-100 px-4 font-medium shadow-lg"
+          className="min-h-11 cursor-pointer rounded-lg border border-amber-400 bg-white px-4 font-medium hover:bg-amber-50"
         >
           Vybrat parcely
         </button>
       )}
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls={panel}
-        onClick={toggle}
-        className="min-h-11 rounded-full bg-amber-100 px-4 font-medium shadow-lg"
-      >
-        Admin
-      </button>
-    </div>
+      <h3 className="font-semibold">Zvýraznit zemědělskou půdu</h3>
+      <label className="flex flex-col gap-1">
+        Základní cena podle BPEJ od (Kč)
+        <input
+          type="number"
+          min={0}
+          step={10_000}
+          inputMode="numeric"
+          value={filter.minPrice ?? ""}
+          onChange={changePrice}
+          className="min-h-11 rounded-lg border border-black/20 bg-white px-3"
+        />
+      </label>
+      <label className="flex flex-col gap-1">
+        BPEJ nebo jeho začátek
+        <input
+          type="text"
+          inputMode="numeric"
+          value={filter.bpej}
+          onChange={changeBpej}
+          placeholder="například 310"
+          className="min-h-11 rounded-lg border border-black/20 bg-white px-3"
+        />
+      </label>
+      <fieldset className="flex flex-wrap gap-x-3">
+        <legend className="mb-1">Třída ochrany</legend>
+        {ROMAN.map((label, index) => (
+          <label key={label} className="flex min-h-11 cursor-pointer items-center gap-1">
+            <input
+              type="checkbox"
+              value={index + 1}
+              checked={filter.classes.has(index + 1)}
+              onChange={toggleClass}
+              className="cursor-pointer"
+            />
+            {label}
+          </label>
+        ))}
+      </fieldset>
+      <BlockFinder map={map} />
+    </section>
   );
 }
 
@@ -152,7 +138,7 @@ function BlockFinder({ map }: { map: MapLibreMap }) {
   }, [map]);
 
   return (
-    <form onSubmit={find} className="flex flex-col gap-2 border-t border-black/10 pt-3">
+    <form onSubmit={find} className="flex flex-col gap-2 border-t border-amber-300 pt-3">
       <h2 className="font-semibold">Souvislé bloky</h2>
       <p className="text-black/60">
         Sousedící parcely orné půdy, chmelnic, vinic, zahrad, sadů a trvalých travních porostů.
@@ -165,18 +151,22 @@ function BlockFinder({ map }: { map: MapLibreMap }) {
           step={0.1}
           value={Number.isNaN(hectaresWanted) ? "" : hectaresWanted}
           onChange={changeArea}
-          className="min-h-11 rounded-lg border border-black/20 px-3"
+          className="min-h-11 rounded-lg border border-black/20 bg-white px-3"
         />
       </label>
       <div className="flex gap-2">
         <button
           type="submit"
-          className="min-h-11 flex-1 rounded-full bg-ink px-4 font-medium text-paper"
+          className="min-h-11 flex-1 cursor-pointer rounded-lg bg-ink px-4 font-medium text-paper hover:bg-ink/85"
         >
           Najít bloky
         </button>
         {Array.isArray(state) && (
-          <button type="button" onClick={clear} className="min-h-11 rounded-full px-4 underline">
+          <button
+            type="button"
+            onClick={clear}
+            className="min-h-11 cursor-pointer rounded-lg px-4 underline hover:bg-black/5"
+          >
             Skrýt
           </button>
         )}

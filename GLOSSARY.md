@@ -119,7 +119,3 @@ _Avoid_: lead, poptávka, objednávka
 **Kampaň**:
 Výběr **parcel**, jejichž **majitele** chce Viagem oslovit, spolu se zprávou vytvořenou ze šablony.
 _Avoid_: košík, rozesílka, mailing
-
-**Stav výkupu**:
-Kde je jednání o **parcele**: zájem, osloveno, jedná se, vykoupeno, zamítnuto.
-_Avoid_: status, fáze, pipeline (v UI)

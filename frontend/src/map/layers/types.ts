@@ -1,46 +1,16 @@
 import type { LayerSpecification, Map as MapLibreMap, SourceSpecification } from "maplibre-gl";
-import type { ReactNode } from "react";
 import type { ClickedFeature, Tap } from "../clickDispatcher";
 import type { LayerInfo } from "../layerChoice";
-
-/** Opens and closes the bottom sheet of the map screen. */
-export interface SheetControls {
-  open: (content: ReactNode) => void;
-  close: () => void;
-}
-
-/** A parcel as a selection needs it, read from its tile. */
-export interface ParcelFacts {
-  id: number;
-  /** Null in far tiles, which leave the number out (ADR 0009). */
-  number: string | null;
-  area: number;
-}
+import type { ParcelChooser } from "../mapMode";
 
 /**
- * The selection mode of a nabídka k prodeji, or of the admin. While it is on, a click on a parcel
- * adds it to the selection or removes it, instead of opening its detail.
- */
-export interface OfferSelectionMode {
-  isSelecting: () => boolean;
-  toggle: (parcel: ParcelFacts) => void;
-}
-
-/**
- * What a layer's click handler may act on. A feature that changes what a click
- * means adds its state here, as the selection mode does.
+ * What a layer's click handler may act on. A choice of a parcel goes to the chooser,
+ * which decides by the map's mode what it means.
  */
 export interface MapClickContext {
   map: MapLibreMap;
-  sheet: SheetControls;
-  offer: OfferSelectionMode;
+  chooser: ParcelChooser;
 }
-
-/** For maps without a nabídka k prodeji, such as the admin's view of one. */
-export const NO_OFFER_SELECTION: OfferSelectionMode = {
-  isSelecting: () => false,
-  toggle: () => undefined,
-};
 
 /**
  * One map layer: its sources, its MapLibre layers and what a click on them does.
@@ -55,7 +25,7 @@ export interface MapLayerModule {
   addedLayers?: string[];
   /**
    * Called when one of this module's layers is the topmost clicked layer that
-   * reacts to clicks. A click on no reacting layer closes the sheet.
+   * reacts to clicks. A click on no reacting layer is a choice of nothing.
    */
   onClick?: (feature: ClickedFeature, context: MapClickContext, tap: Tap) => void;
   /** How the module appears in the layers panel. Without it, the module is always on. */

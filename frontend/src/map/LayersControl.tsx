@@ -53,12 +53,19 @@ export function LayersControl({ map, layers }: LayersControlProps) {
   const overlays = choosable.filter(({ info }) => info.group === "overlay");
 
   return (
-    <div className="flex flex-col items-end gap-2">
+    <div className="flex flex-col">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls="layers-panel"
+        onClick={toggleOpen}
+        className="flex min-h-11 w-full cursor-pointer items-center justify-between rounded-lg px-3 font-medium hover:bg-black/5"
+      >
+        Vrstvy
+        <span aria-hidden="true">{open ? "−" : "+"}</span>
+      </button>
       {open && (
-        <div
-          id="layers-panel"
-          className="max-h-[60vh] w-72 overflow-y-auto rounded-2xl bg-white p-3 shadow-lg"
-        >
+        <div id="layers-panel" className="px-3 pb-2">
           <fieldset>
             <legend className="font-medium">Podkladová mapa</legend>
             {basemaps.map(({ id, info }) => (
@@ -69,6 +76,7 @@ export function LayersControl({ map, layers }: LayersControlProps) {
                   value={id}
                   checked={choice.basemap === id}
                   onChange={change}
+                  className="cursor-pointer"
                 />
               </LayerRow>
             ))}
@@ -82,24 +90,19 @@ export function LayersControl({ map, layers }: LayersControlProps) {
                   value={id}
                   checked={choice.overlays.includes(id)}
                   onChange={change}
+                  className="cursor-pointer"
                 />
               </LayerRow>
             ))}
           </fieldset>
-          <Link to="/zdroje-dat" className="mt-3 inline-flex min-h-11 items-center underline">
+          <Link
+            to="/zdroje-dat"
+            className="mt-3 inline-flex min-h-11 cursor-pointer items-center underline hover:no-underline"
+          >
             Zdroje dat
           </Link>
         </div>
       )}
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls="layers-panel"
-        onClick={toggleOpen}
-        className="min-h-11 rounded-full bg-white px-4 font-medium shadow-lg"
-      >
-        Vrstvy
-      </button>
     </div>
   );
 }
@@ -117,7 +120,7 @@ function LayerRow({ info, dates, children }: LayerRowProps) {
   return (
     <div className="border-t border-black/10 first-of-type:border-t-0">
       <div className="flex items-center gap-2">
-        <label className="flex min-h-11 flex-1 items-center gap-2">
+        <label className="flex min-h-11 flex-1 cursor-pointer items-center gap-2">
           {children}
           <span>
             {info.label}
@@ -131,7 +134,7 @@ function LayerRow({ info, dates, children }: LayerRowProps) {
           aria-expanded={showInfo}
           aria-label={`O vrstvě ${info.label}`}
           onClick={toggleInfo}
-          className="size-11 rounded-full text-lg"
+          className="size-11 cursor-pointer rounded-full text-lg hover:bg-black/5"
         >
           ⓘ
         </button>

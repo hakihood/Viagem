@@ -46,14 +46,14 @@ Import zároveň vyřízne z denního sestavení Protomaps podkladovou mapu okre
 docker compose exec app php bin/console basemap:extract
 ```
 
-Stejně import vyřízne terén z Mapterhorn pro 3D, asi 48 MB, a nakreslí mozaiku parcel pro úvodní stránku. Totéž udělá každá synchronizace, která změní parcely nebo znovu sestaví dlaždice. Když se podkladová mapa nebo terén nepovede, import i synchronizace doběhnou a vypíšou příkaz, kterým je doplníte později. Jiný zdroj terénu vybere proměnná `TERRAIN_SOURCE` s adresou nebo složkou, kde je `download_urls.json` a archivy. Kdo má data naimportovaná z dřívější verze, doplní terén a mozaiku příkazy:
+Stejně import vyřízne terén z Mapterhorn pro 3D scénu, asi 48 MB, a nakreslí mozaiku parcel pro úvodní stránku. Totéž udělá každá synchronizace, která změní parcely nebo znovu sestaví dlaždice. Když se podkladová mapa nebo terén nepovede, import i synchronizace doběhnou a vypíšou příkaz, kterým je doplníte později. Jiný zdroj terénu vybere proměnná `TERRAIN_SOURCE` s adresou nebo složkou, kde je `download_urls.json` a archivy. Kdo má data naimportovaná z dřívější verze, doplní terén a mozaiku příkazy:
 
 ```sh
 docker compose exec app php bin/console terrain:extract
 docker compose exec app php bin/console landing:mosaic
 ```
 
-Bez terénu a mozaiky aplikace funguje dál, jen úvodní stránka nemá scénu a 3D ukazuje rovinu.
+Bez terénu a mozaiky aplikace funguje dál, jen úvodní stránka nemá scénu.
 
 Vrstvy LPIS, záplavová území Q100 a chráněná území pro importované obce stáhne příkaz:
 
@@ -283,12 +283,6 @@ LCP je teď na vyhledávacím poli, které se vykreslí před mapou. Skóre dál
 - **Snímky** kreslíme, jen když se něco hýbe. Stojící scéna nestojí nic. S omezeným pohybem v systému se nakreslí jen první pohled.
 - **Plátno** si vytváříme sami přes `createRoot` z React Three Fiber. Hotová komponenta `Canvas` přidá do balíku celé three.js, zabalený byl 245 kB, teď má 182 kB. Knihovnu drei jsme proto nepoužili, otáčení náhledu je přímo z three.js.
 
-### 3D na mapě
-
-- **Ve 2D mapa za 3D neplatí.** Terén i zvednuté parcely se do mapy přidají až po zapnutí 3D a po vypnutí zase zmizí. Hlídají to testy.
-- **Výška parcely** roste s odmocninou výměry nebo ceny, protože parcely mají od 1 m² po víc než kilometr čtvereční. Čtyřikrát větší parcela je dvakrát vyšší. S filtrem se zvednou jen vyhovující parcely.
-- **Vzdálené dlaždice** mají výměru zaokrouhlenou ([ADR 0009](docs/adr/0009-lehke-vzdalene-dlazdice-parcel.md)), výška v nich je proto jen přibližná.
-
 ### Cena podle BPEJ a třídy ochrany
 
 Ceny z číselníku `SC_BPEJ` a třídy ochrany z vyhlášky 48/2011 Sb. jsou v migraci, stejně jako ostatní číselníky. Mění se jen se změnou vyhlášky, a pak přijde nová migrace. Import ani síť k tomu nepotřebujeme.
@@ -297,15 +291,13 @@ Překvapilo nás, že tabulky vyhlášky 48/2011 Sb. obsahují přesně 2 995 k�
 
 Cenu ani třídu ochrany nedáváme do dlaždic. Admin je dostane zvlášť jako sloupce pro celý okres a mapa je přiloží k parcelám jako stav prvku (feature state). Filtry admina jsou pak výrazy nad tímto stavem a po prvním načtení nepotřebují další dotaz na server.
 
-### Stav výkupu, kampaně a export
+### Kampaně a export
 
-- **Stav výkupu** nastaví admin v detailu parcely. Každá změna zůstane v historii s časem a jménem. Stav jde i odebrat, třeba po omylu.
-- **Barvy podle stavu** zapíná admin v nástrojích na mapě. Server pošle jen parcely, které stav mají, a ty dostanou stav prvku (feature state). Dokud je režim vypnutý, mapa kvůli němu nemá žádnou vrstvu navíc. V pohledu na okres je parcela menší než pixel, proto ji do přiblížení 14 ukazuje i tečka.
 - **Výběr parcel** používá stejný režim klikání jako nabídka k prodeji. Co leží v lasu a kolik to je dohromady, počítá vždy server, protože vzdálené dlaždice nemají přesnou výměru ani id malých parcel ([ADR 0009](docs/adr/0009-lehke-vzdalene-dlazdice-parcel.md)).
 - **Laso** vybere parcely, jejichž definiční bod leží uvnitř. Na tom místě mapa píše číslo parcely. Dlouhá silnice se tak nevybere jen proto, že ji laso přeťalo.
 - **Nejvýš 10 000 parcel** v jednom výběru je naše volba, ne údaj z dat.
 - **Zpráva** nikdy neuvádí cenu, stejně jako veřejná část. Nese datum dne, kdy ji admin otevřel nebo stáhl. Adresáta aplikace nezná a neukládá.
-- **Osloveno** nastaví zkopírování zprávy nebo stažení PDF, ale jen u parcel bez stavu nebo se stavem zájem. Hlídá to jeden dotaz SQL, takže pozdější stav nepřepíše ani souběžná změna.
+- **Smazání** nabídky nebo kampaně je v administraci u každého řádku a v jejím detailu. Parcely samotné zůstávají.
 - **CSV** má středníky a značku UTF-8 na začátku, aby ho otevřel Excel v českém nastavení. Tabulkový program může vzít číslo 11/4 jako datum, proto je v souboru i zvlášť kmenové číslo a poddělení.
 - **GeoJSON** je podle RFC 7946 ve WGS 84. Kdo export šíří dál, uvede zdroj „ČÚZK, [rok]“ podle [docs/zdroje-dat.md](docs/zdroje-dat.md).
 

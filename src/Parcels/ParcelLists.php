@@ -35,13 +35,11 @@ final readonly class ParcelLists
                 ca.code AS "cadastralAreaCode",
                 m.name AS municipality,
                 p.area,
-                lt.name AS "landType",
-                s.status
+                lt.name AS "landType"
             FROM parcel p
             JOIN cadastral_area ca ON ca.code = p.cadastral_area_code
             JOIN municipality m ON m.code = ca.municipality_code
             JOIN land_type lt ON lt.code = p.land_type
-            LEFT JOIN acquisition_status s ON s.parcel_id = p.id
             WHERE p.id = ANY (CAST(:ids AS bigint[]))
             ORDER BY ca.name, ca.code, p.numbering_type, p.number, p.subdivision NULLS FIRST, p.id
         ');
@@ -57,7 +55,6 @@ final readonly class ParcelLists
          *     municipality: string,
          *     area: int,
          *     landType: string,
-         *     status: string|null,
          * }> $rows */
         $rows = $statement->fetchAll(PDO::FETCH_ASSOC);
         $prices = $this->valuation->basePrices(array_column($rows, 'id'));

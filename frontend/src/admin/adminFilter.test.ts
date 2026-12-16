@@ -2,7 +2,6 @@ import { createExpression } from "@maplibre/maplibre-gl-style-spec";
 import { describe, expect, it } from "vitest";
 import {
   type AdminFilter,
-  adminAttributesWanted,
   adminMatchExpression,
   NO_ADMIN_FILTER,
   parcelStates,
@@ -76,19 +75,5 @@ describe("admin filter", () => {
       [1_761_072_604, ORCHARD],
       [1_923_921_604, { price: 25_810, classes: "1", bpej: "31100" }],
     ]);
-  });
-});
-
-describe("adminAttributesWanted", () => {
-  it("loads nothing while no admin filter and no price 3D needs the attributes", () => {
-    expect(adminAttributesWanted({ filtering: false, priceHeights: false })).toBe(false);
-  });
-
-  it("loads them for an admin filter", () => {
-    expect(adminAttributesWanted({ filtering: true, priceHeights: false })).toBe(true);
-  });
-
-  it("loads them while the parcels are raised by their price", () => {
-    expect(adminAttributesWanted({ filtering: false, priceHeights: true })).toBe(true);
   });
 });

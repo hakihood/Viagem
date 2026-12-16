@@ -18,6 +18,20 @@ describe("okres view", () => {
     ]);
   });
 
+  it("keeps the view on the basemap file when it reaches less far", () => {
+    // The header of the basemap file of the development server, read with pmtiles.
+    const view = okresView(
+      [15.1042, 50.2753, 15.7416, 50.547],
+      [15.094231, 50.265296, 15.751563, 50.5569599],
+    );
+    if (view === null) throw new Error("The okres has bounds");
+
+    expect(view.maxBounds).toEqual([
+      [15.094231, 50.265296],
+      [15.751563, 50.5569599],
+    ]);
+  });
+
   it("leaves the view free before the first import", () => {
     expect(okresView([0, 0, 0, 0])).toBeNull();
   });

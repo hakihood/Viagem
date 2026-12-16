@@ -15,3 +15,17 @@ body {
   background-color: var(--color-paper);
   color: var(--color-ink);
 }
+
+button,
+a,
+summary,
+[role="button"],
+label:has(input[type="checkbox"], input[type="radio"]) {
+  cursor: pointer;
+}
+
+button:disabled,
+[aria-disabled="true"],
+label:has(input:disabled) {
+  cursor: not-allowed;
+}
