@@ -1,20 +1,33 @@
 # Mapa parcel okresu Jičín
 
-Webová aplikace pro výkup pozemků. Na jedné mapě ukáže všech 271 714 parcel okresu Jičín, tedy 111 obcí a 240 katastrálních území. Po kliknutí na parcelu zobrazí její údaje.
-
-Součástí repozitáře je i vlastní skill pro AI agenta. Po každé větší změně projde aplikaci za vás a ukáže, co se zlepšilo nebo pokazilo. Víc v části [Vlastní skill](#vlastní-skill-walkthrough).
+Celý okres Jičín na jedné mapě. **271 714 parcel, 111 obcí, 240 katastrálních území.** Kliknete na parcelu a hned vidíte, co je zač.
 
 ![Přiblížení z celého okresu na parcelu a její detail](docs/gif/mapa.gif)
 
+## Jak to funguje
+
+1. **Otevřete mapu.** Vidíte celý okres a každou parcelu v něm.
+2. **Najdete parcelu.** Přiblížením, nebo hledáním podle čísla, obce či adresy.
+3. **Kliknete na ni.** Ukáže se výměra, druh pozemku, BPEJ a odkaz do katastru.
+4. **Zapnete si vrstvy.** Zemědělská půda, záplavy, chráněná území, ortofoto.
+5. **Majitel nabídne pozemek.** Označí své parcely na mapě a pošle nabídku.
+6. **Admin vybírá k výkupu.** Obkreslí pole lasem, vidí výměru i základní cenu a vytvoří kampaň s dopisem v PDF.
+
+### Vrstvy a zvýraznění
+
+![Zvýraznění orné půdy a zapnutí vrstev](docs/gif/vrstvy.gif)
+
+### Výběr lasem pro admina
+
+![Výběr parcel lasem v administraci](docs/gif/admin.gif)
+
+### Úvodní stránka ve 3D
+
+![Úvodní stránka s 3D scénou okresu](docs/gif/uvod.gif)
+
 ## Spuštění
 
-**Co je potřeba:**
-
-- Docker s Docker Compose v2
-- připojení k internetu, import stáhne stovky MB
-- Node.js 26.13 nebo novější, jen pro vývoj
-
-PHP 8.5, Composer ani PostgreSQL 18 instalovat nemusíte, běží v kontejnerech.
+Stačí Docker s Docker Compose v2. PHP 8.5 i databáze běží v něm.
 
 ```sh
 docker compose up --build -d
@@ -22,147 +35,117 @@ docker compose exec app php bin/console ruian:import
 docker compose exec app php bin/console overlays:import --lpis-date=2026-12-12
 ```
 
-1. První příkaz spustí aplikaci, databázi a plánovač.
-2. Druhý stáhne parcely, podkladovou mapu a terén. Do té doby je mapa prázdná.
-3. Třetí stáhne vrstvy LPIS, záplavová a chráněná území.
+1. Spustí se aplikace.
+2. Stáhnou se parcely, stovky MB. Do té doby je mapa prázdná.
+3. Stáhnou se vrstvy.
 
-Pak otevřete:
+- Mapa: http://localhost:8080/mapa
+- Admin: http://localhost:8080/admin, jméno `admin`, heslo `admin`
+- Obsazený port: do souboru `.env` napište `HTTP_PORT=8090`
+- API klíč ke katastru v projektu není a není potřeba, všechno výše funguje bez něj
 
-- úvodní stránka: http://localhost:8080
-- mapa: http://localhost:8080/mapa
-- administrace: http://localhost:8080/admin, jméno `admin`, heslo `admin` (jen v ukázkovém režimu)
+Víc možností: [spuštění](docs/spusteni.md), [nasazení na server](docs/nasazeni.md).
 
-Když je port 8080 obsazený, napište do souboru `.env` třeba `HTTP_PORT=8090`.
+## Technologie
 
-### Klíč ke katastru chybí, ale není potřeba
+**Backend**
 
-- Bez klíče k REST API katastru ČÚZK běží všechno ostatní. Z detailu parcely vede odkaz do Nahlížení do KN.
-- S klíčem umí server vrátit adminovi i číslo listu vlastnictví a plomby. Na obrazovce zatím nejsou. Klíč patří do `.env` jako `CADASTRE_API_KEY`.
+- PHP 8.5, čisté, bez frameworku
+- FrankenPHP
+- PostgreSQL 18 a PostGIS
 
-Další volby jsou v [docs/spusteni.md](docs/spusteni.md), provoz na serveru v [docs/nasazeni.md](docs/nasazeni.md).
+**Frontend**
 
-## Co aplikace umí
+- TypeScript
+- React
+- Vite
+- Tailwind CSS
+- MapLibre GL, mapa
+- Three.js, 3D úvod
 
-**Veřejná část**
+**Kontrola kódu**
 
-- mapa celého okresu, detail parcely, hledání podle čísla parcely, obce a adresy
-- zvýraznění podle výměry a druhu pozemku
-- vrstvy LPIS, záplavová území, chráněná území, ortofoto a katastrální mapa
-- majitel vybere své parcely na mapě a nabídne je k prodeji
+- Mago, formátování a linting PHP
+- PHPStan a Rector
+- oxlint a oxfmt
+- Pest a Vitest, testy
+- Playwright, e2e testy v Chrome a Firefoxu
 
-![Zvýraznění orné půdy a zapnutí vrstev](docs/gif/vrstvy.gif)
+**Provoz**
 
-**Administrace**
+- Docker Compose
 
-- výběr parcel lasem, součet výměry a základní cena podle BPEJ
-- hledání souvislých bloků zemědělské půdy
-- z výběru kampaň s dopisem v PDF nebo export do CSV a GeoJSON
-- přehled přijatých nabídek
+**Data**
 
-![Výběr parcel lasem v administraci](docs/gif/admin.gif)
+- ČÚZK (RÚIAN), LPIS, VÚV, AOPK, OpenStreetMap, Mapterhorn
+- každý zdroj je popsaný v [docs/zdroje-dat.md](docs/zdroje-dat.md)
 
-**Úvodní stránka** s 3D scénou ze skutečných parcel a terénu
+## Jak jsem přistupoval
 
-![Úvodní stránka s 3D scénou okresu](docs/gif/uvod.gif)
+**Agentic vývoj. AI staví, já nastavuju architekturu, pravidla a kontrolu.**
 
-## Technologie a proč
+Žádné „udělej mi mapu“. Agent má jasné zadání, pevné mantinely a každý krok po něm něco zkontroluje. Workflow stojí na skillech [Matta Pococka](https://github.com/mattpocock/skills) a na přístupu [Dexe Horthyho](https://github.com/humanlayer/12-factor-agents).
 
-| Co | Proč |
-| --- | --- |
-| PHP 8.5 bez frameworku | zadání ho preferuje a v kódu není nic skrytého |
-| FrankenPHP v režimu workeru | PHP nestartuje s každým požadavkem znovu |
-| PostgreSQL 18 a PostGIS | prostorové dotazy i hotové dlaždice na jednom místě |
-| Vektorové dlaždice | prohlížeč dostane jen kus mapy, který je vidět |
-| MapLibre GL | kreslí mapu na grafické kartě, je otevřený a nepotřebuje klíč |
-| React, TypeScript, Vite, Tailwind | obrazovka z malých komponent, typy chytají chyby |
-| Three.js | 3D scéna na úvodní stránce |
-| Protomaps | vlastní podkladová mapa bez závislosti na cizí službě |
-| Docker Compose | stejné prostředí u každého, jeden příkaz na spuštění |
+1. **Pochopit zadání.** Čemu se Viagem opravdu věnuje a k čemu by mapu používal.
+2. **Grill me with docs.** AI se mě vyptávala, dokud jsme si nerozuměli, co stavíme. Vznikl [společný slovník](GLOSSARY.md) a [zápisy rozhodnutí](docs/adr).
+3. **PRD.** Z rozhovoru jedna specifikace: co, pro koho a proč.
+4. **GitHub Issues.** Specifikace rozsekaná na malé úkoly s jasným cílem.
+5. **Stavba.** Úkol po úkolu, každý ve své větvi, s testy.
+6. **Kontrola.** Review proti zadání, pull request, oprava.
+7. **Úklid architektury.** Skill `improve-codebase-architecture` hledá, co zjednodušit. Já vybírám, co se předělá.
 
-Backend je rozdělený na moduly ve složce `src`, třeba `Parcels`, `Tiles` nebo `Campaigns`. Seznam je v `config/modules.php`.
+**Mantinely pro AI**
 
-## Workflow
+- pravidla projektu v [AGENTS.md](AGENTS.md), to hlavní: žádná vymyšlená data
+- při commitu se samo spustí formátování, linting a kontrola typů
+- před pushem celá kontrola PHP
+- testy se pouštějí ručně, příkazy jsou v [docs/vyvoj.md](docs/vyvoj.md)
 
-Aplikaci jsem stavěl s AI agentem, takzvaným agentic vývojem. Kód psal Claude Code, já určoval směr, rozhodoval a kontroloval výsledek. Používal jsem doladěné skilly, které na sebe navazují. Vycházejí ze [skillů Matta Pococka](https://github.com/mattpocock/skills) a z přístupu [Dexe Horthyho](https://github.com/humanlayer/12-factor-agents) k práci s agenty.
+**Hlavní rozhodnutí**
 
-1. **Grill me** (`grill-me`, `grill-with-docs`): agent se mě vyptává, dokud není plán jasný. Vznikl z toho [slovník pojmů](GLOSSARY.md) a [zápisy rozhodnutí](docs/adr).
-2. **To spec** (`to-spec`): z rozhovoru vznikne jedna specifikace v GitHub Issues.
-3. **To tickets** (`to-tickets`): specifikace se rozdělí na malé tickety s jasným cílem a pořadím.
-4. **Implementace** (`implement-spec`, `tdd`): ticket po ticketu ve větvích, test vzniká spolu s kódem.
-5. **Kontrola** (`code-review`, `pr`): kontrola změn proti zadání a pravidlům projektu, potom pull request.
-6. **Úklid architektury** (`improve-codebase-architecture`, `codebase-design`): agent hledá místa, která jdou zjednodušit, a já vyberu, co se předělá.
+- **Celý okres, ne jen čtyři území.** Plynulost se pozná až na velkých datech.
+- **Data předem, ne živě.** Mapa nečeká na ČÚZK a jede i při jeho výpadku.
+- **Mapa rozřezaná na dlaždice.** Prohlížeč stahuje jen to, co je vidět.
+- **Veřejnost vidí jen otevřená data.** Údaje katastru se bez souhlasu ČÚZK šířit nesmí.
 
-Pravidla pro agenta jsou v [AGENTS.md](AGENTS.md). Nejdůležitější je, že si nesmí vymýšlet data. Každý údaj má zdroj v [docs/zdroje-dat.md](docs/zdroje-dat.md).
+**Co mě překvapilo**
 
-## Kvalita kódu
+- Jediná dlaždice mapy může nést 165 000 parcel. Největší jsem zmenšil z 1 156 kB na 187 kB.
+- Číslo listu vlastnictví v otevřených datech není.
 
-| | PHP | Frontend |
-| --- | --- | --- |
-| Formátování | Mago | oxfmt |
-| Linter | Mago | oxlint |
-| Typy a analýza | PHPStan na nejvyšší úrovni, Rector | TypeScript |
-| Testy | Pest proti skutečné databázi | Vitest |
-| Testy v prohlížeči | | Playwright v Chrome a Firefoxu |
+Podrobnosti jsou v [zápisníku](docs/zapisnik.md).
 
-Co se spouští samo přes lefthook:
+## Navíc
 
-- **commit**: formátování, linter a kontrola typů, u PHP i PHPStan
-- **push**: celá kontrola PHP (Mago, PHPStan, Rector)
-- **testy**: v žádném hooku nejsou, pouštějí se ručně
+### Data se aktualizují sama
 
-```sh
-docker compose run --rm tools composer install
-docker compose run --rm tools composer check   # kontroly PHP
-docker compose run --rm tools composer test    # Pest
-cd frontend && npm install
-npm test                                       # Vitest
-npm run e2e:data && npm run e2e                # Playwright
-```
+Každou noc se z ČÚZK stáhnou změny parcel a mapa se podle nich přestaví. Když nějaký den chybí, stáhne se celý okres znovu. Jednou měsíčně proběhne plný import pro jistotu.
 
-Pozor, `e2e:data` nahradí parcely obce Jičín i vrstvy malým testovacím výřezem. Plná data vrátí znovu oba importy ze [Spuštění](#spuštění). Zbytek je v [docs/vyvoj.md](docs/vyvoj.md).
+- kdy se to spouští: [docker/scheduler/crontab](docker/scheduler/crontab)
+- co se spouští: [src/Ruian/SyncCommand.php](src/Ruian/SyncCommand.php)
+- jak se změny použijí: [src/Ruian/ChangeSync.php](src/Ruian/ChangeSync.php)
 
-## Zápisník
+### Vlastní PR skill
 
-### Rozhodnutí
+Skill pro AI, který ke každé změně připraví důkaz, že nic nerozbila. Spustí starou a novou verzi vedle sebe, projde je v prohlížeči, vyfotí obrazovky a porovná rychlost. Výsledek zapíše do pull requestu.
 
-Kde zadání nechávalo volbu, rozhodl jsem takto:
+Je to základ do budoucna. Mapa se mezitím změnila, takže kroky admina v něm ještě čekají na úpravu.
 
-- **Celý okres místo čtyř území.** Plynulost se pozná až na velkých datech.
-- **Data předem, ne živě.** Mapa nečeká na ČÚZK a funguje, i když má výpadek. Změny se stahují každou noc.
-- **Dlaždice hotové předem.** Server je při posunu mapy nepočítá, jen vydá.
-- **Žádná parcela nechybí.** Zadání chce parcely i v pohledu na celý okres, proto je ani tam neslučuju.
-- **Citlivé údaje jen pro admina.** Údaje katastru se smí šířit jen se souhlasem ČÚZK, veřejnost proto vidí pouze otevřená data.
+- skill: [.claude/skills/walkthrough/SKILL.md](.claude/skills/walkthrough/SKILL.md)
+- skripty: [frontend/scripts/walkthrough](frontend/scripts/walkthrough)
 
-### Co mě překvapilo
+## Kolik to zabralo
 
-- Jedna dlaždice v pohledu na celý okres nese až 165 000 parcel. Největší měla 1 156 kB, po odlehčení má 187 kB.
-- List vlastnictví a plomby v otevřených datech nejsou. API katastru má limit 500 dotazů denně na osobu, takže stáhnout předem nejdou.
-- Server ČÚZK kreslí katastrální mapu jen při velkém přiblížení. Jinak pošle prázdný obrázek.
+**18 hodin.** Víc než odhad, a to ze dvou důvodů:
 
-### Proč to trvalo déle
+- **Rychlost.** Celý okres musel být plynulý, mapu jsem kvůli tomu několikrát předělával.
+- **Nápady.** Pořád mě napadalo, co by se Viagemu hodilo: nabídky od majitelů, laso, kampaně, ceny půdy.
 
-Zabralo mi to asi 20 hodin místo 4 až 12.
+## Kdybych měl víc času
 
-- **Rychlost.** První verze mapy byla nad celým okresem těžká. Dlaždice i start mapy jsem několikrát předělával.
-- **Další nápady.** Pořád mě napadalo, co ještě přidat: nabídky od majitelů, laso, kampaně, ceny podle BPEJ, 3D úvod. Povinné zadání by bylo hotové dřív.
-
-### Co bych s více časem ladil a udělal jinak
-
-- **Rychlost:** start mapy na slabším telefonu. Lighthouse dává mapě 100 bodů, jenže mapa se spouští až s prvním dotykem a ten Lighthouse neměří. Ještě lehčí by mohly být i dlaždice v pohledu na okres.
-- **Dashboard admina:** hledání, řazení a filtry v nabídkách a kampaních, stav nabídky (nová, řeší se, uzavřená), poznámky a přehledová čísla nahoře. Vrátit do detailu parcely číslo listu vlastnictví a plomby.
-- **Pořadí práce:** měřit rychlost nad celým okresem od prvního dne a nové nápady přidávat až potom.
-- **Testy:** spouštět je automaticky v CI při každém pull requestu.
-
-Podrobnosti ke každé části jsou v [docs/zapisnik.md](docs/zapisnik.md).
-
-## Vlastní skill walkthrough
-
-Je hlavně do budoucna, až změn přibude. Z kódu se u pull requestu těžko pozná, jestli něco nezpomalil nebo nerozbil. Skill to ukáže:
-
-1. Spustí vedle sebe dvě verze aplikace, současnou a novou.
-2. Obě projde v prohlížeči jako návštěvník i jako admin, na počítači i na mobilu.
-3. Každou obrazovku vyfotí. Rychlost změří u úvodní stránky, mapy a dlaždic.
-4. Výsledky porovná v tabulce a označí, co se zhoršilo.
-5. Z tabulky a snímků připraví text pull requestu.
-
-Kdo změnu schvaluje, vidí výsledek bez spuštění aplikace. Údaje z katastru se do snímků nikdy nedostanou. Mapa se od vzniku skillu změnila, takže kroky admina je před prvním použitím potřeba upravit. Skill je v [.claude/skills/walkthrough](.claude/skills/walkthrough/SKILL.md).
+- **Admin dashboard:** hledání, filtry, stavy nabídek, přehledová čísla
+- **Mobil:** doladit ovládání a rychlejší start mapy
+- **Animace:** plynulejší přechody mezi mapou a detailem
+- **E-mail:** upozornění na novou nabídku a odeslání kampaně přímo z aplikace
+- **Další funkce:** uložená hledání, poznámky k parcelám, další okresy
+- **Jinak bych udělal:** rychlost měřit od prvního dne, nové funkce až potom
