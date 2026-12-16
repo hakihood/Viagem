@@ -6,6 +6,7 @@ import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";
 import { Protocol } from "pmtiles";
 import { basemapArchive } from "./basemapArchive";
 import { buildStyle, mapLayers } from "./layers";
+import { fitPadding } from "./leftPanel";
 import { fetchOkresView } from "./okresView";
 
 setWorkerUrl(workerUrl);
@@ -49,8 +50,20 @@ export function startMap(fitOkres: boolean): StartedMap {
   let fit = fitOkres;
   void fetchOkresView().then((view) => {
     if (view === null) return;
-    map.setMaxBounds(view.maxBounds);
-    if (fit) map.fitBounds(view.bounds, { animate: false });
+    // The view may never leave the okres, but the whole screen counts, also the part under the
+    // left panel. So the limit reaches as far west as the panel covers once the okres fits
+    // beside it, or the map could not zoom out far enough to show all of it.
+    const padding = fitPadding();
+    const [[west, south], [east, north]] = view.maxBounds;
+    const [[okresWest], [okresEast]] = view.bounds;
+    const besidePanel = Math.max(1, window.innerWidth - padding.left - padding.right);
+    const degreesPerPixel = (okresEast - okresWest) / besidePanel;
+    map.setMaxBounds([
+      [west - padding.left * degreesPerPixel, south],
+      [east, north],
+    ]);
+    // The okres fits beside the left panel, so all of it is in sight.
+    if (fit) map.fitBounds(view.bounds, { animate: false, padding });
   });
   return {
     map,

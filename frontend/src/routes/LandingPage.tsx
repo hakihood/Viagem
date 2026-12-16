@@ -96,49 +96,49 @@ export function LandingPage() {
 
       <div className="relative">
         <Step first>
-          <h1 className="text-4xl font-semibold text-balance sm:text-5xl">
+          <h1 className="text-[2.5rem] font-semibold text-balance sm:text-[3.25rem]">
             Mapa parcel okresu Jičín
           </h1>
-          <p className="mt-4 text-lg">Všechny parcely okresu na jedné mapě.</p>
-          <p className="mt-2 text-lg">Klepněte na parcelu a uvidíte její výměru a druh pozemku.</p>
+          <p className="mt-4 text-xl">Všechny parcely okresu na jedné mapě.</p>
+          <p className="mt-2 text-xl">Klepněte na parcelu a uvidíte její výměru a druh pozemku.</p>
         </Step>
         <Step>
-          <h2 className="text-3xl font-semibold">
+          <h2 className="text-[2.125rem] font-semibold">
             {facts === null ? "Mozaika parcel" : `${whole.format(facts.parcels)} parcel`}
           </h2>
-          <p className="mt-3 text-lg">
+          <p className="mt-3 text-xl">
             Mozaika je nakreslená ze skutečných parcel. Barva ukazuje druh pozemku.
           </p>
           {facts !== null && (
-            <p className="mt-2 text-lg">
+            <p className="mt-2 text-xl">
               Počet obcí je {whole.format(facts.municipalities)}, katastrálních území{" "}
               {whole.format(facts.cadastralAreas)}.
             </p>
           )}
         </Step>
         <Step>
-          <h2 className="text-3xl font-semibold">
+          <h2 className="text-[2.125rem] font-semibold">
             {facts === null
               ? "Zemědělská půda"
               : `Zemědělská půda tvoří ${Math.round((facts.farmlandArea / facts.area) * 100)} % výměry parcel`}
           </h2>
-          <p className="mt-3 text-lg">
+          <p className="mt-3 text-xl">
             Počítáme do ní ornou půdu, chmelnice, vinice, zahrady, ovocné sady a trvalé travní
             porosty.
           </p>
         </Step>
         <Step>
-          <h2 className="text-3xl font-semibold">Kopce a údolí</h2>
-          <p className="mt-3 text-lg">
+          <h2 className="text-[2.125rem] font-semibold">Kopce a údolí</h2>
+          <p className="mt-3 text-xl">
             Terén vychází z výškového modelu ČÚZK. Výšky jsou tady {HEIGHT_EXAGGERATION}× zvětšené,
             aby kopce vynikly.
           </p>
-          <p className="mt-2 text-lg">Na mapě si terén zapnete tlačítkem 3D.</p>
+          <p className="mt-2 text-xl">Na mapě si terén zapnete tlačítkem 3D.</p>
         </Step>
         <Step ref={lastStep}>
-          <h2 className="text-3xl font-semibold">Vlastníte tu parcelu?</h2>
-          <p className="mt-3 text-lg">Najděte ji na mapě a nabídněte ji Viagemu k prodeji.</p>
-          <p className="mt-6 text-sm">
+          <h2 className="text-[2.125rem] font-semibold">Vlastníte tu parcelu?</h2>
+          <p className="mt-3 text-xl">Najděte ji na mapě a nabídněte ji Viagemu k prodeji.</p>
+          <p className="mt-6 text-base">
             {date === null
               ? "Parcely ČÚZK, terén Mapterhorn."
               : `Parcely ČÚZK k ${formatDataDate(date)}, terén Mapterhorn.`}{" "}
@@ -229,7 +229,10 @@ function Step({
       ref={ref}
       className={`flex h-svh flex-col p-4 sm:justify-center sm:px-12 ${first ? "pt-12 sm:pt-4" : "pt-8 sm:pt-4"}`}
     >
-      <div className={`max-w-md rounded-3xl ${first ? "p-1" : "bg-paper/85 p-5"}`}>{children}</div>
+      {/* A soft patch of the page's colour behind the text, blurred so it has no edge. */}
+      <div className="relative isolate max-w-lg p-1 before:absolute before:-inset-8 before:-z-10 before:rounded-[3rem] before:bg-paper/75 before:blur-2xl">
+        {children}
+      </div>
     </section>
   );
 }

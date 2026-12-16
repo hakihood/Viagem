@@ -46,6 +46,7 @@ export function MapView({ chooser, onReady, onSourceError, onDrawn }: MapViewPro
     const place = ({ map: built, keepView }: ReturnType<typeof startMap>) => {
       if (removed) {
         built.remove();
+        built.getContainer().remove();
         return;
       }
       if (viewInUrl) keepView();
@@ -63,7 +64,9 @@ export function MapView({ chooser, onReady, onSourceError, onDrawn }: MapViewPro
       removed = true;
       stopHash();
       setMap(null);
+      // MapLibre empties its element but leaves it, and a map built again would land below it.
       created?.remove();
+      created?.getContainer().remove();
     };
   }, []);
 

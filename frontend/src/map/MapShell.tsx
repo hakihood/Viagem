@@ -1,4 +1,5 @@
 import { type ReactNode, useCallback, useState } from "react";
+import { leftPanelStartsOpen } from "./leftPanel";
 import { Link } from "react-router";
 
 interface MapShellProps {
@@ -19,11 +20,6 @@ interface MapShellProps {
   bottom?: ReactNode | undefined;
 }
 
-/** Wide screens start with the left panel open, phones with the map alone. */
-function wideScreen(): boolean {
-  return typeof window.matchMedia === "function" && window.matchMedia("(min-width: 768px)").matches;
-}
-
 /**
  * The full screen map with a panel on each side, so features plug into a slot instead of
  * rearranging the screen: search and map controls on the left, the detail or selection on the
@@ -41,7 +37,7 @@ export function MapShell({
   bottom,
 }: MapShellProps) {
   const hasLeft = search !== undefined || controls !== undefined;
-  const [leftOpen, setLeftOpen] = useState(wideScreen);
+  const [leftOpen, setLeftOpen] = useState(leftPanelStartsOpen);
   const [rightOpen, setRightOpen] = useState(true);
   // A new thing to show opens the panel, even after it was closed by hand.
   const [shownKey, setShownKey] = useState(panelKey);
@@ -88,7 +84,7 @@ export function MapShell({
             inert={!leftOpen}
             className={`absolute inset-y-0 left-0 z-10 flex w-80 max-w-[85vw] flex-col gap-3 overflow-y-auto bg-white p-3 shadow-lg transition-transform duration-200 ${leftOpen ? "translate-x-0" : "-translate-x-full"}`}
           >
-            <header className="flex min-h-11 items-center pl-14">
+            <header className="flex min-h-11 items-center pr-14">
               <Link
                 to="/"
                 className="cursor-pointer rounded-lg px-2 py-2 font-medium hover:bg-black/5"
@@ -148,7 +144,7 @@ function PanelToggle({ side, open, label, onClick }: PanelToggleProps) {
       aria-label={label}
       aria-expanded={open}
       onClick={onClick}
-      className={`absolute top-[max(0.75rem,env(safe-area-inset-top))] z-30 flex size-11 cursor-pointer items-center justify-center rounded-xl bg-white shadow-lg hover:bg-neutral-100 ${left ? "left-3" : "right-3"}`}
+      className={`absolute top-[max(0.75rem,env(safe-area-inset-top))] z-30 flex size-11 cursor-pointer items-center justify-center rounded-xl bg-white shadow-lg transition-[left] duration-200 hover:bg-neutral-100 ${left ? (open ? "left-[calc(min(20rem,85vw)-3.5rem)]" : "left-3") : "right-3"}`}
     >
       <svg
         viewBox="0 0 24 24"
