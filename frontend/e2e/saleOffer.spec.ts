@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { resetOfferLimit } from "./offerLimit";
 import { countPixels } from "./pixels";
 
 /** st. 11/4 in KÚ Jičín, a 1 m² building parcel on Valdštejnovo náměstí in the fixture. */
@@ -15,6 +16,11 @@ const NAME = "Majitel z testu";
 
 /** A phone sized screen: the journey must work one handed. */
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+// The app allows 5 offers per IP address and hour, reruns would get a 429.
+test.beforeEach(() => {
+  resetOfferLimit();
+});
 
 // The stack needs the fixture parcels first: `npm run e2e:data`.
 test("a majitel offers a parcel, the admin sees it and the majitel deletes it", async ({
