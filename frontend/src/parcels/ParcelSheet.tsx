@@ -11,10 +11,11 @@ import {
 } from "react";
 import { AdminContext } from "../admin/AdminContext";
 import { SceneBoundary } from "../terrain/SceneBoundary";
-import { AdminParcelSections } from "./AdminParcelSections";
 import { fetchParcel, type ParcelDetail, type ProtectedAreaKind } from "./api";
 import { selectParcel } from "./selection";
 
+// Only the admin downloads the admin part.
+const AdminParcelSections = lazy(async () => import("./AdminParcelSections"));
 // three.js loads only when a visitor opens the preview.
 const ParcelPreview = lazy(async () => import("./preview/ParcelPreview"));
 
@@ -69,7 +70,7 @@ export function ParcelSheet({ parcelId, map, zoomTo, onClose }: ParcelSheetProps
   }, [map, parcelId, zoomTo]);
 
   const current = state?.parcelId === parcelId ? state : null;
-  const admin = useContext(AdminContext);
+  const admin = useContext(AdminContext) !== null;
 
   return (
     <article aria-label="Detail parcely" className="flex flex-col gap-4">
@@ -91,7 +92,9 @@ export function ParcelSheet({ parcelId, map, zoomTo, onClose }: ParcelSheetProps
         </button>
       </div>
       {current !== null && "detail" in current && admin && (
-        <AdminParcelSections parcelId={parcelId} />
+        <Suspense fallback={<output>Načítám údaje pro admina…</output>}>
+          <AdminParcelSections parcelId={parcelId} map={map} />
+        </Suspense>
       )}
       {current !== null && "detail" in current && <Details detail={current.detail} />}
     </article>

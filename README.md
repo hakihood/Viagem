@@ -282,7 +282,23 @@ Ceny z číselníku `SC_BPEJ` a třídy ochrany z vyhlášky 48/2011 Sb. jsou v 
 
 Překvapilo nás, že tabulky vyhlášky 48/2011 Sb. obsahují přesně 2 995 kódů, tedy stejné kódy jako platná část číselníku `SC_BPEJ`. Kontrolu shody proto stačí udělat počtem.
 
-Cenu ani třídu ochrany nedáváme do dlaždic. Admin je dostane zvlášť jako sloupce pro celý okres a mapa je přiloží k parcelám jako stav prvku (feature state). Filtry admina jsou pak výrazy nad tímto stavem a nepotřebují další dotaz na server.
+Cenu ani třídu ochrany nedáváme do dlaždic. Admin je dostane zvlášť jako sloupce pro celý okres a mapa je přiloží k parcelám jako stav prvku (feature state). Filtry admina jsou pak výrazy nad tímto stavem a po prvním načtení nepotřebují další dotaz na server.
+
+### Stav výkupu, kampaně a export
+
+- **Stav výkupu** nastaví admin v detailu parcely. Každá změna zůstane v historii s časem a jménem. Stav jde i odebrat, třeba po omylu.
+- **Barvy podle stavu** zapíná admin v nástrojích na mapě. Server pošle jen parcely, které stav mají, a ty dostanou stav prvku (feature state). Dokud je režim vypnutý, mapa kvůli němu nemá žádnou vrstvu navíc. V pohledu na okres je parcela menší než pixel, proto ji do přiblížení 14 ukazuje i tečka.
+- **Výběr parcel** používá stejný režim klikání jako nabídka k prodeji. Co leží v lasu a kolik to je dohromady, počítá vždy server, protože vzdálené dlaždice nemají přesnou výměru ani id malých parcel ([ADR 0009](docs/adr/0009-lehke-vzdalene-dlazdice-parcel.md)).
+- **Laso** vybere parcely, jejichž definiční bod leží uvnitř. Na tom místě mapa píše číslo parcely. Dlouhá silnice se tak nevybere jen proto, že ji laso přeťalo.
+- **Nejvýš 10 000 parcel** v jednom výběru je naše volba, ne údaj z dat.
+- **Zpráva** nikdy neuvádí cenu, stejně jako veřejná část. Nese datum dne, kdy ji admin otevřel nebo stáhl. Adresáta aplikace nezná a neukládá.
+- **Osloveno** nastaví zkopírování zprávy nebo stažení PDF, ale jen u parcel bez stavu nebo se stavem zájem. Hlídá to jeden dotaz SQL, takže pozdější stav nepřepíše ani souběžná změna.
+- **CSV** má středníky a značku UTF-8 na začátku, aby ho otevřel Excel v českém nastavení. Tabulkový program může vzít číslo 11/4 jako datum, proto je v souboru i zvlášť kmenové číslo a poddělení.
+- **GeoJSON** je podle RFC 7946 ve WGS 84. Kdo export šíří dál, uvede zdroj „ČÚZK, [rok]“ podle [docs/zdroje-dat.md](docs/zdroje-dat.md).
+
+PDF skládá malá knihovna tFPDF, protože zpráva je jen prostý text a z písma DejaVu se vloží jen použité znaky. Dompdf nebo mPDF by kvůli tomu přinesly celé zpracování HTML.
+
+Překvapení: ceny a třídy ochrany pro filtry admina jsme dřív přikládali k 145 tisícům parcel okresu hned po přihlášení. Každá nová dlaždice je pak procházela všechny znovu a posun mapy se zasekával. Teď se načtou až s prvním filtrem admina.
 
 ### REST API katastru
 

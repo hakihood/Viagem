@@ -428,6 +428,7 @@ Odkud pochází verze knihoven a jejich požadavky uvedené v README. Ověřeno 
 - nyholm/psr7 1.8: https://packagist.org/packages/nyholm/psr7
 - nyholm/psr7-server 1.1: https://packagist.org/packages/nyholm/psr7-server
 - laminas/laminas-httphandlerrunner 2.15, vyžaduje PHP `~8.3.0 || ~8.4.0 || ~8.5.0 || ~8.6.0`: https://packagist.org/packages/laminas/laminas-httphandlerrunner
+- setasign/tfpdf 1.34, vytváří PDF zprávy kampaně, licence LGPL-2.1: https://packagist.org/packages/setasign/tfpdf. Písmo DejaVu Sans je součástí balíčku s licencí v souboru `font/unifont/DejaVu_LICENSE.txt`.
 - symfony/console 8.2: https://packagist.org/packages/symfony/console
 - react-router 8.5, vyžaduje React `>=19.2.7`: https://www.npmjs.com/package/react-router
 - pmtiles 1.31.2, nástroj pro výřez podkladové mapy: https://github.com/protomaps/go-pmtiles/releases

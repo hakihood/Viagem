@@ -123,8 +123,8 @@ export const parcels: MapLayerModule = {
     if (typeof feature.id !== "number") return;
     if (offer.isSelecting()) {
       const { number, area } = feature.properties;
-      if (typeof number === "string" && typeof area === "number") {
-        offer.toggle({ id: feature.id, number, area });
+      if (typeof area === "number") {
+        offer.toggle({ id: feature.id, number: typeof number === "string" ? number : null, area });
       }
       return;
     }
