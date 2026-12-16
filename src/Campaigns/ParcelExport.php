@@ -15,6 +15,7 @@ use Viagem\Acquisition\AcquisitionStatus;
 final readonly class ParcelExport
 {
     private const array COLUMNS = [
+        'id_ruian',
         'parcelni_cislo',
         'kmenove_cislo',
         'poddeleni',
@@ -47,11 +48,10 @@ final readonly class ParcelExport
 
         fwrite($file, "\u{FEFF}");
         $rows = [
-            ['id_ruian', ...self::COLUMNS],
-            ...array_map(static fn(array $parcel): array => [
-                $parcel['id'],
-                ...array_values(self::properties($parcel)),
-            ], $this->parcels->find($ids)),
+            self::COLUMNS,
+            ...array_map(static fn(array $parcel): array => array_values(self::properties(
+                $parcel,
+            )), $this->parcels->find($ids)),
         ];
         foreach ($rows as $row) {
             fputcsv($file, $row, separator: ';', escape: '', eol: "\r\n");
@@ -63,7 +63,7 @@ final readonly class ParcelExport
     }
 
     /**
-     * A GeoJSON FeatureCollection per RFC 7946. The feature id is the RÚIAN id.
+     * A GeoJSON FeatureCollection per RFC 7946. The RÚIAN id is the feature id and a property.
      *
      * @param list<int> $ids RÚIAN ids
      */
@@ -91,6 +91,7 @@ final readonly class ParcelExport
     private static function properties(array $parcel): array
     {
         return array_combine(self::COLUMNS, [
+            $parcel['id'],
             $parcel['label'],
             $parcel['number'],
             $parcel['subdivision'],

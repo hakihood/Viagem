@@ -166,6 +166,7 @@ it('exports a selection as GeoJSON in WGS 84', function (): void {
     $field = $collection['features'][1];
     expect($field['type'])->toBe('Feature');
     expect($field['properties'])->toBe([
+        'id_ruian' => FIELD_PARCEL,
         'parcelni_cislo' => '1726/1',
         'kmenove_cislo' => 1_726,
         'poddeleni' => 1,
