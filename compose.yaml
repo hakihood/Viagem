@@ -17,6 +17,9 @@ x-app-environment: &app-environment
 services:
   db:
     image: postgis/postgis:18-3.7
+    # A pg_isready that the healthcheck timed out stays behind as a child of PID 1. Without
+    # an init that reaps it, Postgres as PID 1 sees the exit and restarts.
+    init: true
     environment:
       POSTGRES_DB: ${DB_NAME:-viagem}
       POSTGRES_USER: ${DB_USER:-viagem}
