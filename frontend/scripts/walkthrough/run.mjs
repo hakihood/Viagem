@@ -25,6 +25,36 @@ const PARCEL = 1_762_046_604;
 /** 1042/16 in KÚ Jičín, an ovocný sad with three bonitované díly in the fixture. */
 const ORCHARD = 1_761_072_604;
 
+/**
+ * Seven fields north of Jičín in the fixture and a lasso around them, as in e2e/campaign.spec.ts.
+ * On the full okres the lasso takes the same fields.
+ */
+const FIELDS = {
+  centre: [15.389, 50.44565],
+  zoom: 16,
+  lasso: [
+    [15.3885, 50.444],
+    [15.3895, 50.444],
+    [15.3895, 50.4473],
+    [15.3885, 50.4473],
+  ],
+};
+
+/** @param {number} latitude */
+function mercator(latitude) {
+  return Math.log(Math.tan(Math.PI / 4 + (latitude * Math.PI) / 360)) / (2 * Math.PI);
+}
+
+/** Where a place of FIELDS is on the screen, in web mercator with tiles of 512 px as MapLibre has it. */
+function onScreen(page, [longitude, latitude]) {
+  const { width, height } = page.viewportSize();
+  const world = 512 * 2 ** FIELDS.zoom;
+  return {
+    x: width / 2 + ((longitude - FIELDS.centre[0]) / 360) * world,
+    y: height / 2 - (mercator(latitude) - mercator(FIELDS.centre[1])) * world,
+  };
+}
+
 const SCREENS = {
   desktop: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 },
   mobile: devices["Pixel 7"],
@@ -130,8 +160,49 @@ const ADMIN_STEPS = [
     name: "admin-tools",
     caption: "Admin filters and blocks",
     run: async (page) => {
-      await page.getByRole("button", { name: "Admin" }).click();
+      await page.getByRole("button", { name: "Admin", exact: true }).click();
       await page.getByRole("region", { name: "Nástroje admina" }).waitFor();
+    },
+  },
+  {
+    name: "admin-selection",
+    caption: "Parcels selected with the lasso",
+    run: async (page) => {
+      await page.goto(`/mapa#${FIELDS.zoom}/${FIELDS.centre[1]}/${FIELDS.centre[0]}`);
+      await mapSettled(page);
+      await page.getByRole("button", { name: "Vybrat parcely" }).click();
+      const panel = page.getByRole("article", { name: "Výběr parcel" });
+      await panel.getByRole("button", { name: "Laso" }).click();
+      await page.getByTestId("lasso").waitFor();
+      const [start, ...rest] = FIELDS.lasso.map((point) => onScreen(page, point));
+      await page.mouse.move(start.x, start.y);
+      await page.mouse.down();
+      for (const { x, y } of rest) {
+        // oxlint-disable-next-line no-await-in-loop -- one stroke
+        await page.mouse.move(x, y, { steps: 10 });
+      }
+      await page.mouse.up();
+      await panel.getByRole("heading", { name: /^Vybráno \d+ parcel/ }).waitFor();
+      await mapSettled(page);
+    },
+  },
+  {
+    name: "admin-campaign",
+    caption: "A kampaň made of the selection",
+    run: async (page) => {
+      await page.getByRole("button", { name: "Vytvořit kampaň" }).click();
+      await page.waitForURL(/\/admin\/kampane\/\d+$/);
+      await page.getByTestId("message").waitFor();
+    },
+  },
+  {
+    name: "admin-acquisition",
+    caption: "Parcels coloured by stav výkupu",
+    run: async (page) => {
+      await page.goto(`/mapa#${FIELDS.zoom}/${FIELDS.centre[1]}/${FIELDS.centre[0]}`);
+      await page.getByRole("button", { name: "Admin", exact: true }).click();
+      await page.getByRole("checkbox", { name: "Barvit podle stavu výkupu" }).check();
+      await mapSettled(page);
     },
   },
 ];
