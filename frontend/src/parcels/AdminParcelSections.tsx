@@ -8,6 +8,7 @@ import {
   fetchAdminParcel,
   fetchCadastre,
 } from "../admin/insightApi";
+import { callsNote } from "./callsNote";
 
 const whole = new Intl.NumberFormat("cs-CZ");
 const crowns = new Intl.NumberFormat("cs-CZ", {
@@ -177,10 +178,7 @@ function Cadastre({ lookup }: { lookup: CadastreLookup | "failed" | null }) {
       <p className="text-sm text-black/60">
         Z REST API katastru
         {lookup.dataAsOf !== null && `, stav k ${dataDate.format(new Date(lookup.dataAsOf))}`}.
-        {lookup.callsMade !== null &&
-          (lookup.callLimit === null
-            ? ` Klíč v aktuálním období použil ${whole.format(lookup.callsMade)} volání.`
-            : ` Zbývá ${whole.format(Math.max(0, lookup.callLimit - lookup.callsMade))} z ${whole.format(lookup.callLimit)} volání.`)}
+        {callsNote(lookup)}
       </p>
     </>
   );

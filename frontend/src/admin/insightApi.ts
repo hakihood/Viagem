@@ -49,6 +49,8 @@ export interface CadastreLookup {
   plombs: { type: string; number: number; year: number; office: number }[];
   callsMade: number | null;
   callLimit: number | null;
+  /** When the number of calls was read, up to 24 hours ago for a kept answer. */
+  callsAsOf: string | null;
   dataAsOf: string | null;
   url: string;
   fallbackUrl: string;

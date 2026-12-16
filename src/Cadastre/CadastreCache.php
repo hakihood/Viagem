@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Viagem\Cadastre;
 
 use DateInterval;
+use DateTimeImmutable;
 use PDO;
 use Viagem\Kernel\Clock;
 
@@ -25,13 +26,15 @@ final readonly class CadastreCache
     public function lookup(int $parcelId): ?CadastreLookup
     {
         $statement = $this->pdo->prepare('
-            SELECT result FROM cadastre_lookup WHERE parcel_id = :id AND fetched_at > :since
+            SELECT result, fetched_at FROM cadastre_lookup WHERE parcel_id = :id AND fetched_at > :since
         ');
         $statement->execute(['id' => $parcelId, 'since' => $this->since()]);
-        $result = $statement->fetchColumn();
-        if (!is_string($result)) {
+        /** @var array{result: string, fetched_at: string}|false $stored */
+        $stored = $statement->fetch(PDO::FETCH_ASSOC);
+        if ($stored === false) {
             return null;
         }
+        $result = $stored['result'];
         /** @var array{status: string, ownershipSheet: int|null, plombs: list<Plomb>, callsMade: int|null, dataAsOf: string|null} $row */
         $row = json_decode($result, associative: true, flags: JSON_THROW_ON_ERROR);
 
@@ -40,12 +43,16 @@ final readonly class CadastreCache
             $row['ownershipSheet'],
             $row['plombs'],
             $row['dataAsOf'],
-            new ApiCalls($row['callsMade']),
+            new ApiCalls($row['callsMade'], madeAt: new DateTimeImmutable($stored['fetched_at'])->format(DATE_ATOM)),
         );
     }
 
-    public function keepLookup(int $parcelId, CadastreLookup $lookup): void
+    /**
+     * @return string the time it was kept
+     */
+    public function keepLookup(int $parcelId, CadastreLookup $lookup): string
     {
+        $now = $this->clock->now()->format(DATE_ATOM);
         $this->pdo
             ->prepare('
             INSERT INTO cadastre_lookup (parcel_id, result, fetched_at) VALUES (:id, :result, :now)
@@ -60,8 +67,10 @@ final readonly class CadastreCache
                     'callsMade' => $lookup->calls->made,
                     'dataAsOf' => $lookup->dataAsOf,
                 ], JSON_THROW_ON_ERROR),
-                'now' => $this->clock->now()->format(DATE_ATOM),
+                'now' => $now,
             ]);
+
+        return $now;
     }
 
     public function callLimit(): ?int
