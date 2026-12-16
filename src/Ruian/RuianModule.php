@@ -73,7 +73,15 @@ final class RuianModule implements Module
             ),
         );
         $container->set(ParcelListeners::class, static fn(): ParcelListeners => new ParcelListeners());
-        $container->set(AfterImport::class, static fn(): AfterImport => new AfterImport());
+        $container->set(
+            ParcelPublishing::class,
+            static fn(Container $c): ParcelPublishing => new ParcelPublishing(
+                $c->get(RuianStore::class),
+                $c->get(Datasets::class),
+                $c->get(ParcelListeners::class),
+                $c->get(TileStore::class),
+            ),
+        );
         $layers = $container->get(TileLayers::class);
         $layers->add(ParcelTileLayer::create());
         $layers->add(BoundaryTileLayer::municipalities());
@@ -94,19 +102,12 @@ final class RuianModule implements Module
         return [
             new ImportCommand(
                 static fn(): DistrictImport => $container->get(DistrictImport::class),
-                static fn(): RuianStore => $container->get(RuianStore::class),
-                static fn(): ParcelListeners => $container->get(ParcelListeners::class),
-                static fn(): TileStore => $container->get(TileStore::class),
-                static fn(): AfterImport => $container->get(AfterImport::class),
-                static fn(): Datasets => $container->get(Datasets::class),
+                static fn(): ParcelPublishing => $container->get(ParcelPublishing::class),
                 $district,
             ),
             new SyncCommand(
                 static fn(): ChangeSync => $container->get(ChangeSync::class),
-                static fn(): RuianStore => $container->get(RuianStore::class),
-                static fn(): ParcelListeners => $container->get(ParcelListeners::class),
-                static fn(): TileStore => $container->get(TileStore::class),
-                static fn(): Datasets => $container->get(Datasets::class),
+                static fn(): ParcelPublishing => $container->get(ParcelPublishing::class),
                 $district,
             ),
         ];

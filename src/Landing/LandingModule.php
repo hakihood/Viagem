@@ -31,7 +31,7 @@ final class LandingModule implements Module
                 $c->get(Environment::class)->get('MAP_DATA_DIRECTORY', self::DIRECTORY),
             ),
         );
-        $container->get(ParcelListeners::class)->add(static function () use ($container): void {
+        $container->get(ParcelListeners::class)->derive(static function () use ($container): void {
             $container->get(ParcelMosaic::class)->draw();
         });
     }

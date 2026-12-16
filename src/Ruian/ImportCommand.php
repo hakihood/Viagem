@@ -12,8 +12,6 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
-use Viagem\Platform\Datasets;
-use Viagem\Tiles\TileStore;
 
 #[AsCommand(
     name: 'ruian:import',
@@ -23,22 +21,12 @@ final class ImportCommand extends Command
 {
     /**
      * @param Closure(): DistrictImport $import
-     * @param Closure(): RuianStore $store
-     * @param Closure(): ParcelListeners $listeners
-     * @param Closure(): TileStore $tiles
-     * @param Closure(): AfterImport $afterImport
-     * @param Closure(): Datasets $datasets
+     * @param Closure(): ParcelPublishing $publishing
      * @param string $defaultDistrict the okres to import when --district is not given
-     *
-     * @mago-expect lint:excessive-parameter-list the dependencies of a command, each one a closure that builds it late
      */
     public function __construct(
         private readonly Closure $import,
-        private readonly Closure $store,
-        private readonly Closure $listeners,
-        private readonly Closure $tiles,
-        private readonly Closure $afterImport,
-        private readonly Closure $datasets,
+        private readonly Closure $publishing,
         private readonly string $defaultDistrict,
     ) {
         parent::__construct();
@@ -77,27 +65,24 @@ final class ImportCommand extends Command
         /** @var string $district */
         $district = $input->getOption('district');
 
-        ($this->store)()->exclusively(function () use ($district, $municipalities, $date, $output): void {
-            $datasets = ($this->datasets)();
-            // Until the tiles are built, the next sync must not take them for current.
-            $datasets->forget(RuianModule::TILES_DATASET);
-            ($this->import)()->run(
-                (int) $district,
-                array_map(intval(...), $municipalities),
-                new DateTimeImmutable($date),
-                static function (string $line) use ($output): void {
-                    $output->writeln($line);
-                },
-            );
-            ($this->listeners)()->parcelsChanged();
-            $output->writeln(sprintf('%d tiles are live.', ($this->tiles)()->rebuild()));
-            $dataDay = $datasets->date('ruian');
-            if ($dataDay instanceof DateTimeImmutable) {
-                $datasets->record(RuianModule::TILES_DATASET, $dataDay);
-            }
-        });
-        // Outside the lock: the basemap comes from the network and touches no parcels.
-        ($this->afterImport)()->run($output);
+        $log = static function (string $line) use ($output): void {
+            $output->writeln($line);
+        };
+
+        ($this->publishing)()->publish(
+            function () use ($district, $municipalities, $date, $log): bool {
+                ($this->import)()->run(
+                    (int) $district,
+                    array_map(intval(...), $municipalities),
+                    new DateTimeImmutable($date),
+                    $log,
+                );
+
+                // An import replaces whole obce, so it always counts as a change, also with --municipality.
+                return true;
+            },
+            $log,
+        );
 
         return Command::SUCCESS;
     }

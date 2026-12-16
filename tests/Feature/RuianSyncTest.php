@@ -211,6 +211,23 @@ it('leaves the tiles alone when no change file is new', function (): void {
     expect($output)->toContain('No parcel changed')->and(sync_tile_template($app))->toBe($tiles);
 });
 
+it('keeps the live tiles when a change file touches none of our parcels', function (): void {
+    $app = sync_app('2026-12-02');
+    // Jičín alone, where the change file of 1 December adds, changes and deletes no parcel.
+    TestApp::importParcels($app);
+    $tiles = sync_tile_template($app);
+
+    $output = TestApp::run($app, ['command' => 'ruian:sync']);
+
+    expect($output)
+        ->toContain('20261201_ST_ZKSH.xml.zip: 0 parcels added, 0 updated, 0 deleted')
+        ->toContain('No parcel changed')
+        ->and(ruian_date($app))
+        ->toBe('2026-12-01')
+        ->and(sync_tile_template($app))
+        ->toBe($tiles);
+});
+
 it('rebuilds the tiles on the next sync when the first build failed', function (): void {
     /** @var SplQueue<true> $failures one entry for each build that is still to fail */
     $failures = new SplQueue();
@@ -233,7 +250,7 @@ it('rebuilds the tiles on the next sync when the first build failed', function (
 
         public function wire(Container $container): void
         {
-            $container->get(ParcelListeners::class)->add(function (): void {
+            $container->get(ParcelListeners::class)->derive(function (): void {
                 if (($this->fails)()) {
                     throw new RuntimeException('The build failed.');
                 }

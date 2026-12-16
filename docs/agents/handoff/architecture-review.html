@@ -1,0 +1,491 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Architecture review for Viagem</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script type="module">
+      import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+      mermaid.initialize({ startOnLoad: true, theme: "neutral", securityLevel: "loose" });
+    </script>
+    <style>
+      .deep { background: linear-gradient(135deg, #0f172a, #1e293b); color: #f8fafc; }
+      .tag { font-size: 0.7rem; letter-spacing: 0.05em; text-transform: uppercase; }
+      pre.mermaid { text-align: center; }
+      code { font-size: 0.85em; }
+    </style>
+  </head>
+  <body class="bg-stone-50 text-slate-900 font-sans">
+    <main class="max-w-5xl mx-auto px-6 py-12 space-y-12">
+      <header class="space-y-4">
+        <p class="tag text-slate-500">Architecture review · 16 December 2026 · commit f70c773</p>
+        <h1 class="font-serif text-4xl">Viagem, mapa parcel</h1>
+        <ul class="flex flex-wrap gap-x-6 gap-y-2 text-sm text-slate-600">
+          <li class="flex items-center gap-2"><span class="inline-block w-5 h-4 border border-slate-400 bg-white"></span>module</li>
+          <li class="flex items-center gap-2"><span class="inline-block w-5 border-t-2 border-dashed border-slate-500"></span>seam</li>
+          <li class="flex items-center gap-2"><span class="inline-block w-5 border-t-2 border-red-600"></span>leakage</li>
+          <li class="flex items-center gap-2"><span class="deep inline-block w-5 h-4 rounded-sm"></span>deep module</li>
+        </ul>
+        <nav class="text-sm">
+          <ol class="list-decimal pl-5 space-y-1">
+            <li><a class="underline" href="#c1">Publish a parcel change in one place</a> <span class="text-emerald-700">Strong</span></li>
+            <li><a class="underline" href="#c2">One module for a list of parcels with prices and totals</a> <span class="text-emerald-700">Strong</span></li>
+            <li><a class="underline" href="#c3">One owner for what a tap on a parcela means</a> <span class="text-emerald-700">Strong</span></li>
+            <li><a class="underline" href="#c4">One module for how parcels look on the map</a> <span class="text-amber-700">Worth exploring</span></li>
+            <li><a class="underline" href="#c5">The admin session behind every admin request</a> <span class="text-amber-700">Worth exploring</span></li>
+            <li><a class="underline" href="#c6">One seam for the three overlays</a> <span class="text-amber-700">Worth exploring</span></li>
+            <li><a class="underline" href="#c7">One way to fetch a source file</a> <span class="text-slate-500">Speculative</span></li>
+          </ol>
+        </nav>
+      </header>
+
+      <section id="candidates" class="space-y-10">
+        <!-- 1 -->
+        <article id="c1" class="rounded-xl border border-slate-200 bg-white p-6 space-y-5">
+          <div class="space-y-2">
+            <h2 class="font-serif text-2xl">1. Publish a parcel change in one place</h2>
+            <div class="flex gap-2">
+              <span class="tag rounded bg-emerald-100 text-emerald-900 px-2 py-1">Strong</span>
+              <span class="tag rounded bg-slate-100 text-slate-700 px-2 py-1">local-substitutable (Postgres)</span>
+            </div>
+          </div>
+          <p class="font-mono text-sm text-slate-600">
+            src/Ruian/ImportCommand.php · SyncCommand.php · ChangeSync.php · DistrictImport.php · ParcelListeners.php · AfterImport.php
+          </p>
+          <div class="grid md:grid-cols-2 gap-4">
+            <div class="rounded-lg border border-slate-200 bg-stone-50 p-4">
+              <p class="tag text-slate-500 mb-3">Before: the order lives in two commands</p>
+              <div class="grid grid-cols-2 gap-3 text-xs">
+                <ol class="space-y-1">
+                  <li class="font-semibold">ruian:import</li>
+                  <li class="border border-slate-300 bg-white p-1.5">take the lock</li>
+                  <li class="border border-red-500 bg-red-50 p-1.5">forget ruian-tiles</li>
+                  <li class="border border-slate-300 bg-white p-1.5">import</li>
+                  <li class="border border-red-500 bg-red-50 p-1.5">parcelsChanged()</li>
+                  <li class="border border-red-500 bg-red-50 p-1.5">rebuild tiles</li>
+                  <li class="border border-red-500 bg-red-50 p-1.5">record ruian-tiles</li>
+                  <li class="border border-slate-300 bg-white p-1.5">run AfterImport</li>
+                </ol>
+                <ol class="space-y-1">
+                  <li class="font-semibold">ruian:sync</li>
+                  <li class="border border-slate-300 bg-white p-1.5">take the lock</li>
+                  <li class="border border-slate-300 bg-white p-1.5">sync, maybe import</li>
+                  <li class="border border-slate-300 bg-white p-1.5">compare two dates</li>
+                  <li class="border border-red-500 bg-red-50 p-1.5">forget ruian-tiles</li>
+                  <li class="border border-red-500 bg-red-50 p-1.5">parcelsChanged()</li>
+                  <li class="border border-red-500 bg-red-50 p-1.5">rebuild tiles</li>
+                  <li class="border border-red-500 bg-red-50 p-1.5">record ruian-tiles</li>
+                </ol>
+              </div>
+              <p class="mt-3 text-xs text-slate-600">Red steps are the same knowledge written twice.</p>
+            </div>
+            <div class="rounded-lg border border-slate-200 bg-stone-50 p-4 flex flex-col">
+              <p class="tag text-slate-500 mb-3">After: commands parse options</p>
+              <div class="grid grid-cols-2 gap-3 text-xs">
+                <div class="border border-slate-300 bg-white p-2 text-center">ruian:import</div>
+                <div class="border border-slate-300 bg-white p-2 text-center">ruian:sync</div>
+              </div>
+              <div class="my-3 border-t-2 border-dashed border-slate-500"></div>
+              <div class="deep rounded-lg p-4 flex-1">
+                <p class="tag font-semibold">Parcel change publishing</p>
+                <ul class="mt-3 space-y-1.5 text-xs text-slate-300">
+                  <li>lock</li>
+                  <li>is anything due</li>
+                  <li>mark derived data stale</li>
+                  <li>redo what other modules derive</li>
+                  <li>rebuild tiles</li>
+                  <li>record how fresh they are</li>
+                  <li>basemap and terrain after an import</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+          <p><strong>Problem.</strong> The same ordering rules sit in two console command bodies, and the copies have drifted: only <code>ruian:import</code> runs <code>AfterImport</code>, though its docblock says "after every import from RÚIAN".</p>
+          <p><strong>Solution.</strong> One module owns everything between "here is data work to do" and "the new data are live". The commands keep options and output.</p>
+          <ul class="list-disc pl-5 text-sm space-y-1">
+            <li>Locality: freshness rules in one module</li>
+            <li>Leverage: one interface, both commands</li>
+            <li>ParcelListeners and AfterImport become internal</li>
+            <li>Tests hit rules, not console output</li>
+            <li>Flaky listener test module goes away</li>
+          </ul>
+          <p class="rounded bg-emerald-50 border border-emerald-200 p-3 text-sm">Fits ADR 0003 (one <code>TileStore::rebuild()</code>) and ADR 0008 (the data date is the only state). Neither needs reopening.</p>
+        </article>
+
+        <!-- 2 -->
+        <article id="c2" class="rounded-xl border border-slate-200 bg-white p-6 space-y-5">
+          <div class="space-y-2">
+            <h2 class="font-serif text-2xl">2. One module for a list of parcels with prices and totals</h2>
+            <div class="flex gap-2">
+              <span class="tag rounded bg-emerald-100 text-emerald-900 px-2 py-1">Strong</span>
+              <span class="tag rounded bg-slate-100 text-slate-700 px-2 py-1">local-substitutable (Postgres)</span>
+            </div>
+          </div>
+          <p class="font-mono text-sm text-slate-600">
+            src/Campaigns/SelectedParcels.php · src/Campaigns/Totals.php · src/Offers/AdminOfferHandler.php · src/Offers/SaleOffers.php · src/Valuation/ParcelValuation.php · src/Valuation/ParcelAttributes.php
+          </p>
+          <div class="grid md:grid-cols-2 gap-4">
+            <div class="rounded-lg border border-slate-200 bg-stone-50 p-4">
+              <p class="tag text-slate-500 mb-3">Before: the price rule is written three times</p>
+              <pre class="mermaid">
+flowchart TB
+  K["Kampaň: SelectedParcels + Totals"]
+  N["Nabídka: AdminOfferHandler"]
+  M["Admin map: ParcelAttributes"]
+  V["ParcelValuation"]
+  T[("bpej_part, bpej_price")]
+  N -->|"one query per parcel"| V
+  V --> T
+  M --> T
+  K -->|"own price SQL"| T
+  K -.->|"PRICED_LAND_TYPES"| V
+  linkStyle 3,4 stroke:#dc2626,stroke-width:2px
+              </pre>
+            </div>
+            <div class="rounded-lg border border-slate-200 bg-stone-50 p-4">
+              <p class="tag text-slate-500 mb-3">After: ids in, parcels and totals out</p>
+              <pre class="mermaid">
+flowchart TB
+  K["Kampaň"]
+  N["Nabídka k prodeji: pořadí, podíl"]
+  M["Admin map"]
+  P["Parcels by id: facts, cancelled, totals"]
+  V["Valuation: price of one, some or all"]
+  T[("bpej_part, bpej_price")]
+  K --> P
+  N --> P
+  P --> V
+  M --> V
+  V --> T
+  classDef deep fill:#0f172a,color:#f8fafc,stroke:#0f172a
+  class P,V deep
+              </pre>
+            </div>
+          </div>
+          <p><strong>Problem.</strong> Offers and Campaigns each compute the same totals, and they disagree on parcels the cadastre cancelled.</p>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+              <thead><tr class="text-left text-slate-500"><th class="font-normal py-1">Cancelled parcela</th><th class="font-normal">Nabídka k prodeji</th><th class="font-normal">Kampaň</th></tr></thead>
+              <tbody>
+                <tr class="border-t border-slate-200"><td class="py-1">in <code>count</code></td><td class="text-red-700">included</td><td>left out, own <code>cancelled</code> field</td></tr>
+                <tr class="border-t border-slate-200"><td class="py-1">in <code>undetermined</code></td><td class="text-red-700">included, so the UI says the BPEJ price cannot be determined</td><td>left out</td></tr>
+                <tr class="border-t border-slate-200"><td class="py-1">queries for prices</td><td>one per parcela</td><td>one in all</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p><strong>Solution.</strong> Move the parcel list that is now private to Campaigns behind one interface used by both, and let Valuation answer for many parcels so its tables and druhy pozemku stay inside it.</p>
+          <ul class="list-disc pl-5 text-sm space-y-1">
+            <li>Locality: a vyhláška change edits one module</li>
+            <li>Leverage: one interface, two callers today</li>
+            <li>Cancelled parcels get one meaning</li>
+            <li>Price edge cases tested once</li>
+            <li>Offer detail drops its query loop</li>
+          </ul>
+        </article>
+
+        <!-- 3 -->
+        <article id="c3" class="rounded-xl border border-slate-200 bg-white p-6 space-y-5">
+          <div class="space-y-2">
+            <h2 class="font-serif text-2xl">3. One owner for what a tap on a parcela means</h2>
+            <div class="flex gap-2">
+              <span class="tag rounded bg-emerald-100 text-emerald-900 px-2 py-1">Strong</span>
+              <span class="tag rounded bg-slate-100 text-slate-700 px-2 py-1">in-process</span>
+            </div>
+          </div>
+          <p class="font-mono text-sm text-slate-600">
+            frontend/src/routes/MapPage.tsx · map/MapView.tsx · map/layers/types.ts · map/layers/parcels.ts · parcels/openParcel.tsx · parcels/SearchBox.tsx · admin/SelectionPanel.tsx
+          </p>
+          <div class="grid md:grid-cols-2 gap-4">
+            <div class="rounded-lg border border-slate-200 bg-stone-50 p-4">
+              <p class="tag text-slate-500 mb-3">Before: five pieces of state, two ways in</p>
+              <pre class="mermaid">
+flowchart TB
+  Tap["Tap on the map"] --> L["parcels.onClick"]
+  S["SearchBox"] --> O["openParcel"]
+  U["Shared URL"] --> O
+  L -->|"isSelecting?"| MP["MapPage: selection, offerSent, picking, pick ref, selecting ref"]
+  L --> O
+  O --> SC["sheetContent"]
+  MP --> Sheet["Bottom sheet"]
+  SC -->|"hidden while selecting"| Sheet
+  linkStyle 1,2,7 stroke:#dc2626,stroke-width:2px
+              </pre>
+            </div>
+            <div class="rounded-lg border border-slate-200 bg-stone-50 p-4">
+              <p class="tag text-slate-500 mb-3">After: every way in asks the same module</p>
+              <pre class="mermaid">
+flowchart TB
+  Tap["Tap on the map"] --> M
+  S["SearchBox"] --> M
+  U["Shared URL"] --> M
+  M["Map mode: detail, nabídka or admin selection"]
+  M --> Sheet["Bottom sheet"]
+  M --> Marks["Marked parcels"]
+  classDef deep fill:#0f172a,color:#f8fafc,stroke:#0f172a
+  class M deep
+              </pre>
+            </div>
+          </div>
+          <p><strong>Problem.</strong> Three modes of the map are encoded in three state variables and two refs in <code>MapPage</code>, and only map taps check them. A parcela picked in the search during a nabídka opens behind the offer panel, then appears when the offer is closed.</p>
+          <p><strong>Solution.</strong> One module holds the current mode and decides what a chosen parcela does, whatever chose it. The page only renders the result.</p>
+          <ul class="list-disc pl-5 text-sm space-y-1">
+            <li>Locality: mode rules leave the page</li>
+            <li>Impossible mode mixes cannot be expressed</li>
+            <li>Modes get unit tests, today only e2e</li>
+            <li>A new mode adds one case</li>
+          </ul>
+          <p class="rounded bg-slate-50 border border-slate-200 p-3 text-sm">Keep: the admin selection stays a separate download, and changing the mode never rebuilds the map or its click routing.</p>
+        </article>
+
+        <!-- 4 -->
+        <article id="c4" class="rounded-xl border border-slate-200 bg-white p-6 space-y-5">
+          <div class="space-y-2">
+            <h2 class="font-serif text-2xl">4. One module for how parcels look on the map</h2>
+            <div class="flex gap-2">
+              <span class="tag rounded bg-amber-100 text-amber-900 px-2 py-1">Worth exploring</span>
+              <span class="tag rounded bg-slate-100 text-slate-700 px-2 py-1">in-process</span>
+            </div>
+          </div>
+          <p class="font-mono text-sm text-slate-600">
+            frontend/src/map/layers/parcels.ts · map/threeD.ts · map/ThreeDControl.tsx · admin/acquisitionLayer.ts · admin/parcelFill.ts · admin/adminFilter.ts · admin/SelectionPanel.tsx · routes/MapPage.tsx
+          </p>
+          <div class="grid md:grid-cols-2 gap-4">
+            <div class="rounded-lg border border-slate-200 bg-stone-50 p-4">
+              <p class="tag text-slate-500 mb-3">Before: who writes and who reads each feature state</p>
+              <table class="w-full text-xs">
+                <thead><tr class="text-left text-slate-500"><th class="font-normal pb-1">State</th><th class="font-normal pb-1">Written in</th><th class="font-normal pb-1">Read in</th></tr></thead>
+                <tbody>
+                  <tr class="border-t border-slate-200"><td class="py-1.5 font-mono">price</td><td class="text-red-700">MapPage</td><td class="text-red-700">adminFilter, threeD</td></tr>
+                  <tr class="border-t border-slate-200"><td class="py-1.5 font-mono">classes, bpej</td><td class="text-red-700">MapPage</td><td class="text-red-700">adminFilter</td></tr>
+                  <tr class="border-t border-slate-200"><td class="py-1.5 font-mono">acquisition</td><td>acquisitionLayer</td><td>acquisitionLayer</td></tr>
+                  <tr class="border-t border-slate-200"><td class="py-1.5 font-mono">picked</td><td>SelectionPanel</td><td>SelectionPanel</td></tr>
+                </tbody>
+              </table>
+              <p class="tag text-slate-500 mt-4 mb-2">The id "parcels-fill" is spelled out in</p>
+              <div class="flex flex-wrap gap-1.5 text-xs">
+                <span class="border border-slate-300 bg-white px-2 py-1">layers/parcels</span>
+                <span class="border border-red-500 bg-red-50 px-2 py-1">MapView</span>
+                <span class="border border-red-500 bg-red-50 px-2 py-1">parcelUnderTap</span>
+                <span class="border border-red-500 bg-red-50 px-2 py-1">acquisitionLayer</span>
+                <span class="border border-red-500 bg-red-50 px-2 py-1">parcelFill</span>
+              </div>
+            </div>
+            <div class="rounded-lg border border-slate-200 bg-stone-50 p-4 flex flex-col">
+              <p class="tag text-slate-500 mb-3">After: callers say what to show</p>
+              <div class="grid grid-cols-2 gap-2 text-xs text-center">
+                <div class="border border-slate-300 bg-white p-2">filter chips</div>
+                <div class="border border-slate-300 bg-white p-2">admin filter</div>
+                <div class="border border-slate-300 bg-white p-2">stav výkupu colours</div>
+                <div class="border border-slate-300 bg-white p-2">3D heights</div>
+              </div>
+              <div class="my-3 border-t-2 border-dashed border-slate-500"></div>
+              <div class="deep rounded-lg p-4 flex-1">
+                <p class="tag font-semibold">Parcel appearance</p>
+                <ul class="mt-3 space-y-1.5 text-xs text-slate-300">
+                  <li>layer ids and feature state names</li>
+                  <li>loads the admin prices when something needs them</li>
+                  <li>combines colour, dimming and height</li>
+                  <li>cleans up when a mode ends</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+          <p><strong>Problem.</strong> Each feature paints the parcels on its own, so combinations break. Price 3D once stayed flat because only the admin filter loaded prices (902b104, 5 files), and raised parcels still ignore the stav výkupu colours.</p>
+          <p><strong>Solution.</strong> One module takes the wanted appearance and works out colours, dimming, heights and the data they need.</p>
+          <ul class="list-disc pl-5 text-sm space-y-1">
+            <li>Locality: combinations resolved in one module</li>
+            <li>"Load prices first" stops being caller knowledge</li>
+            <li>Combinations testable without a browser</li>
+          </ul>
+          <p class="rounded bg-slate-50 border border-slate-200 p-3 text-sm">Keep: marks start with a filter that matches nothing, and the public never downloads admin code (ADR 0004, ADR 0009).</p>
+        </article>
+
+        <!-- 5 -->
+        <article id="c5" class="rounded-xl border border-slate-200 bg-white p-6 space-y-5">
+          <div class="space-y-2">
+            <h2 class="font-serif text-2xl">5. The admin session behind every admin request</h2>
+            <div class="flex gap-2">
+              <span class="tag rounded bg-amber-100 text-amber-900 px-2 py-1">Worth exploring</span>
+              <span class="tag rounded bg-slate-100 text-slate-700 px-2 py-1">in-process + HTTP to our own server</span>
+            </div>
+          </div>
+          <p class="font-mono text-sm text-slate-600">
+            frontend/src/admin/adminRequest.ts · api.ts · campaignApi.ts · insightApi.ts · acquisition.ts · useAdminSession.ts · AdminContext.ts · parcels/api.ts · offers/api.ts
+          </p>
+          <div class="grid md:grid-cols-2 gap-4">
+            <div class="rounded-lg border border-slate-200 bg-stone-50 p-4">
+              <p class="tag text-slate-500 mb-3">Before: interface as tall as the implementation</p>
+              <div class="flex items-end justify-center gap-6 h-56">
+                <div class="w-32 h-48 border-2 border-red-500 bg-red-50 p-2 text-xs">
+                  <p class="tag font-semibold">Interface</p>
+                  <p class="mt-2">CSRF token passed to 8 functions</p>
+                  <p class="mt-1"><code>csrfToken ?? ""</code> at 4 call sites</p>
+                  <p class="mt-1">"logged in?" worked out on 4 pages</p>
+                </div>
+                <div class="w-32 h-48 border border-slate-400 bg-white p-2 text-xs">
+                  <p class="tag font-semibold">Implementation</p>
+                  <p class="mt-2">4 JSON readers</p>
+                  <p class="mt-1">5 copies of <code>isObject</code></p>
+                  <p class="mt-1">a 401 looks like any failure</p>
+                </div>
+              </div>
+            </div>
+            <div class="rounded-lg border border-slate-200 bg-stone-50 p-4">
+              <p class="tag text-slate-500 mb-3">After: short interface, tall implementation</p>
+              <div class="flex items-end justify-center gap-6 h-56">
+                <div class="w-32 h-16 border border-slate-400 bg-white p-2 text-xs">
+                  <p class="tag font-semibold">Interface</p>
+                  <p class="mt-1">read, change, who</p>
+                </div>
+                <div class="deep w-32 h-52 rounded p-2 text-xs">
+                  <p class="tag font-semibold">Implementation</p>
+                  <ul class="mt-2 space-y-1.5 text-slate-300">
+                    <li>CSRF token</li>
+                    <li>shape checks</li>
+                    <li>expired session</li>
+                    <li>error meaning</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+          <p><strong>Problem.</strong> Every caller carries the CSRF token by hand, and nothing notices an expired session. After 12 hours (ADR 0006) the admin sees "Stav výkupu se nepodařilo uložit." with no hint to log in again.</p>
+          <p><strong>Solution.</strong> One module knows the session, adds the token and turns a 401 into "logged out" for the whole page.</p>
+          <ul class="list-disc pl-5 text-sm space-y-1">
+            <li>Leverage: eight functions lose a parameter</li>
+            <li>Locality: expiry handled once</li>
+            <li>Request rules get their first tests</li>
+          </ul>
+        </article>
+
+        <!-- 6 -->
+        <article id="c6" class="rounded-xl border border-slate-200 bg-white p-6 space-y-5">
+          <div class="space-y-2">
+            <h2 class="font-serif text-2xl">6. One seam for the three overlays</h2>
+            <div class="flex gap-2">
+              <span class="tag rounded bg-amber-100 text-amber-900 px-2 py-1">Worth exploring</span>
+              <span class="tag rounded bg-slate-100 text-slate-700 px-2 py-1">local-substitutable (Postgres)</span>
+            </div>
+          </div>
+          <p class="font-mono text-sm text-slate-600">
+            src/Overlays/ImportCommand.php · Importers.php · LpisImporter.php · FloodZoneImporter.php · ProtectedAreaImporter.php · ImportedArea.php
+          </p>
+          <div class="grid md:grid-cols-2 gap-4">
+            <div class="rounded-lg border border-slate-200 bg-stone-50 p-4 space-y-2 text-xs">
+              <p class="tag text-slate-500 mb-3">Before: three shapes for one idea</p>
+              <div class="border border-red-500 bg-red-50 p-2"><strong>ImportCommand</strong> knows every shape, every dataset name and whose date is whose</div>
+              <div class="grid grid-cols-3 gap-2">
+                <div class="border border-slate-300 bg-white p-2"><strong>LPIS</strong><br />takes a date<br />returns a count</div>
+                <div class="border border-slate-300 bg-white p-2"><strong>Q100</strong><br />takes nothing<br />returns a date</div>
+                <div class="border border-slate-300 bg-white p-2"><strong>Chráněná území</strong><br />takes nothing<br />returns a count</div>
+              </div>
+              <div class="grid grid-cols-3 gap-2 text-slate-600">
+                <div class="border border-slate-200 p-2">transaction, delete, rollback</div>
+                <div class="border border-slate-200 p-2">transaction, delete, clip, rollback</div>
+                <div class="border border-slate-200 p-2">transaction, delete, clip, rollback</div>
+              </div>
+            </div>
+            <div class="rounded-lg border border-slate-200 bg-stone-50 p-4 text-xs flex flex-col">
+              <p class="tag text-slate-500 mb-3">After: three adapters at a real seam</p>
+              <div class="deep rounded-lg p-4">
+                <p class="tag font-semibold">Overlay import</p>
+                <p class="mt-2 text-slate-300">replace in one transaction, clip to the imported obce, record the date, tiles</p>
+              </div>
+              <div class="my-3 border-t-2 border-dashed border-slate-500"></div>
+              <div class="grid grid-cols-3 gap-2 text-center">
+                <div class="border border-slate-300 bg-white p-2">LPIS rows</div>
+                <div class="border border-slate-300 bg-white p-2">Q100 rows</div>
+                <div class="border border-slate-300 bg-white p-2">WFS rows</div>
+              </div>
+            </div>
+          </div>
+          <p><strong>Problem.</strong> If Q100 fails after LPIS is saved, the app already states the new LPIS date while the map still draws the old tiles. Nothing marks them stale.</p>
+          <p><strong>Solution.</strong> Each overlay only yields its rows and the day they describe. Replacing, clipping, dating and publishing happen once.</p>
+          <ul class="list-disc pl-5 text-sm space-y-1">
+            <li>Three adapters justify the seam</li>
+            <li>Delete <code>Importers</code>, a bag of three</li>
+            <li>Partial failure becomes testable</li>
+            <li>Reuses the publishing from candidate 1</li>
+          </ul>
+        </article>
+
+        <!-- 7 -->
+        <article id="c7" class="rounded-xl border border-slate-200 bg-white p-6 space-y-5">
+          <div class="space-y-2">
+            <h2 class="font-serif text-2xl">7. One way to fetch a source file</h2>
+            <div class="flex gap-2">
+              <span class="tag rounded bg-slate-200 text-slate-800 px-2 py-1">Speculative</span>
+              <span class="tag rounded bg-slate-100 text-slate-700 px-2 py-1">ports &amp; adapters</span>
+            </div>
+          </div>
+          <p class="font-mono text-sm text-slate-600">
+            src/Ruian/VfrSource.php · src/Ruian/DistrictCatalogue.php · src/Overlays/SourceFile.php · src/Overlays/ProtectedAreaSource.php
+          </p>
+          <div class="grid md:grid-cols-2 gap-4">
+            <div class="rounded-lg border border-slate-200 bg-stone-50 p-4">
+              <p class="tag text-slate-500 mb-3">Before: the same fork four times</p>
+              <pre class="mermaid">
+flowchart LR
+  A["VfrSource"] --> D{"is_dir?"}
+  B["DistrictCatalogue"] --> E{"is_dir?"}
+  C["SourceFile"] --> F{"is_dir?"}
+  G["ProtectedAreaSource"] --> H{"is_dir?"}
+  D --> X["own curl"]
+  E --> X2["own curl"]
+  F --> X3["own curl"]
+  H --> X4["own curl"]
+  classDef leak stroke:#dc2626,stroke-width:2px
+  class X,X2,X3,X4 leak
+              </pre>
+            </div>
+            <div class="rounded-lg border border-slate-200 bg-stone-50 p-4">
+              <p class="tag text-slate-500 mb-3">After: two adapters, one seam</p>
+              <pre class="mermaid">
+flowchart LR
+  A["VfrSource"] --> S
+  B["DistrictCatalogue"] --> S
+  C["SourceFile"] --> S
+  G["ProtectedAreaSource"] --> S
+  S["Source files"] -.-> H["HTTP"]
+  S -.-> D["Directory"]
+  classDef deep fill:#0f172a,color:#f8fafc,stroke:#0f172a
+  class S deep
+              </pre>
+            </div>
+          </div>
+          <p><strong>Problem.</strong> Tests always take the directory path, so the production downloads run untested, including the rule "404 means no changes that day" the nightly sync depends on.</p>
+          <p><strong>Solution.</strong> One module hands over a local copy and tells a missing file from a failed download. The callers keep their own file names and paging.</p>
+          <ul class="list-disc pl-5 text-sm space-y-1">
+            <li>Two adapters already exist</li>
+            <li>One HTTP stub covers four sources</li>
+            <li>Little gain until a source changes</li>
+          </ul>
+        </article>
+      </section>
+
+      <section class="rounded-xl border border-red-200 bg-white p-6 space-y-4">
+        <h2 class="font-serif text-2xl">Defects seen on the way</h2>
+        <p class="text-sm text-slate-600">Read from the code, not reproduced. Each can be fixed without a refactor.</p>
+        <ul class="list-disc pl-5 text-sm space-y-2">
+          <li><strong>The sync rebuilds all tiles even when no parcela changed.</strong> <code>ChangeSync.php:85</code> moves the data date for every applied change file, so the date check in <code>SyncCommand.php:74</code> never matches afterwards. <code>ChangeCounts::any()</code> has no effect. The existing test covers only "no new file".</li>
+          <li><strong>Migrations and the RÚIAN import share one lock number.</strong> <code>Migrator.php:17</code> and <code>RuianStore.php:22</code> both use 72616701. An app container that restarts during an import waits for it before it starts serving.</li>
+          <li><strong>Search during a nabídka k prodeji opens a hidden detail.</strong> See candidate 3.</li>
+          <li><strong>A cancelled parcela in a nabídka is counted as "price cannot be determined".</strong> See candidate 2.</li>
+        </ul>
+      </section>
+
+      <section class="rounded-xl border border-slate-200 bg-white p-6 space-y-3">
+        <h2 class="font-serif text-2xl">Already deep, leave alone</h2>
+        <p class="text-sm text-slate-700">TileStore with TileLayer, CadastreGateway, AdminOnly on the server, RuianStore, Search, AcquisitionStatuses, the Shapefile reader, the click dispatcher and the layer choice. Small interfaces, a lot behind them.</p>
+      </section>
+
+      <section id="top-recommendation" class="deep rounded-xl p-8 space-y-3">
+        <p class="tag text-slate-300">Top recommendation</p>
+        <h2 class="font-serif text-3xl">Publish a parcel change in one place</h2>
+        <p class="text-slate-200">It runs unattended every night, its order is written twice, the copies have already drifted, and one of the defects above lives exactly there. Candidate 6 then reuses it.</p>
+        <a class="inline-block underline" href="#c1">Go to candidate 1</a>
+      </section>
+    </main>
+  </body>
+</html>

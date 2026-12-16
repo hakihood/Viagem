@@ -46,7 +46,7 @@ Import zároveň vyřízne z denního sestavení Protomaps podkladovou mapu okre
 docker compose exec app php bin/console basemap:extract
 ```
 
-Stejně import vyřízne terén z Mapterhorn pro 3D, asi 48 MB, a nakreslí mozaiku parcel pro úvodní stránku. Jiný zdroj terénu vybere proměnná `TERRAIN_SOURCE` s adresou nebo složkou, kde je `download_urls.json` a archivy. Kdo má data naimportovaná z dřívější verze, doplní terén a mozaiku příkazy:
+Stejně import vyřízne terén z Mapterhorn pro 3D, asi 48 MB, a nakreslí mozaiku parcel pro úvodní stránku. Totéž udělá každá synchronizace, která změní parcely nebo znovu sestaví dlaždice. Když se podkladová mapa nebo terén nepovede, import i synchronizace doběhnou a vypíšou příkaz, kterým je doplníte později. Jiný zdroj terénu vybere proměnná `TERRAIN_SOURCE` s adresou nebo složkou, kde je `download_urls.json` a archivy. Kdo má data naimportovaná z dřívější verze, doplní terén a mozaiku příkazy:
 
 ```sh
 docker compose exec app php bin/console terrain:extract
@@ -134,7 +134,7 @@ Modul pak přidejte jedním řádkem do `config/modules.php`. Plánovanou úlohu
 
 ### Nová vrstva mapy
 
-Na serveru modul v `wire()` přidá do `TileLayers` objekt `TileLayer` s dotazy SQL. Vzor je v `src/Ruian/ParcelTileLayer.php`. Každý sloupec dotazu je veřejný, proto do dlaždic nepatří nic, co smí vidět jen admin. Po změně vrstvy dlaždice znovu vytvoří `bin/console tiles:rebuild`. Modul, který mění data, zavolá po importu `TileStore::rebuild()`.
+Na serveru modul v `wire()` přidá do `TileLayers` objekt `TileLayer` s dotazy SQL. Vzor je v `src/Ruian/ParcelTileLayer.php`. Každý sloupec dotazu je veřejný, proto do dlaždic nepatří nic, co smí vidět jen admin. Po změně vrstvy dlaždice znovu vytvoří `bin/console tiles:rebuild`. Modul, který mění data, zavolá po importu `TileStore::rebuild()`. Co se odvozuje z parcel, modul přihlásí v `wire()` do `ParcelListeners`. Po importu a synchronizaci to spustí `ParcelPublishing`.
 
 Vrstva může mít v různém přiblížení různě jemnou mřížku dlaždic (`extents` v `TileLayer`). Hrubší mřížka dělá lehčí dlaždice.
 

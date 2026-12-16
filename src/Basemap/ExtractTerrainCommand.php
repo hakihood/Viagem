@@ -12,8 +12,9 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 
 /**
- * Cuts the terrain of the imported territory. Every ruian:import does it on its own when the
- * territory changed, this command is for data imported before and for a newer Mapterhorn release.
+ * Cuts the terrain of the imported territory. Every ruian:import and every ruian:sync that
+ * rebuilds the tiles does it on its own when the territory changed, this command is for data
+ * imported before, for a newer Mapterhorn release and after a failed try.
  */
 #[AsCommand(name: 'terrain:extract', description: 'Cuts the terrain of the imported okres out of Mapterhorn')]
 final class ExtractTerrainCommand extends Command

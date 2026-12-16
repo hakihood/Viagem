@@ -9,9 +9,12 @@ Stav synchronizace si nikde zvlášť nepamatujeme. Je to datum dat RÚIAN, kter
 - Když je `PredchoziSoubor` novější, soubor mezi nimi chybí. Pak naimportujeme celý okres ze souborů obcí za minulý měsíc a pokračujeme od nich.
 - Když by další potřebný soubor byl starší, než ČÚZK nabízí, importujeme celý okres rovnou.
 - Měsíční import dělá stejný příkaz s volbou `--full-import`. Po importu hned doplní změny od začátku měsíce, takže data nikdy nezůstanou o den zpět.
-- Import i synchronizace drží zámek v databázi, nikdy neběží dvě najednou.
+- Import i synchronizace drží zámek v databázi, nikdy neběží dvě najednou. Stejný zámek drží `overlays:import`, protože vrstvy ořezává k importovaným obcím. Migrace mají zámek vlastní, takže start aplikace na import nečeká.
 - Import datum zapíše až po poslední obci. Přerušený import datum nezanechá, takže další synchronizace naimportuje celý okres.
 - Dlaždice mají vlastní záznam `ruian-tiles` s datem dat, ze kterých vznikly. Když je pozadu za datem dat, například po selhání sestavení, další synchronizace je sestaví znovu.
+- Záznam `ruian-tiles` se smaže hned na začátku importu i synchronizace. Když se žádná naše parcela nezměnila a dlaždice byly aktuální, zapíše se znovu s novým datem dat a dlaždice zůstanou. Jinak se zapíše až po sestavení dlaždic.
+- Po každém importu a každé synchronizaci, která změní parcely nebo znovu sestaví dlaždice, se znovu vyřízne podkladová mapa a terén, pokud se změnilo území. Běží to až po uvolnění zámku. Když to selže, import i synchronizace doběhnou a vypíšou příkaz, který to dožene.
+- Celé pořadí kroků je na jednom místě, v `ParcelPublishing`.
 
 Pravidlo „není novější“ místo „je přesně ten soubor“ potřebujeme kvůli importu ze souborů obcí. Kdyby poslední den měsíce neměl soubor změn, první soubor dalšího měsíce by ukazoval na starší den. Na data k poslednímu dni měsíce by přesto navazoval.
 

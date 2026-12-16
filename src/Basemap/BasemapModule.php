@@ -7,19 +7,17 @@ namespace Viagem\Basemap;
 use League\Route\Router;
 use Override;
 use PDO;
-use Symfony\Component\Console\Output\OutputInterface;
-use Throwable;
 use Viagem\Kernel\Container;
 use Viagem\Kernel\Environment;
 use Viagem\Kernel\Module;
 use Viagem\Platform\Datasets;
-use Viagem\Ruian\AfterImport;
+use Viagem\Ruian\ParcelListeners;
 
 /**
  * The basemap under the parcels and the terrain of the 3D views: extracts of the Protomaps
  * basemap and of Mapterhorn for the imported okres, kept as files that the web server hands
- * out with range requests, so the map needs no outside service. Every import from RÚIAN cuts
- * them again when the territory changed.
+ * out with range requests, so the map needs no outside service. Every import and sync from
+ * RÚIAN that rebuilds the tiles cuts them again when the territory changed.
  */
 final class BasemapModule implements Module
 {
@@ -54,25 +52,13 @@ final class BasemapModule implements Module
                 new MapterhornArchives($environment->get('TERRAIN_SOURCE', MapterhornArchives::DOWNLOADS)),
             );
         });
-        // The import itself is done by then, so on a failure the old file stays until the next try.
-        $container->get(AfterImport::class)->add(static function (OutputInterface $output) use ($container): void {
-            try {
-                $output->writeln((string) $container->get(BasemapExtract::class)->refresh());
-            } catch (Throwable $exception) {
-                $output->writeln(sprintf(
-                    '<error>The basemap was not cut again: %s Run basemap:extract later.</error>',
-                    $exception->getMessage(),
-                ));
-            }
-            try {
-                $output->writeln((string) $container->get(TerrainExtract::class)->refresh());
-            } catch (Throwable $exception) {
-                $output->writeln(sprintf(
-                    '<error>The terrain was not cut again: %s Run terrain:extract later.</error>',
-                    $exception->getMessage(),
-                ));
-            }
-        });
+        $listeners = $container->get(ParcelListeners::class);
+        $listeners->afterPublishing('basemap:extract', static fn(): ?string => $container->get(
+            BasemapExtract::class,
+        )->refresh());
+        $listeners->afterPublishing('terrain:extract', static fn(): ?string => $container->get(
+            TerrainExtract::class,
+        )->refresh());
     }
 
     #[Override]
