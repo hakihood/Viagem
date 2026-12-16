@@ -7,26 +7,52 @@ namespace Viagem\Ruian;
 use Closure;
 
 /**
- * What other modules derive from the parcels and must redo after every import or sync,
- * such as the links of parcels to díly půdních bloků. A module adds its listener in wire().
+ * What other modules do when the parcels change, after every import and every sync that
+ * changes them. A module adds its listener in wire(); ParcelPublishing runs them.
  */
 final class ParcelListeners
 {
     /** @var list<Closure(): void> */
-    private array $listeners = [];
+    private array $derived = [];
+
+    /** @var list<array{command: string, step: Closure(): ?string}> */
+    private array $afterPublishing = [];
 
     /**
+     * Data derived from the parcels, such as the links of parcels to díly půdních bloků.
+     * They are redone under the RÚIAN lock before the tiles are built, and a failure fails the run.
+     *
      * @param Closure(): void $listener
      */
-    public function add(Closure $listener): void
+    public function derive(Closure $listener): void
     {
-        $this->listeners[] = $listener;
+        $this->derived[] = $listener;
+    }
+
+    /**
+     * A step once the new parcels and their tiles are live, such as cutting the basemap.
+     * It runs outside the lock. A failure is reported and the run goes on.
+     *
+     * @param string $command the console command that does the step by hand
+     * @param Closure(): ?string $step returns a line for the output, if any
+     */
+    public function afterPublishing(string $command, Closure $step): void
+    {
+        $this->afterPublishing[] = ['command' => $command, 'step' => $step];
     }
 
     public function parcelsChanged(): void
     {
-        foreach ($this->listeners as $listener) {
+        foreach ($this->derived as $listener) {
             $listener();
         }
+    }
+
+    /**
+     * @return list<array{command: string, step: Closure(): ?string}>
+     */
+    public function stepsAfterPublishing(): array
+    {
+        return $this->afterPublishing;
     }
 }

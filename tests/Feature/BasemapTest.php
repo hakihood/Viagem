@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Nyholm\Psr7\ServerRequest;
 use Symfony\Component\Console\Tester\ApplicationTester;
+use Viagem\Tests\Support\FrozenClock;
 use Viagem\Tests\Support\TestApp;
 
 /** A real excerpt of the Protomaps build of 14. 12. 2026 around the centre of Jičín. */
@@ -80,6 +81,15 @@ it('cuts the basemap again when an import changes the territory', function (): v
     TestApp::importParcels($app, TestApp::OTHER_MUNICIPALITY);
 
     expect(pmtiles_bounds($basemap)[0])->toBeLessThan(15.2967 - 0.1);
+});
+
+it('cuts the basemap when a sync on an empty database imports the okres', function (): void {
+    $app = TestApp::boot(clock: new FrozenClock('2026-12-02T01:00:00+01:00'));
+    TestApp::run($app, ['command' => 'migrate']);
+
+    TestApp::run($app, ['command' => 'ruian:sync']);
+
+    expect(TestApp::MAP_DATA_DIRECTORY . '/basemap.pmtiles')->toBeFile();
 });
 
 it('keeps the basemap when an import leaves the territory as it was', function (): void {
