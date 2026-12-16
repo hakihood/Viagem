@@ -36,8 +36,7 @@ final readonly class DistrictImport
         }
 
         $this->datasets->forget('ruian');
-        $datasetDate = null;
-        foreach ($municipalities as $code) {
+        foreach ($municipalities as $position => $code) {
             $report = $this->importer->importMunicipality($code, $date);
             $log(sprintf(
                 '%s: %d parcels, %d addresses, %d cadastral areas, data as of %s, rounding gap closed on %d parcels',
@@ -48,10 +47,10 @@ final readonly class DistrictImport
                 $report->datasetDate->format('Y-m-d'),
                 $report->roundedParcels,
             ));
-            $datasetDate = $report->datasetDate;
-        }
-        if ($datasetDate instanceof DateTimeImmutable) {
-            $this->datasets->record('ruian', $datasetDate);
+            // Only the last obec records the date, so a halt halfway leaves none.
+            if ($position === (count($municipalities) - 1)) {
+                $this->datasets->record('ruian', $report->datasetDate);
+            }
         }
     }
 }

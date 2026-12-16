@@ -56,13 +56,11 @@ final readonly class SubmissionLimit
      */
     public function release(string $ip): void
     {
-        $this->pdo
-            ->prepare('
+        $this->pdo->prepare('
             DELETE FROM sale_offer_attempt WHERE ctid = (
                 SELECT ctid FROM sale_offer_attempt WHERE ip_hash = :ip ORDER BY attempted_at DESC LIMIT 1
             )
-        ')
-            ->execute(['ip' => self::hash($ip)]);
+        ')->execute(['ip' => self::hash($ip)]);
     }
 
     /**

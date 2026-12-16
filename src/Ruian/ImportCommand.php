@@ -29,6 +29,8 @@ final class ImportCommand extends Command
      * @param Closure(): AfterImport $afterImport
      * @param Closure(): Datasets $datasets
      * @param string $defaultDistrict the okres to import when --district is not given
+     *
+     * @mago-expect lint:excessive-parameter-list the dependencies of a command, each one a closure that builds it late
      */
     public function __construct(
         private readonly Closure $import,

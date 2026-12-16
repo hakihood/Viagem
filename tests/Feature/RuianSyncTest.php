@@ -2,9 +2,10 @@
 
 declare(strict_types=1);
 
+use Closure;
+use League\Route\Router;
 use Nyholm\Psr7\ServerRequest;
 use Symfony\Component\Console\Tester\ApplicationTester;
-use League\Route\Router;
 use Viagem\Kernel\Application;
 use Viagem\Kernel\Container;
 use Viagem\Kernel\Module;
@@ -153,10 +154,7 @@ it('imports the whole okres when an earlier import stopped halfway', function ()
 
     $output = TestApp::run($app, ['command' => 'ruian:sync']);
 
-    expect($output)
-        ->toContain('Okres 3604: 4 obce')
-        ->and(ruian_date($app))
-        ->toBe('2026-12-01');
+    expect($output)->toContain('Okres 3604: 4 obce')->and(ruian_date($app))->toBe('2026-12-01');
 });
 
 it('imports the whole okres first on an empty database', function (): void {
@@ -172,10 +170,9 @@ it('imports the whole okres first on an empty database', function (): void {
 });
 
 it('imports the okres of the setting when the command is not given one', function (): void {
-    $app = TestApp::boot(
-        clock: new FrozenClock('2026-12-02T01:00:00+01:00'),
-        environment: ['RUIAN_DISTRICT' => '3603'],
-    );
+    $app = TestApp::boot(clock: new FrozenClock('2026-12-02T01:00:00+01:00'), environment: [
+        'RUIAN_DISTRICT' => '3603',
+    ]);
     TestApp::run($app, ['command' => 'migrate']);
 
     $console = new ApplicationTester($app->console());
@@ -216,17 +213,29 @@ it('leaves the tiles alone when no change file is new', function (): void {
 });
 
 it('rebuilds the tiles on the next sync when the first build failed', function (): void {
-    $failures = new ArrayObject(['left' => 0]);
+    /** @var SplQueue<true> $failures one entry for each build that is still to fail */
+    $failures = new SplQueue();
+    $fails = static function () use ($failures): bool {
+        if ($failures->isEmpty()) {
+            return false;
+        }
+        $failures->dequeue();
+
+        return true;
+    };
     // A module whose listener fails once, as a failing build of the tiles would.
-    $flaky = new class($failures) implements Module {
+    $flaky = new readonly class($fails) implements Module {
+        /**
+         * @param Closure(): bool $fails
+         */
         public function __construct(
-            private readonly ArrayObject $failures,
+            private Closure $fails,
         ) {}
 
         public function wire(Container $container): void
         {
             $container->get(ParcelListeners::class)->add(function (): void {
-                if ($this->failures['left']-- > 0) {
+                if (($this->fails)()) {
                     throw new RuntimeException('The build failed.');
                 }
             });
@@ -251,7 +260,7 @@ it('rebuilds the tiles on the next sync when the first build failed', function (
     TestApp::run($app, ['command' => 'migrate']);
     TestApp::importParcels($app, KOPIDLNO, LIBUN);
     $before = sync_tile_template($app);
-    $failures['left'] = 1;
+    $failures->enqueue(true);
 
     $console = new ApplicationTester($app->console());
     $console->run(['command' => 'ruian:sync']);
@@ -259,7 +268,8 @@ it('rebuilds the tiles on the next sync when the first build failed', function (
 
     $output = TestApp::run($app, ['command' => 'ruian:sync']);
 
-    expect($output)->toContain('tiles are live')->not->toContain('No parcel changed');
+    expect($output)->toContain('tiles are live');
+    expect($output)->not->toContain('No parcel changed');
     expect(sync_tile_template($app))->not->toBe($before);
     expect(TestApp::run($app, ['command' => 'ruian:sync']))->toContain('No parcel changed');
 });

@@ -44,7 +44,10 @@ final class PurgeCommand extends Command
         $purged = ($this->offers)()->purgeSubmittedBefore($before);
 
         $output->writeln(sprintf('Purged %d sale offer(s) submitted before %s.', $purged, $before->format(DATE_ATOM)));
-        $output->writeln(sprintf('Forgot %d IP address hash(es) past the rate limit window.', ($this->limit)()->forgetExpired()));
+        $output->writeln(sprintf(
+            'Forgot %d IP address hash(es) past the rate limit window.',
+            ($this->limit)()->forgetExpired(),
+        ));
 
         return self::SUCCESS;
     }

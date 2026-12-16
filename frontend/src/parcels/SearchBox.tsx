@@ -6,7 +6,6 @@ import {
   useCallback,
   useEffect,
   useMemo,
-  useRef,
   useState,
 } from "react";
 import type { SheetControls } from "../map/layers/types";
@@ -55,16 +54,14 @@ export function SearchBox({ map, sheet }: SearchBoxProps) {
 
   const results = useMemo(() => (query.trim() === "" ? [] : suggestions), [query, suggestions]);
 
-  const sheetRef = useRef(sheet);
-  useEffect(() => {
-    sheetRef.current = sheet;
-  }, [sheet]);
   const [picks] = useState(() =>
-    createPendingPick<MapLibreMap, SearchResult>((readyMap, result) => {
-      readyMap.fitBounds(result.bounds, { maxZoom: 18, padding: 48 });
-      if (result.parcelId === null) sheetRef.current.close();
-      else openParcel(readyMap, sheetRef.current, result.parcelId);
-    }),
+    createPendingPick<MapLibreMap, { result: SearchResult; sheet: typeof sheet }>(
+      (readyMap, { result, sheet: pickSheet }) => {
+        readyMap.fitBounds(result.bounds, { maxZoom: 18, padding: 48 });
+        if (result.parcelId === null) pickSheet.close();
+        else openParcel(readyMap, pickSheet, result.parcelId);
+      },
+    ),
   );
 
   useEffect(() => {
@@ -75,9 +72,9 @@ export function SearchBox({ map, sheet }: SearchBoxProps) {
     (result: SearchResult) => {
       setOpen(false);
       setQuery(result.label);
-      picks.pick(map, result);
+      picks.pick(map, { result, sheet });
     },
-    [map, picks],
+    [map, picks, sheet],
   );
 
   const onChange = useCallback((event: ChangeEvent<HTMLInputElement>) => {

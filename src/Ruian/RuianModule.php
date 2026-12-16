@@ -86,7 +86,10 @@ final class RuianModule implements Module
     #[Override]
     public function commands(Container $container): array
     {
-        $district = $container->get(Environment::class)->get('RUIAN_DISTRICT', (string) DistrictCatalogue::DEFAULT_DISTRICT);
+        $district = $container->get(Environment::class)->get(
+            'RUIAN_DISTRICT',
+            (string) DistrictCatalogue::DEFAULT_DISTRICT,
+        );
 
         return [
             new ImportCommand(

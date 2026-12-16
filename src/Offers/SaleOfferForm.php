@@ -28,7 +28,8 @@ final class SaleOfferForm
             FormField::text($body, 'phone', maxLength: 40),
         );
         $consentVersion = FormField::text($body, 'consentVersion', maxLength: 32);
-        $consented = ($body['consent'] ?? null) === true
+        $consented =
+            ($body['consent'] ?? null) === true
             && $consentVersion !== null
             && in_array($consentVersion, self::CONSENT_VERSIONS, strict: true);
 

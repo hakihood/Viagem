@@ -1,12 +1,14 @@
 import type { ClickedFeature } from "./clickDispatcher";
+import type { FilterSpecification } from "maplibre-gl";
 
 /** The layer whose handler a parcel found under a tap goes to. */
 const PARCEL_LAYER = "parcels-fill";
 
-interface TileGeometry {
-  type: string;
-  coordinates?: unknown;
-}
+type TileGeometry =
+  | { type: "Polygon"; coordinates: Ring[] }
+  | { type: "MultiPolygon"; coordinates: Ring[][] }
+  | { type: "Point" | "MultiPoint" | "LineString" | "MultiLineString"; coordinates: unknown }
+  | { type: "GeometryCollection"; geometries: unknown };
 
 interface TileFeature {
   id?: number | string | undefined;
@@ -18,7 +20,7 @@ interface TileFeature {
 export interface ParcelSourceMap {
   querySourceFeatures(
     source: string,
-    options: { sourceLayer: string; filter: unknown[] },
+    options: { sourceLayer: string; filter: FilterSpecification },
   ): TileFeature[];
 }
 
@@ -42,9 +44,9 @@ function inPolygon(rings: readonly Ring[], lng: number, lat: number): boolean {
 }
 
 function holds(geometry: TileGeometry, lng: number, lat: number): boolean {
-  if (geometry.type === "Polygon") return inPolygon(geometry.coordinates as Ring[], lng, lat);
+  if (geometry.type === "Polygon") return inPolygon(geometry.coordinates, lng, lat);
   if (geometry.type === "MultiPolygon") {
-    return (geometry.coordinates as Ring[][]).some((polygon) => inPolygon(polygon, lng, lat));
+    return geometry.coordinates.some((polygon) => inPolygon(polygon, lng, lat));
   }
   return false;
 }

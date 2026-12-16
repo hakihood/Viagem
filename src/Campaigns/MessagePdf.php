@@ -27,15 +27,23 @@ final class MessagePdf
         }
 
         try {
-            return self::draw($message);
+            return self::draw($message, $cache);
         } finally {
             flock($lock, LOCK_UN);
             fclose($lock);
         }
     }
 
-    private static function draw(string $message): string
+    private static function draw(string $message, string $cache): string
     {
+        // While it builds the font cache, tFPDF unlinks a width file that does not exist yet,
+        // and the warning of that unlink fails a run that treats warnings as errors. The file is
+        // deleted again by that same unlink.
+        $fonts = $cache . '/unifont/dejavusans';
+        if (!is_file($fonts . '.mtx.php')) {
+            touch($fonts . '.cw127.php');
+        }
+
         $pdf = new tFPDF();
         $pdf->SetTitle('Zpráva majiteli parcel', isUTF8: true);
         $pdf->SetCreator('Viagem', isUTF8: true);
@@ -71,13 +79,21 @@ final class MessagePdf
             return $cache;
         }
 
-        // Another worker may create the directory between the check and mkdir.
-        if (!is_dir($cache . '/unifont') && !@mkdir($cache . '/unifont', 0o775, recursive: true) && !is_dir($cache . '/unifont')) {
+        // Another worker may create the directory between the check and mkdir, which warns.
+        // @mago-expect lint:no-error-control-operator
+        if (
+            !is_dir($cache . '/unifont')
+            && !@mkdir($cache . '/unifont', 0o775, recursive: true)
+            && !is_dir($cache . '/unifont')
+        ) {
             throw new RuntimeException('Cannot create the font cache ' . $cache);
         }
 
         define('FPDF_FONTPATH', $cache);
-        define('_SYSTEM_TTFONTS', dirname((string) new ReflectionClass(tFPDF::class)->getFileName()) . '/font/unifont/');
+        define(
+            '_SYSTEM_TTFONTS',
+            dirname((string) new ReflectionClass(tFPDF::class)->getFileName()) . '/font/unifont/',
+        );
 
         return $cache;
     }

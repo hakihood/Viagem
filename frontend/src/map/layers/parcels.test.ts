@@ -30,7 +30,7 @@ describe("a click on a parcel", () => {
   it("opens the parcel's detail", () => {
     const { context, sheet, offer } = contextWith(false);
 
-    parcels.onClick?.(clicked, context);
+    parcels.onClick?.(clicked, context, { lng: 15.35, lat: 50.43 });
 
     expect(sheet.open).toHaveBeenCalledOnce();
     expect(offer.toggle).not.toHaveBeenCalled();
@@ -39,7 +39,7 @@ describe("a click on a parcel", () => {
   it("selects the parcel for a nabídka k prodeji in selection mode, without opening the detail", () => {
     const { context, sheet, offer } = contextWith(true);
 
-    parcels.onClick?.(clicked, context);
+    parcels.onClick?.(clicked, context, { lng: 15.35, lat: 50.43 });
 
     expect(offer.toggle).toHaveBeenCalledWith({ id: 1_753_233_604, number: "st. 11/4", area: 1 });
     expect(sheet.open).not.toHaveBeenCalled();

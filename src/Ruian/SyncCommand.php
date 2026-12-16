@@ -28,6 +28,8 @@ final class SyncCommand extends Command
      * @param Closure(): TileStore $tiles
      * @param Closure(): Datasets $datasets
      * @param string $defaultDistrict the okres to import in full when --district is not given
+     *
+     * @mago-expect lint:excessive-parameter-list the dependencies of a command, each one a closure that builds it late
      */
     public function __construct(
         private readonly Closure $sync,
@@ -69,7 +71,12 @@ final class SyncCommand extends Command
             $datasets = ($this->datasets)();
             $changed = ($this->sync)()->run((int) $district, $mode, $log);
             // Also when an earlier run recorded the new date, then failed before the tiles were live.
-            if (!$changed && $datasets->date('ruian') == $datasets->date(RuianModule::TILES_DATASET)) {
+            if (
+                !$changed
+                && $datasets->date('ruian')?->getTimestamp() === $datasets->date(
+                    RuianModule::TILES_DATASET,
+                )?->getTimestamp()
+            ) {
                 $output->writeln('No parcel changed, the tiles stay as they are.');
 
                 return;

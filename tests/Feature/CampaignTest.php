@@ -143,7 +143,15 @@ it('keeps the font cache of the PDF out of vendor', function (): void {
     $admin = demo_admin($app);
     $id = create_campaign($app, [FIELD_PARCEL], $admin);
     $fonts = dirname(__DIR__, 2) . '/vendor/setasign/tfpdf/font/unifont';
-    $cacheFilesInVendor = static fn(): array => [...glob($fonts . '/*.mtx.php') ?: [], ...glob($fonts . '/*.cw.dat') ?: []];
+    $files = static function (string $pattern): array {
+        $found = glob($pattern);
+
+        return $found === false ? [] : $found;
+    };
+    $cacheFilesInVendor = static fn(): array => [
+        ...$files($fonts . '/*.mtx.php'),
+        ...$files($fonts . '/*.cw.dat'),
+    ];
     foreach ($cacheFilesInVendor() as $file) {
         unlink($file);
     }

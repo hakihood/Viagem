@@ -67,6 +67,7 @@ it('gives only links to the cadastre without an API key', function (string $key)
         'plombs' => [],
         'callsMade' => null,
         'callLimit' => null,
+        'callsAsOf' => null,
         'dataAsOf' => null,
         'url' => 'https://nahlizenidokn.cuzk.gov.cz/ZobrazObjekt.aspx?typ=parcela&id=1753233604',
         'fallbackUrl' => 'https://vdp.cuzk.gov.cz/vdp/ruian/parcely/1753233604',
@@ -209,8 +210,10 @@ it('says when the number of calls was read, also for an answer kept from before'
     $clock->set('2026-12-16T09:00:00+01:00');
     $kept = cadastre_lookup($app, LOOKUP_LAND_PARCEL);
 
-    $readAt = static fn(array $lookup): int => (new DateTimeImmutable(strval($lookup['callsAsOf'])))->getTimestamp();
-    $start = (new DateTimeImmutable('2026-12-15T10:00:00+01:00'))->getTimestamp();
+    $readAt = static fn(array $lookup): int => new DateTimeImmutable(
+        is_string($lookup['callsAsOf']) ? $lookup['callsAsOf'] : '',
+    )->getTimestamp();
+    $start = new DateTimeImmutable('2026-12-15T10:00:00+01:00')->getTimestamp();
     expect($readAt($fresh))->toBe($start);
     expect($readAt($kept))->toBe($start);
 });

@@ -36,19 +36,19 @@ describe("tapping an obec or katastrální území", () => {
   });
 });
 
+function fakeMap(zoom: number, fittedZoom: number) {
+  return {
+    getZoom: () => zoom,
+    cameraForBounds: () => ({ zoom: fittedZoom }),
+    fitBounds: vi.fn<MapLibreMap["fitBounds"]>(),
+    easeTo: vi.fn<MapLibreMap["easeTo"]>(),
+  };
+}
+
 describe("tapping a katastrální území that is already in view", () => {
   const extent = { west: 15.3, south: 50.4, east: 15.4, north: 50.46 };
   const feature: ClickedFeature = { layer: { id: "cadastral-areas-target" }, properties: extent };
   const tap = { lng: 15.35, lat: 50.43 };
-
-  function fakeMap(zoom: number, fittedZoom: number) {
-    return {
-      getZoom: () => zoom,
-      cameraForBounds: () => ({ zoom: fittedZoom }),
-      fitBounds: vi.fn<MapLibreMap["fitBounds"]>(),
-      easeTo: vi.fn<MapLibreMap["easeTo"]>(),
-    };
-  }
 
   it("zooms to the area while it is clearly larger than the view", () => {
     const map = fakeMap(11, 13);
