@@ -25,8 +25,9 @@ Single-context: GLOSSARY.md + docs/adr/ at the repo root. See `docs/agents/domai
 
 Spec #1 is unfinished. Before any work on it, read the "Handoff" comment on #1 (`gh issue view 1 --json comments`) and follow its Next steps.
 
-- `spec-1-parcel-map` is ahead of GitHub. It holds #10, two small fixes and the first part of #12, all merged locally and not pushed.
-- `fix-map-rendering` and `ticket-11` are tested and ready to merge, but not merged. They are checked out in `.claude/worktrees/`. Continue there and do not restart the tickets.
+- `main` and `spec-1-parcel-map` hold the same commits: #2 to #10, two small fixes and the first part of #12.
+- `fix-map-rendering` and `ticket-11` are pushed, tested and ready to merge into `spec-1-parcel-map`, but not merged. Continue on them and do not restart the tickets.
+- Git hooks run no tests. Run `composer test`, `npm test` and `npm run e2e` by hand before every merge.
 - Merge commits skip the pre-commit hook, and a new PHP dependency needs `composer install` in the checkout. Run the checks after every merge.
 
 Remove this section once PR #15 is ready for review.
