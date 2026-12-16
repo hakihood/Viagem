@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use Closure;
 use League\Route\Router;
 use Nyholm\Psr7\ServerRequest;
 use Symfony\Component\Console\Tester\ApplicationTester;

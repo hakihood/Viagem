@@ -6,6 +6,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
+import { devNull } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -19,7 +20,7 @@ function productionConfig(variables) {
     [
       "compose",
       "--env-file",
-      "/dev/null",
+      devNull,
       "-f",
       "compose.yaml",
       "-f",
