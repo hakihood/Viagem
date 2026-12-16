@@ -39,6 +39,7 @@ final readonly class CadastreLookupHandler implements RequestHandlerInterface
             'plombs' => $lookup->plombs,
             'callsMade' => $lookup->calls->made,
             'callLimit' => $lookup->calls->limit,
+            'callsAsOf' => $lookup->calls->madeAt,
             'dataAsOf' => $lookup->dataAsOf,
             'url' => $links->url,
             'fallbackUrl' => $links->fallbackUrl,

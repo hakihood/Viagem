@@ -11,6 +11,7 @@ use Psr\Http\Server\RequestHandlerInterface;
 use Viagem\Kernel\Clock;
 use Viagem\Kernel\Json;
 use Viagem\Kernel\RouteAttribute;
+use Viagem\Parcels\ParcelLists;
 
 /**
  * GET /api/admin/campaigns/{id}: a kampaň with its parcels, totals and message.
@@ -19,7 +20,7 @@ final readonly class CampaignHandler implements RequestHandlerInterface
 {
     public function __construct(
         private Campaigns $campaigns,
-        private SelectedParcels $parcels,
+        private ParcelLists $parcels,
         private Clock $clock,
     ) {}
 
@@ -36,11 +37,11 @@ final readonly class CampaignHandler implements RequestHandlerInterface
         return Json::response([
             'id' => $campaign->id,
             'createdAt' => $campaign->createdAt,
-            ...Totals::of($parcels),
+            ...$parcels->totals(),
             // Parcels the cadastre cancelled since, which the message leaves out
-            'cancelled' => count($campaign->parcelIds) - count($parcels),
-            'parcels' => Totals::listed($parcels),
-            'message' => CampaignMessage::write($parcels, $this->clock->now()),
+            'cancelled' => $parcels->cancelled,
+            'parcels' => $parcels->listed(),
+            'message' => CampaignMessage::write($parcels->parcels, $this->clock->now()),
         ]);
     }
 }

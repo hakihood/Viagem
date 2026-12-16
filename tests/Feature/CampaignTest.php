@@ -6,7 +6,7 @@ use Viagem\Tests\Support\FrozenClock;
 use Viagem\Tests\Support\TestApp;
 
 /*
- * Kampaň: parcels for one addressee, its message and what sending it does to the stav výkupu.
+ * Kampaň: parcels for one addressee, its message and its deletion.
  */
 
 it('keeps a kampaň with its totals and lists it newest first', function (): void {
@@ -85,43 +85,7 @@ it('writes one message with the parcels grouped by katastrální území and the
         TEXT);
 });
 
-it('marks only parcels with no stav or zájem as osloveno when the message is copied', function (): void {
-    $app = TestApp::bootWithParcels(environment: ['APP_DEMO' => '1']);
-    $admin = demo_admin($app);
-    $stavy = [
-        1_762_023_604 => null,
-        2_526_534_604 => 'interest',
-        2_526_536_604 => 'negotiating',
-        2_526_537_604 => 'acquired',
-        2_526_538_604 => 'rejected',
-    ];
-    foreach (array_filter($stavy) as $parcel => $status) {
-        $path = sprintf('/api/admin/parcels/%d/acquisition', $parcel);
-        admin_request($app, 'PUT', $path, ['status' => $status], $admin);
-    }
-    $id = create_campaign($app, array_keys($stavy), $admin);
-
-    $response = admin_post($app, sprintf('/api/admin/campaigns/%d/contacted', $id), [], $admin);
-
-    expect($response->getStatusCode())->toBe(200);
-    expect(json_body($response))->toBe(['changed' => 2]);
-    expect(array_map(
-        static fn(int $parcel): ?string => acquisition_of($app, $parcel, $admin)['status'],
-        array_keys($stavy),
-    ))->toBe(['contacted', 'contacted', 'negotiating', 'acquired', 'rejected']);
-    expect(array_column(acquisition_of($app, 2_526_534_604, $admin)['history'], 'status'))->toBe([
-        'contacted',
-        'interest',
-    ]);
-
-    // Copying again changes nothing, not even the history.
-    expect(json_body(admin_post($app, sprintf('/api/admin/campaigns/%d/contacted', $id), [], $admin)))->toBe([
-        'changed' => 0,
-    ]);
-    expect(acquisition_of($app, 2_526_534_604, $admin)['history'])->toHaveCount(2);
-});
-
-it('gives the message as a PDF and marks the parcels as osloveno', function (): void {
+it('gives the message as a PDF', function (): void {
     $app = TestApp::bootWithParcels(environment: ['APP_DEMO' => '1']);
     $admin = demo_admin($app);
     $id = create_campaign($app, [FIELD_PARCEL], $admin);
@@ -135,7 +99,42 @@ it('gives the message as a PDF and marks the parcels as osloveno', function (): 
     expect($pdf)->toStartWith('%PDF-')->and($pdf)->toContain('%%EOF');
     $text = pdf_text($pdf);
     expect($text)->toContain('Katastrální území Jičín')->and($text)->toContain('1726/1, výměra 36 467 m²');
-    expect(acquisition_of($app, FIELD_PARCEL, $admin)['status'])->toBe('contacted');
+});
+
+it('deletes a kampaň with its parcels', function (): void {
+    $app = TestApp::bootWithParcels(environment: ['APP_DEMO' => '1']);
+    $admin = demo_admin($app);
+    $id = create_campaign($app, [FIELD_PARCEL], $admin);
+    $path = sprintf('/api/admin/campaigns/%d', $id);
+
+    expect(admin_request($app, 'DELETE', $path)->getStatusCode())->toBe(401);
+    expect(admin_request($app, 'DELETE', $path, session: $admin)->getStatusCode())->toBe(204);
+    expect(admin_request($app, 'GET', $path, session: $admin)->getStatusCode())->toBe(404);
+    expect(admin_request($app, 'DELETE', $path, session: $admin)->getStatusCode())->toBe(404);
+});
+
+it('keeps the font cache of the PDF out of vendor', function (): void {
+    $app = TestApp::bootWithParcels(environment: ['APP_DEMO' => '1']);
+    $admin = demo_admin($app);
+    $id = create_campaign($app, [FIELD_PARCEL], $admin);
+    $fonts = dirname(__DIR__, 2) . '/vendor/setasign/tfpdf/font/unifont';
+    $files = static function (string $pattern): array {
+        $found = glob($pattern);
+
+        return $found === false ? [] : $found;
+    };
+    $cacheFilesInVendor = static fn(): array => [
+        ...$files($fonts . '/*.mtx.php'),
+        ...$files($fonts . '/*.cw.dat'),
+    ];
+    foreach ($cacheFilesInVendor() as $file) {
+        unlink($file);
+    }
+
+    admin_post($app, sprintf('/api/admin/campaigns/%d/pdf', $id), [], $admin);
+
+    expect($cacheFilesInVendor())->toBe([]);
+    expect(sys_get_temp_dir() . '/viagem-tfpdf/unifont/dejavusans.mtx.php')->toBeFile();
 });
 
 it('refuses a kampaň without known parcels and one that does not exist', function (): void {
@@ -145,7 +144,7 @@ it('refuses a kampaň without known parcels and one that does not exist', functi
     expect(admin_post($app, '/api/admin/campaigns', ['parcels' => []], $admin)->getStatusCode())->toBe(422);
     expect(admin_post($app, '/api/admin/campaigns', ['parcels' => [1]], $admin)->getStatusCode())->toBe(422);
     expect(admin_request($app, 'GET', '/api/admin/campaigns/9', session: $admin)->getStatusCode())->toBe(404);
-    expect(admin_post($app, '/api/admin/campaigns/9/contacted', [], $admin)->getStatusCode())->toBe(404);
+    expect(admin_request($app, 'DELETE', '/api/admin/campaigns/9', session: $admin)->getStatusCode())->toBe(404);
     expect(admin_post($app, '/api/admin/campaigns/9/pdf', [], $admin)->getStatusCode())->toBe(404);
     expect(admin_request($app, 'GET', '/api/admin/campaigns')->getStatusCode())->toBe(401);
     expect(admin_request($app, 'GET', '/api/admin/campaigns/1')->getStatusCode())->toBe(401);

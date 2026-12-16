@@ -78,13 +78,51 @@ final readonly class ParcelValuation
         };
 
         return [
-            'basePrice' => $notDeterminable === null
-                ? round(array_sum(array_column($priced, 'value')), precision: 2)
-                : null,
+            'basePrice' => $notDeterminable === null ? $this->basePrices([$id])[$id] ?? null : null,
             'notDeterminable' => $notDeterminable,
             'uncoveredArea' => max(0, $row['area'] - $pricedArea),
             'protectionClasses' => $classes,
             'parts' => $parts,
         ];
+    }
+
+    /**
+     * The základní cena podle BPEJ of many parcels at once, by the same rule as find().
+     *
+     * @param list<int>|null $ids RÚIAN ids, null for every parcel
+     * @param int $decimals rounding, done in the database on the exact sum
+     * @return array<int, float> by id, parcels without a price left out
+     */
+    public function basePrices(?array $ids, int $decimals = 2): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+
+        $statement = $this->pdo->prepare(sprintf(
+            '
+            SELECT p.id, round(sum(b.area * pr.price), CAST(:decimals AS integer))::float8 AS base_price
+            FROM parcel p
+            JOIN bpej_part b ON b.parcel_id = p.id
+            JOIN bpej_price pr ON pr.code = b.bpej
+            WHERE p.land_type IN (%s)%s
+            GROUP BY p.id
+        ',
+            self::PRICED_LAND_TYPES,
+            $ids === null ? '' : ' AND p.id = ANY (CAST(:ids AS bigint[]))',
+        ));
+        $statement->bindValue('decimals', $decimals, PDO::PARAM_INT);
+        if ($ids !== null) {
+            $statement->bindValue('ids', '{' . implode(',', $ids) . '}');
+        }
+        $statement->execute();
+
+        $prices = [];
+        /** @var array{id: int|string, base_price: float|string} $row */
+        foreach ($statement->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            $prices[(int) $row['id']] = (float) $row['base_price'];
+        }
+
+        return $prices;
     }
 }

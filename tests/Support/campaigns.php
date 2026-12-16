@@ -33,18 +33,3 @@ function create_campaign(Application $app, array $parcels, #[SensitiveParameter]
 
     return $body['id'];
 }
-
-/**
- * @param array{cookie: string, csrf: string} $admin
- * @return array{status: string|null, history: list<array{status: string|null, changedAt: string, username: string}>}
- */
-function acquisition_of(Application $app, int $parcel, #[SensitiveParameter] array $admin): array
-{
-    /** @var array{status: string|null, history: list<array{status: string|null, changedAt: string, username: string}>} */
-    return json_body(admin_request(
-        $app,
-        'GET',
-        sprintf('/api/admin/parcels/%d/acquisition', $parcel),
-        session: $admin,
-    ));
-}

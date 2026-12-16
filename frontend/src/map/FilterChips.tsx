@@ -1,4 +1,4 @@
-import { type MouseEvent, useCallback } from "react";
+import { type MouseEvent, useCallback, useState } from "react";
 import { AREA_RANGES, type ParcelFilter } from "./parcelFilter";
 
 /**
@@ -29,8 +29,17 @@ interface FilterChipsProps {
   onChange: (filter: ParcelFilter) => void;
 }
 
-/** One scrollable row of chips, druh pozemku first, then výměra. */
+const SHOWN_LAND_TYPES = new Set([2, 10]);
+const FIRST_LAND_TYPES = LAND_TYPES.filter(({ code }) => SHOWN_LAND_TYPES.has(code));
+const MORE_LAND_TYPES = LAND_TYPES.filter(({ code }) => !SHOWN_LAND_TYPES.has(code));
+
+/**
+ * A vertical list of filters: výměra, orná půda and lesní pozemek first, the other druhy
+ * pozemku behind "Zobrazit více".
+ */
 export function FilterChips({ filter, onChange }: FilterChipsProps) {
+  const [more, setMore] = useState(false);
+  const toggleMore = useCallback(() => setMore((shown) => !shown), []);
   const toggle = useCallback(
     (event: MouseEvent<HTMLButtonElement>) => {
       const { landType, areaRange } = event.currentTarget.dataset;
@@ -42,23 +51,22 @@ export function FilterChips({ filter, onChange }: FilterChipsProps) {
     },
     [filter, onChange],
   );
+  const landButton = ({ code, name }: { code: number; name: string }) => (
+    <button
+      key={code}
+      type="button"
+      data-land-type={code}
+      aria-pressed={filter.landTypes.has(code)}
+      onClick={toggle}
+      className={chipClass(filter.landTypes.has(code))}
+    >
+      {name}
+    </button>
+  );
 
   return (
-    // A fieldset is as wide as its content unless told otherwise, and would push the map aside.
-    <fieldset className="mx-auto mt-2 flex w-full max-w-xl min-w-0 gap-2 overflow-x-auto pb-1">
-      <legend className="sr-only">Zvýraznit parcely</legend>
-      {LAND_TYPES.map(({ code, name }) => (
-        <button
-          key={code}
-          type="button"
-          data-land-type={code}
-          aria-pressed={filter.landTypes.has(code)}
-          onClick={toggle}
-          className={chipClass(filter.landTypes.has(code))}
-        >
-          {name}
-        </button>
-      ))}
+    <fieldset className="flex w-full min-w-0 flex-col gap-1.5">
+      <legend className="mb-1 text-sm font-medium">Zvýraznit parcely</legend>
       {AREA_RANGES.map(({ id, label }) => (
         <button
           key={id}
@@ -71,10 +79,20 @@ export function FilterChips({ filter, onChange }: FilterChipsProps) {
           {label}
         </button>
       ))}
+      {FIRST_LAND_TYPES.map(landButton)}
+      {more && MORE_LAND_TYPES.map(landButton)}
+      <button
+        type="button"
+        aria-expanded={more}
+        onClick={toggleMore}
+        className="min-h-9 cursor-pointer rounded-lg px-3 text-left text-sm underline hover:bg-black/5"
+      >
+        {more ? "Zobrazit méně" : "Zobrazit více"}
+      </button>
     </fieldset>
   );
 }
 
 function chipClass(pressed: boolean): string {
-  return `min-h-11 shrink-0 rounded-full px-4 text-sm whitespace-nowrap shadow ${pressed ? "bg-ink text-paper" : "bg-white"}`;
+  return `min-h-10 w-full cursor-pointer rounded-lg border px-3 text-left text-sm ${pressed ? "border-ink bg-ink text-paper hover:bg-ink/85" : "border-black/15 bg-white hover:bg-black/5"}`;
 }

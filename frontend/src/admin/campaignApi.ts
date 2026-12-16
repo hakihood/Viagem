@@ -112,13 +112,18 @@ export async function fetchCampaign(id: number): Promise<CampaignDetail | null> 
   return response.status === 404 ? null : readJson(response, isCampaign);
 }
 
-/** Marks the parcels of a kampaň as osloveno where their stav výkupu allows it. */
-export async function markContacted(id: number, csrfToken: string): Promise<void> {
-  const response = await postJson(`/api/admin/campaigns/${id}/contacted`, {}, csrfToken);
-  if (!response.ok) throw new Error(`${response.url} answered ${response.status}`);
+/** Deletes a kampaň, not its parcels. A kampaň that is already gone counts as deleted. */
+export async function deleteCampaign(id: number, csrfToken: string): Promise<void> {
+  const response = await fetch(`/api/admin/campaigns/${id}`, {
+    method: "DELETE",
+    headers: { "X-CSRF-Token": csrfToken },
+  });
+  if (response.status !== 204 && response.status !== 404) {
+    throw new Error(`Campaign deletion answered ${response.status}`);
+  }
 }
 
-/** Saves the message as a PDF. The server marks the parcels as osloveno itself. */
+/** Saves the message as a PDF. */
 export async function downloadPdf(id: number, csrfToken: string): Promise<void> {
   await saveFile(await postJson(`/api/admin/campaigns/${id}/pdf`, {}, csrfToken));
 }

@@ -10,19 +10,22 @@
     "format": "oxfmt",
     "format:check": "oxfmt --check",
     "test": "vitest run",
-    "e2e:data": "docker compose run --rm -T -e DB_NAME=viagem -e RUIAN_SOURCE=tests/Fixtures/ruian -e LPIS_SOURCE=tests/Fixtures/lpis -e Q100_SOURCE=tests/Fixtures/q100 -e PROTECTED_AREAS_SOURCE=tests/Fixtures/aopk -e BASEMAP_SOURCE=tests/Fixtures/protomaps/basemap-20261214-jicin.pmtiles tools sh -c 'bin/console ruian:import --municipality=572659 --date=2026-11-30 && bin/console overlays:import --lpis-date=2026-12-12'",
+    "e2e:data": "docker compose run --rm -T -e DB_NAME=viagem -e RUIAN_SOURCE=tests/Fixtures/ruian -e LPIS_SOURCE=tests/Fixtures/lpis -e Q100_SOURCE=tests/Fixtures/q100 -e PROTECTED_AREAS_SOURCE=tests/Fixtures/aopk -e BASEMAP_SOURCE=tests/Fixtures/protomaps/basemap-20261214-jicin.pmtiles -e TERRAIN_SOURCE=tests/Fixtures/mapterhorn tools sh -c 'bin/console ruian:import --municipality=572659 --date=2026-11-30 && bin/console overlays:import --lpis-date=2026-12-12'",
     "e2e": "playwright test",
     "lighthouse": "lhci autorun",
     "prepare": "lefthook install",
-    "perf": "node scripts/perf.mjs"
+    "perf": "node scripts/perf.mjs",
+    "perf:fps": "node scripts/fps.mjs"
   },
   "dependencies": {
     "@protomaps/basemaps": "5.7.2",
+    "@react-three/fiber": "9.8.2",
     "maplibre-gl": "6.22.0",
     "pmtiles": "4.5.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "react-router": "8.5.4"
+    "react-router": "8.5.4",
+    "three": "0.187.0"
   },
   "devDependencies": {
     "@lhci/cli": "0.17.0",
@@ -30,6 +33,7 @@
     "@tailwindcss/vite": "4.3.5",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
+    "@types/three": "0.187.0",
     "@vitejs/plugin-react": "6.3.1",
     "lefthook": "2.3.3",
     "oxfmt": "0.83.0",

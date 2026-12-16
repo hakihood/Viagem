@@ -7,11 +7,11 @@ namespace Viagem\Campaigns;
 use League\Route\Router;
 use Override;
 use PDO;
-use Viagem\Acquisition\AcquisitionStatuses;
 use Viagem\Admin\AdminOnly;
 use Viagem\Kernel\Clock;
 use Viagem\Kernel\Container;
 use Viagem\Kernel\Module;
+use Viagem\Parcels\ParcelLists;
 
 /**
  * Campaigns: the admin's selection of parcels with its totals and exports, and kampaně with
@@ -32,13 +32,16 @@ final class CampaignsModule implements Module
         );
         $container->set(
             SelectionHandler::class,
-            static fn(Container $c): SelectionHandler => new SelectionHandler($c->get(SelectedParcels::class)),
+            static fn(Container $c): SelectionHandler => new SelectionHandler(
+                $c->get(SelectedParcels::class),
+                $c->get(ParcelLists::class),
+            ),
         );
         $container->set(
             ExportHandler::class,
-            static fn(Container $c): ExportHandler => new ExportHandler(new ParcelExport($c->get(
-                SelectedParcels::class,
-            ))),
+            static fn(Container $c): ExportHandler => new ExportHandler(
+                new ParcelExport($c->get(ParcelLists::class), $c->get(SelectedParcels::class)),
+            ),
         );
         $container->set(
             CampaignsHandler::class,
@@ -48,16 +51,19 @@ final class CampaignsModule implements Module
             CampaignHandler::class,
             static fn(Container $c): CampaignHandler => new CampaignHandler(
                 $c->get(Campaigns::class),
-                $c->get(SelectedParcels::class),
+                $c->get(ParcelLists::class),
                 $c->get(Clock::class),
             ),
         );
         $container->set(
-            SendMessageHandler::class,
-            static fn(Container $c): SendMessageHandler => new SendMessageHandler(
+            DeleteCampaignHandler::class,
+            static fn(Container $c): DeleteCampaignHandler => new DeleteCampaignHandler($c->get(Campaigns::class)),
+        );
+        $container->set(
+            PdfHandler::class,
+            static fn(Container $c): PdfHandler => new PdfHandler(
                 $c->get(Campaigns::class),
-                $c->get(SelectedParcels::class),
-                $c->get(AcquisitionStatuses::class),
+                $c->get(ParcelLists::class),
                 $c->get(Clock::class),
             ),
         );
@@ -71,10 +77,8 @@ final class CampaignsModule implements Module
         $router->get('/api/admin/campaigns', new AdminOnly($container, CampaignsHandler::class));
         $router->post('/api/admin/campaigns', new AdminOnly($container, CampaignsHandler::class));
         $router->get('/api/admin/campaigns/{id:number}', new AdminOnly($container, CampaignHandler::class));
-        $router->post(
-            '/api/admin/campaigns/{id:number}/{way:contacted|pdf}',
-            new AdminOnly($container, SendMessageHandler::class),
-        );
+        $router->post('/api/admin/campaigns/{id:number}/pdf', new AdminOnly($container, PdfHandler::class));
+        $router->delete('/api/admin/campaigns/{id:number}', new AdminOnly($container, DeleteCampaignHandler::class));
     }
 
     #[Override]

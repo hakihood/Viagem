@@ -9,6 +9,7 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use Viagem\Kernel\Json;
+use Viagem\Parcels\ParcelLists;
 
 /**
  * POST /api/admin/selection: the selected parcels with their totals. It takes the ids
@@ -18,7 +19,8 @@ use Viagem\Kernel\Json;
 final readonly class SelectionHandler implements RequestHandlerInterface
 {
     public function __construct(
-        private SelectedParcels $parcels,
+        private SelectedParcels $selected,
+        private ParcelLists $lists,
     ) {}
 
     #[Override]
@@ -36,19 +38,19 @@ final readonly class SelectionHandler implements RequestHandlerInterface
                 return Json::response(['error' => 'lasso'], 422);
             }
 
-            $inside = $this->parcels->inside($lasso, limit: ParcelIds::MAX + 1);
+            $inside = $this->selected->inside($lasso, limit: ParcelIds::MAX + 1);
             $ids = array_values(array_unique([...$ids, ...$inside]));
             if (count($ids) > ParcelIds::MAX) {
                 return Json::response(['error' => 'too_many', 'max' => ParcelIds::MAX], 422);
             }
         }
 
-        $parcels = $this->parcels->find($ids);
+        $parcels = $this->lists->find($ids);
 
         return Json::response([
-            'ids' => array_map(static fn(array $parcel): int => $parcel['id'], $parcels),
-            ...Totals::of($parcels),
-            'parcels' => Totals::listed($parcels),
+            'ids' => array_map(static fn(array $parcel): int => $parcel['id'], $parcels->parcels),
+            ...$parcels->totals(),
+            'parcels' => $parcels->listed(),
         ]);
     }
 }

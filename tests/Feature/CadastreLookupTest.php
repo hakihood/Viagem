@@ -67,6 +67,7 @@ it('gives only links to the cadastre without an API key', function (string $key)
         'plombs' => [],
         'callsMade' => null,
         'callLimit' => null,
+        'callsAsOf' => null,
         'dataAsOf' => null,
         'url' => 'https://nahlizenidokn.cuzk.gov.cz/ZobrazObjekt.aspx?typ=parcela&id=1753233604',
         'fallbackUrl' => 'https://vdp.cuzk.gov.cz/vdp/ruian/parcely/1753233604',
@@ -197,6 +198,24 @@ it('shows the list vlastnictví number, the plomby and the calls left', function
         'callLimit' => 500,
         'dataAsOf' => '2026-12-15T14:00:00',
     ]);
+});
+
+it('says when the number of calls was read, also for an answer kept from before', function (): void {
+    CadastreStub::current()->replay('/api/v1/Parcely/1761072604', 'parcel-1761072604.http');
+    CadastreStub::current()->replay('/api/v1/AplikacniSluzby/StavUctu', 'account.http');
+    $clock = new FrozenClock('2026-12-15T10:00:00+01:00');
+    $app = app_with_cadastre(CadastreStub::current(), clock: $clock);
+
+    $fresh = cadastre_lookup($app, LOOKUP_LAND_PARCEL);
+    $clock->set('2026-12-16T09:00:00+01:00');
+    $kept = cadastre_lookup($app, LOOKUP_LAND_PARCEL);
+
+    $readAt = static fn(array $lookup): int => new DateTimeImmutable(
+        is_string($lookup['callsAsOf']) ? $lookup['callsAsOf'] : '',
+    )->getTimestamp();
+    $start = new DateTimeImmutable('2026-12-15T10:00:00+01:00')->getTimestamp();
+    expect($readAt($fresh))->toBe($start);
+    expect($readAt($kept))->toBe($start);
 });
 
 it('finds a parcel by its parcelní číslo when the API does not know its id', function (): void {

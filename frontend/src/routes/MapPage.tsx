@@ -1,9 +1,9 @@
 import type { Map as MapLibreMap } from "maplibre-gl";
 import {
   lazy,
-  type ReactNode,
   Suspense,
   useCallback,
+  useContext,
   useEffect,
   useMemo,
   useRef,
@@ -22,27 +22,28 @@ import { FilterChips } from "../map/FilterChips";
 import { failedLayer } from "../map/layerChoice";
 import { LayerNotice } from "../map/LayerNotice";
 import { mapLayers } from "../map/layers";
+import { AdminLinksFor } from "../admin/AdminLinks";
+import { ZoomControl } from "../map/ZoomControl";
 import { LayersControl } from "../map/LayersControl";
 import { Legend } from "../map/Legend";
 import { MapShell } from "../map/MapShell";
 import { applyParcelFilter, parcelFeature, showOfferParcels } from "../map/layers/parcels";
-import type { OfferSelectionMode, SheetControls } from "../map/layers/types";
+import { type MapMode, type MapModeStore, useMapMode } from "../map/mapMode";
 import { NO_FILTER, type ParcelFilter } from "../map/parcelFilter";
 import { fetchOkresView } from "../map/okresView";
+import { downloadMap, mapWarming } from "../map/warmMap";
 import { parcelFromUrl } from "../map/parcelUrl";
-import { openParcel } from "../parcels/openParcel";
+import { fetchParcel } from "../parcels/api";
+import { ParcelSheet } from "../parcels/ParcelSheet";
 import { SearchBox } from "../parcels/SearchBox";
 import { OfferPanel } from "../offers/OfferPanel";
-import {
-  EMPTY_SELECTION,
-  type OfferSelection,
-  setShare,
-  toggleParcel,
-} from "../offers/offerSelection";
+import { buttonClass } from "../ui/Button";
+import { useFirstInput } from "../ui/useFirstInput";
 
 // Only the admin downloads the admin tools.
 const AdminMapTools = lazy(async () => import("../admin/AdminMapTools"));
 const SelectionPanel = lazy(async () => import("../admin/SelectionPanel"));
+const SelectionTools = lazy(async () => import("../admin/SelectionTools"));
 
 // MapLibre is most of the page's JavaScript. The controls around the map render without
 // waiting for it, so the page shows its content as soon as its own small chunk is in.
@@ -51,21 +52,16 @@ const MapView = lazy(async () =>
 );
 
 export default function MapPage() {
-  // MapLibre starts loading only once the controls are on screen, so the first paint never
-  // waits for it. The view of the okres is asked for meanwhile, so the map starts with it.
-  const [mapWanted, setMapWanted] = useState(false);
+  // MapLibre is fetched at once but built only when a person shows up: a move of the mouse,
+  // a touch, a scroll or a key. Building it takes the main thread for a while, and so the page
+  // stays light until someone uses it. A map built ahead on the landing page is taken at once.
+  const mapWanted = useFirstInput(mapWarming());
   useEffect(() => {
     void fetchOkresView();
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const frame = requestAnimationFrame(() => {
-      timer = setTimeout(() => setMapWanted(true));
-    });
-    return () => {
-      cancelAnimationFrame(frame);
-      clearTimeout(timer);
-    };
+    downloadMap();
   }, []);
-  const [sheetContent, setSheetContent] = useState<ReactNode>(null);
+  const [drawn, setDrawn] = useState(false);
+  const onDrawn = useCallback(() => setDrawn(true), []);
   const [map, setMap] = useState<MapLibreMap | null>(null);
   const [filter, setFilter] = useState<ParcelFilter>(NO_FILTER);
   const [failed, setFailed] = useState<string | null>(null);
@@ -77,90 +73,41 @@ export default function MapPage() {
   const closeNotice = useCallback(() => setFailed(null), []);
   // Read before the map starts writing its view into the hash.
   const [viewInUrl] = useState(() => window.location.hash !== "");
-  // Stable controls, so the map's click routing is built once.
-  const sheet = useMemo<SheetControls>(
-    () => ({
-      open: (content) => setSheetContent(content),
-      close: () => setSheetContent(null),
-    }),
-    [],
-  );
-
-  // The nabídka k prodeji: null when the map is not selecting parcels.
-  const [selection, setSelection] = useState<OfferSelection | null>(null);
-  const [offerSent, setOfferSent] = useState(false);
-  // The admin's selection of parcels, whose panel takes the clicks while it is open.
-  const [picking, setPicking] = useState(false);
-  const pick = useRef<((parcelId: number) => void) | null>(null);
-  // The selection mode must keep its identity, so it reads the mode from a ref.
-  const selecting = useRef(false);
-  useEffect(() => {
-    selecting.current = selection !== null && !offerSent;
-  }, [selection, offerSent]);
-  const offer = useMemo<OfferSelectionMode>(
-    () => ({
-      isSelecting: () => selecting.current || pick.current !== null,
-      toggle: (parcel) => {
-        const { id, number, area } = parcel;
-        if (pick.current !== null) pick.current(id);
-        else if (number !== null)
-          setSelection((current) => toggleParcel(current ?? EMPTY_SELECTION, { id, number, area }));
-      },
-    }),
-    [],
-  );
-  useEffect(() => {
-    if (map !== null)
-      showOfferParcels(map, offerSent ? [] : (selection ?? []).map((parcel) => parcel.id));
-  }, [map, selection, offerSent]);
-
-  const startOffer = useCallback(() => {
-    setOfferSent(false);
-    setSelection(EMPTY_SELECTION);
-    sheet.close();
-  }, [sheet]);
-  const startPicking = useCallback(() => {
-    setPicking(true);
-    sheet.close();
-  }, [sheet]);
-  const takeClicks = useCallback((handler: ((parcelId: number) => void) | null) => {
-    pick.current = handler;
-  }, []);
-  const endPicking = useCallback(() => setPicking(false), []);
-  const changeShare = useCallback(
-    (id: number, share: string) =>
-      setSelection((current) => setShare(current ?? EMPTY_SELECTION, id, share)),
-    [],
-  );
-  const offerSentNow = useCallback(() => setOfferSent(true), []);
-  const endOffer = useCallback(() => {
-    setSelection(null);
-    setOfferSent(false);
-  }, []);
-
-  const onReady = useCallback(
-    (ready: MapLibreMap) => {
-      setMap(ready);
-      // A shared URL brings its parcel. Without a view in the hash, show the parcel.
-      const parcelId = parcelFromUrl(window.location.href);
-      if (parcelId !== null) openParcel(ready, sheet, parcelId, { zoomTo: !viewInUrl });
-    },
-    [sheet, viewInUrl],
-  );
-
   // The admin works on the same map. The admin attributes go on about 145 000 parcels as feature
   // state, which makes every new tile slower, so they load only once an admin filter needs them.
-  const { session } = useAdminSession();
+  const { session, reload } = useAdminSession();
   const admin = session?.username !== null && session?.username !== undefined;
+
+  // One owner of what choosing a parcel means, whichever way it is chosen.
+  const { mode, store } = useMapMode(admin, { parcelFacts });
+  useEffect(() => {
+    if (map === null) return;
+    const selected = mode.kind === "offer" && !mode.sent ? mode.selection : [];
+    showOfferParcels(
+      map,
+      selected.map((parcel) => parcel.id),
+    );
+  }, [map, mode]);
+
+  // A shared URL brings its parcel, chosen once the map is ready and it is known whether an
+  // admin chooses it. Without a view in the hash, the detail zooms to the parcel.
+  const urlChosen = useRef(false);
+  useEffect(() => {
+    if (map === null || session === null || urlChosen.current) return;
+    urlChosen.current = true;
+    const parcelId = parcelFromUrl(window.location.href);
+    if (parcelId !== null) store.choose({ id: parcelId }, "url", { zoomTo: !viewInUrl });
+  }, [map, session, store, viewInUrl]);
   const [adminFilter, setAdminFilter] = useState<AdminFilter>(NO_ADMIN_FILTER);
   const adminMatch = useMemo(
     () => (admin ? adminMatchExpression(adminFilter) : null),
     [admin, adminFilter],
   );
   const filteringAsAdmin = adminMatch !== null;
+  const attributesWanted = filteringAsAdmin;
   const mapWithAttributes = useRef<MapLibreMap | null>(null);
   useEffect(() => {
-    if (map === null || !filteringAsAdmin || mapWithAttributes.current === map) return undefined;
+    if (map === null || !attributesWanted || mapWithAttributes.current === map) return undefined;
     let current = true;
     fetchAttributes().then(
       (attributes) => {
@@ -174,7 +121,7 @@ export default function MapPage() {
     return () => {
       current = false;
     };
-  }, [map, filteringAsAdmin]);
+  }, [map, attributesWanted]);
 
   // Chips can be on before the map is ready, so the filter is applied once it is.
   useEffect(() => {
@@ -187,74 +134,132 @@ export default function MapPage() {
         <h1 className="sr-only">Mapa parcel okresu Jičín</h1>
         <MapShell
           map={
-            mapWanted && (
-              <Suspense>
-                <MapView
-                  sheet={sheet}
-                  onReady={onReady}
-                  onSourceError={onSourceError}
-                  offer={offer}
-                />
-              </Suspense>
-            )
+            <>
+              {mapWanted && (
+                <Suspense>
+                  <MapView
+                    chooser={store}
+                    onReady={setMap}
+                    onSourceError={onSourceError}
+                    onDrawn={onDrawn}
+                  />
+                </Suspense>
+              )}
+              {!drawn && <MapLoading />}
+            </>
           }
           search={
             <>
-              <SearchBox map={map} sheet={sheet} />
+              <SearchBox map={map} chooser={store} />
               <FilterChips filter={filter} onChange={setFilter} />
             </>
           }
           controls={
             <>
+              <div className="flex flex-col border-y border-black/10 py-1">
+                <Legend />
+                {map !== null && <LayersControl map={map} layers={mapLayers} />}
+              </div>
+              {mode.kind === "browse" && (
+                <button
+                  type="button"
+                  onClick={store.startOffer}
+                  className={buttonClass("primary", "w-full")}
+                >
+                  Nabídnout k prodeji
+                </button>
+              )}
               {admin && map !== null && (
                 <Suspense>
                   <AdminMapTools
                     map={map}
                     filter={adminFilter}
                     onChange={setAdminFilter}
-                    onSelect={picking || selection !== null ? undefined : startPicking}
+                    onSelect={mode.kind === "browse" ? store.startCampaignSelection : undefined}
                   />
                 </Suspense>
-              )}
-              <Legend />
-              {map !== null && <LayersControl map={map} layers={mapLayers} />}
-              {selection === null && !picking && (
-                <button
-                  type="button"
-                  onClick={startOffer}
-                  className="min-h-11 self-end rounded-full bg-ink px-5 font-medium text-paper shadow-lg"
-                >
-                  Nabídnout k prodeji
-                </button>
               )}
             </>
           }
           notice={
             failed === null ? undefined : <LayerNotice label={failed} onClose={closeNotice} />
           }
-          sheet={
-            selection !== null ? (
-              <OfferPanel
-                selection={selection}
-                onShareChange={changeShare}
-                onClose={endOffer}
-                onSent={offerSentNow}
-              />
-            ) : picking && map !== null ? (
-              <Suspense fallback={<output>Načítám výběr…</output>}>
-                <SelectionPanel
-                  map={map}
-                  csrfToken={session?.csrfToken ?? ""}
-                  onPick={takeClicks}
-                  onClose={endPicking}
-                />
-              </Suspense>
-            ) : sheetContent === null ? undefined : (
-              sheetContent
+          panel={
+            map === null || panelKey(mode) === undefined ? undefined : (
+              <ModePanel mode={mode} store={store} map={map} />
             )
           }
+          panelKey={panelKey(mode)}
+          zoom={map === null ? undefined : <ZoomControl map={map} />}
+          bottom={
+            admin && map !== null && mode.kind !== "offer" ? (
+              <Suspense>
+                <SelectionTools
+                  map={map}
+                  csrfToken={session?.csrfToken ?? ""}
+                  mode={mode}
+                  store={store}
+                />
+              </Suspense>
+            ) : undefined
+          }
+          topRight={<AdminLinksFor session={session} reload={reload} />}
         />
       </main>
     </AdminContext>
+  );
+}
+
+/** Number and výměra of a parcel chosen by search, which knows only its id. */
+async function parcelFacts(id: number): Promise<{ number: string; area: number }> {
+  const { number, area } = await fetchParcel(id, new AbortController().signal);
+  return { number, area };
+}
+
+function panelKey(mode: MapMode): string | undefined {
+  if (mode.kind === "browse") return mode.parcel === null ? undefined : `parcel-${mode.parcel.id}`;
+  return mode.kind;
+}
+
+/** What the right panel shows in each mode. Nothing is kept for later. */
+function ModePanel({ mode, store, map }: { mode: MapMode; store: MapModeStore; map: MapLibreMap }) {
+  const csrfToken = useContext(AdminContext);
+  if (mode.kind === "offer")
+    return (
+      <OfferPanel
+        selection={mode.selection}
+        onShareChange={store.changeShare}
+        onRemove={store.removeFromOffer}
+        onClose={store.close}
+        onSent={store.markOfferSent}
+      />
+    );
+  if (mode.kind === "campaignSelection")
+    return (
+      <Suspense fallback={<output>Načítám výběr…</output>}>
+        <SelectionPanel csrfToken={csrfToken ?? ""} onClose={store.close} />
+      </Suspense>
+    );
+  if (mode.parcel === null) return null;
+  return (
+    <ParcelSheet
+      key={mode.parcel.id}
+      parcelId={mode.parcel.id}
+      map={map}
+      zoomTo={mode.parcel.zoomTo}
+      onClose={store.close}
+    />
+  );
+}
+
+/** Stands in for the map until it has drawn its first view, so the page never looks stuck. */
+function MapLoading() {
+  return (
+    <output className="pointer-events-none absolute inset-0 flex items-center justify-center bg-paper">
+      <div className="flex flex-col items-center gap-3">
+        <span className="size-10 animate-spin rounded-full border-4 border-black/10 border-t-black/60 motion-reduce:animate-none" />
+        <span className="text-sm">Načítám mapu</span>
+      </div>
+    </output>
   );
 }

@@ -2,8 +2,14 @@
 
 declare(strict_types=1);
 
+use League\Route\Router;
 use Nyholm\Psr7\ServerRequest;
+use Symfony\Component\Console\Tester\ApplicationTester;
 use Viagem\Kernel\Application;
+use Viagem\Kernel\Container;
+use Viagem\Kernel\Module;
+use Viagem\Kernel\RegisteredModules;
+use Viagem\Ruian\ParcelListeners;
 use Viagem\Tests\Support\FrozenClock;
 use Viagem\Tests\Support\MvtDecoder;
 use Viagem\Tests\Support\TestApp;
@@ -133,6 +139,23 @@ it('imports the whole okres when a change file in the chain is missing', functio
         ->not->toBeNull();
 });
 
+it('imports the whole okres when an earlier import stopped halfway', function (): void {
+    $app = sync_app('2026-12-02');
+    TestApp::importParcels($app, KOPIDLNO, LIBUN);
+    // Obec 1 has no file, so the import fails after Kopidlno is in.
+    $console = new ApplicationTester($app->console());
+    $console->run([
+        'command' => 'ruian:import',
+        '--municipality' => [(string) KOPIDLNO, '1'],
+        '--date' => '2026-11-30',
+    ]);
+    expect($console->getStatusCode())->not->toBe(0);
+
+    $output = TestApp::run($app, ['command' => 'ruian:sync']);
+
+    expect($output)->toContain('Okres 3604: 4 obce')->and(ruian_date($app))->toBe('2026-12-01');
+});
+
 it('imports the whole okres first on an empty database', function (): void {
     $app = sync_app('2026-12-02');
 
@@ -143,6 +166,23 @@ it('imports the whole okres first on an empty database', function (): void {
         ->toContain('20261201_ST_ZKSH.xml.zip: 5 parcels added, 13 updated, 1 deleted')
         ->and(ruian_date($app))
         ->toBe('2026-12-01');
+});
+
+it('imports the okres of the setting when the command is not given one', function (): void {
+    $app = TestApp::boot(clock: new FrozenClock('2026-12-02T01:00:00+01:00'), environment: [
+        'RUIAN_DISTRICT' => '3603',
+    ]);
+    TestApp::run($app, ['command' => 'migrate']);
+
+    $console = new ApplicationTester($app->console());
+    $console->run(['command' => 'ruian:sync']);
+
+    // The VDP fixtures hold only okres Jičín, so any other okres is reported by its code.
+    expect($console->getStatusCode())
+        ->not
+        ->toBe(0)
+        ->and(preg_replace('/\s+/', replacement: '', subject: $console->getDisplay()))
+        ->toContain('Okres3603');
 });
 
 it('imports the whole okres again when asked to, then applies the change files since', function (): void {
@@ -169,6 +209,85 @@ it('leaves the tiles alone when no change file is new', function (): void {
     $output = TestApp::run($app, ['command' => 'ruian:sync']);
 
     expect($output)->toContain('No parcel changed')->and(sync_tile_template($app))->toBe($tiles);
+});
+
+it('keeps the live tiles when a change file touches none of our parcels', function (): void {
+    $app = sync_app('2026-12-02');
+    // Jičín alone, where the change file of 1 December adds, changes and deletes no parcel.
+    TestApp::importParcels($app);
+    $tiles = sync_tile_template($app);
+
+    $output = TestApp::run($app, ['command' => 'ruian:sync']);
+
+    expect($output)
+        ->toContain('20261201_ST_ZKSH.xml.zip: 0 parcels added, 0 updated, 0 deleted')
+        ->toContain('No parcel changed')
+        ->and(ruian_date($app))
+        ->toBe('2026-12-01')
+        ->and(sync_tile_template($app))
+        ->toBe($tiles);
+});
+
+it('rebuilds the tiles on the next sync when the first build failed', function (): void {
+    /** @var SplQueue<true> $failures one entry for each build that is still to fail */
+    $failures = new SplQueue();
+    $fails = static function () use ($failures): bool {
+        if ($failures->isEmpty()) {
+            return false;
+        }
+        $failures->dequeue();
+
+        return true;
+    };
+    // A module whose listener fails once, as a failing build of the tiles would.
+    $flaky = new readonly class($fails) implements Module {
+        /**
+         * @param Closure(): bool $fails
+         */
+        public function __construct(
+            private Closure $fails,
+        ) {}
+
+        public function wire(Container $container): void
+        {
+            $container->get(ParcelListeners::class)->derive(function (): void {
+                if (($this->fails)()) {
+                    throw new RuntimeException('The build failed.');
+                }
+            });
+        }
+
+        public function routes(Router $router, Container $container): void {}
+
+        public function commands(Container $container): array
+        {
+            return [];
+        }
+
+        public function migrationsDirectory(): ?string
+        {
+            return null;
+        }
+    };
+    $app = TestApp::boot(
+        modules: [...RegisteredModules::load(), $flaky],
+        clock: new FrozenClock('2026-12-02T01:00:00+01:00'),
+    );
+    TestApp::run($app, ['command' => 'migrate']);
+    TestApp::importParcels($app, KOPIDLNO, LIBUN);
+    $before = sync_tile_template($app);
+    $failures->enqueue(true);
+
+    $console = new ApplicationTester($app->console());
+    $console->run(['command' => 'ruian:sync']);
+    expect($console->getStatusCode())->not->toBe(0)->and(sync_tile_template($app))->toBe($before);
+
+    $output = TestApp::run($app, ['command' => 'ruian:sync']);
+
+    expect($output)->toContain('tiles are live');
+    expect($output)->not->toContain('No parcel changed');
+    expect(sync_tile_template($app))->not->toBe($before);
+    expect(TestApp::run($app, ['command' => 'ruian:sync']))->toContain('No parcel changed');
 });
 
 it('rebuilds the tiles and the links to díly půdních bloků after a change', function (): void {

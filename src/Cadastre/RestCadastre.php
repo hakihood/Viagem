@@ -41,9 +41,9 @@ final readonly class RestCadastre implements CadastreGateway
             return $lookup;
         }
 
-        $this->cache->keepLookup($parcel->id, $lookup);
+        $keptAt = $this->cache->keepLookup($parcel->id, $lookup);
 
-        return $lookup->withCallLimit($this->callLimit());
+        return $lookup->withCallsReadAt($keptAt)->withCallLimit($this->callLimit());
     }
 
     /**

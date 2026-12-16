@@ -13,8 +13,9 @@ use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 
 /**
- * Cuts the basemap of the imported territory again. Every ruian:import does it on its own
- * when the territory changed, this command is for a newer Protomaps build.
+ * Cuts the basemap of the imported territory again. Every ruian:import and every ruian:sync
+ * that rebuilds the tiles does it on its own when the territory changed, this command is for a
+ * newer Protomaps build or after a failed try.
  */
 #[AsCommand(name: 'basemap:extract', description: 'Cuts the basemap of the imported okres out of a Protomaps build')]
 final class ExtractCommand extends Command

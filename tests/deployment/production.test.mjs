@@ -6,6 +6,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
+import { devNull } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -19,7 +20,7 @@ function productionConfig(variables) {
     [
       "compose",
       "--env-file",
-      "/dev/null",
+      devNull,
       "-f",
       "compose.yaml",
       "-f",
@@ -45,6 +46,16 @@ test("production never runs in demo mode, even when the environment asks for it"
   const { config } = productionConfig({ DB_PASSWORD: "secret", APP_DEMO: "1" });
   assert.equal(config.services.app.environment.APP_DEMO, "0");
   assert.equal(config.services.scheduler.environment.APP_DEMO, "0");
+});
+
+test("the scheduled RÚIAN jobs take the okres from one setting, okres Jičín by default", () => {
+  const defaults = productionConfig({ DB_PASSWORD: "secret" }).config.services;
+  assert.equal(defaults.app.environment.RUIAN_DISTRICT, "3604");
+  assert.equal(defaults.scheduler.environment.RUIAN_DISTRICT, "3604");
+  const other = productionConfig({ DB_PASSWORD: "secret", RUIAN_DISTRICT: "3603" }).config.services;
+  assert.equal(other.scheduler.environment.RUIAN_DISTRICT, "3603");
+  const crontab = readFileSync(join(ROOT, "docker/scheduler/crontab"), "utf8");
+  assert.doesNotMatch(crontab, /--district/);
 });
 
 test("production refuses to start without its own database password", () => {

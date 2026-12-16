@@ -61,6 +61,24 @@ it('serves the díly as tiles with the kultura and without the uživatel půdy',
     }
 });
 
+it('draws every díl at every zoom, even one smaller than the grid of the tile', function (): void {
+    $app = TestApp::bootWithParcels();
+    TestApp::importOverlays($app);
+    $tileJson = tile_json($app, layer: 'lpis');
+
+    foreach (range($tileJson['minzoom'], $tileJson['maxzoom']) as $z) {
+        $drawn = [];
+        foreach (tiles_covering($tileJson['bounds'], $z) as $tile) {
+            foreach (decoded_tile($app, $tileJson['tiles'][0], $tile)['lpis'] ?? [] as $block) {
+                expect($block['type'])->toBe('Polygon');
+                $drawn[] = $block['id'];
+            }
+        }
+        // All 317 díly of the fixture, see the import test above.
+        expect(array_unique($drawn))->toHaveCount(317, sprintf('zoom %d', $z));
+    }
+});
+
 it('credits LPIS with the day of the export', function (): void {
     $app = TestApp::bootWithParcels();
     TestApp::importOverlays($app);
@@ -72,7 +90,10 @@ it('credits LPIS with the day of the export', function (): void {
 });
 
 it('serves the flood zones Q100 as tiles named by their stream', function (): void {
-    $app = TestApp::bootWithParcels();
+    // Repeat this test against the national file to check the app's memory budget:
+    // docker compose run --rm -e TEST_Q100_SOURCE=/app/data/HEIS tools php -d memory_limit=128M vendor/bin/pest --filter=Q100
+    $source = getenv('TEST_Q100_SOURCE');
+    $app = TestApp::bootWithParcels(environment: $source === false ? [] : ['Q100_SOURCE' => $source]);
     TestApp::importOverlays($app);
 
     // The tile of st. 2164 in KÚ Jičín, 15.3487 E 50.4444 N, by the Cidlina north of the square.

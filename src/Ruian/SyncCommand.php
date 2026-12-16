@@ -11,7 +11,6 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
-use Viagem\Tiles\TileStore;
 
 #[AsCommand(
     name: 'ruian:sync',
@@ -21,15 +20,13 @@ final class SyncCommand extends Command
 {
     /**
      * @param Closure(): ChangeSync $sync
-     * @param Closure(): RuianStore $store
-     * @param Closure(): ParcelListeners $listeners
-     * @param Closure(): TileStore $tiles
+     * @param Closure(): ParcelPublishing $publishing
+     * @param string $defaultDistrict the okres to import in full when --district is not given
      */
     public function __construct(
         private readonly Closure $sync,
-        private readonly Closure $store,
-        private readonly Closure $listeners,
-        private readonly Closure $tiles,
+        private readonly Closure $publishing,
+        private readonly string $defaultDistrict,
     ) {
         parent::__construct();
     }
@@ -41,7 +38,7 @@ final class SyncCommand extends Command
             'district',
             mode: InputOption::VALUE_REQUIRED,
             description: 'RÚIAN code of the okres to import in full when the change files do not chain on',
-            default: (string) DistrictCatalogue::DEFAULT_DISTRICT,
+            default: $this->defaultDistrict,
         )->addOption(
             'full-import',
             mode: InputOption::VALUE_NONE,
@@ -59,15 +56,7 @@ final class SyncCommand extends Command
             $output->writeln($line);
         };
 
-        ($this->store)()->exclusively(function () use ($district, $mode, $log, $output): void {
-            if (!($this->sync)()->run((int) $district, $mode, $log)) {
-                $output->writeln('No parcel changed, the tiles stay as they are.');
-
-                return;
-            }
-            ($this->listeners)()->parcelsChanged();
-            $output->writeln(sprintf('%d tiles are live.', ($this->tiles)()->rebuild()));
-        });
+        ($this->publishing)()->publish(fn(): bool => ($this->sync)()->run((int) $district, $mode, $log), $log);
 
         return Command::SUCCESS;
     }

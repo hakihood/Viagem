@@ -13,8 +13,11 @@ use Throwable;
  */
 final readonly class Migrator
 {
-    /** Serialises concurrent runs, for example two containers starting at once. */
-    private const int LOCK_KEY = 72_616_701;
+    /**
+     * Serialises concurrent runs, for example two containers starting at once. A number of
+     * its own, so that a container that starts during an import of RÚIAN does not wait for it.
+     */
+    private const int LOCK_KEY = 72_616_703;
 
     /**
      * @param list<string> $directories migration directories of the registered modules

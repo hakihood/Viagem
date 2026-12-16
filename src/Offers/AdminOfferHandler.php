@@ -11,6 +11,7 @@ use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use Viagem\Kernel\Json;
 use Viagem\Kernel\RouteAttribute;
+use Viagem\Parcels\ParcelLists;
 
 /**
  * GET and DELETE /api/admin/offers/{id}: one offer with its parcels, and its deletion on request.
@@ -19,6 +20,7 @@ final readonly class AdminOfferHandler implements RequestHandlerInterface
 {
     public function __construct(
         private SaleOffers $offers,
+        private ParcelLists $lists,
     ) {}
 
     #[Override]
@@ -32,6 +34,32 @@ final readonly class AdminOfferHandler implements RequestHandlerInterface
 
         $offer = $this->offers->find($id);
 
-        return $offer === null ? Json::response(['error' => 'not_found'], 404) : Json::response($offer);
+        return $offer === null ? Json::response(['error' => 'not_found'], 404) : Json::response($this->priced($offer));
+    }
+
+    /**
+     * The základní cena podle BPEJ of every parcel, for the whole parcel whatever the podíl, and
+     * the totals, which leave out a parcel the cadastre cancelled and count it apart. The price
+     * is for the admin only (ADR 0004), and this route is admin only.
+     *
+     * @param array<string, mixed> $offer
+     * @return array<string, mixed>
+     */
+    private function priced(array $offer): array
+    {
+        /** @var list<array{id: int, basePrice?: float|null}> $parcels */
+        $parcels = $offer['parcels'];
+        $list = $this->lists->find(array_column($parcels, 'id'));
+        foreach ($parcels as &$parcel) {
+            $parcel['basePrice'] = $list->basePrice($parcel['id']);
+        }
+        unset($parcel);
+
+        return [
+            ...$offer,
+            'parcels' => $parcels,
+            'totals' => $list->totals(),
+            'cancelled' => $list->cancelled,
+        ];
     }
 }

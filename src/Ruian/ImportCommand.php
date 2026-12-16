@@ -12,7 +12,6 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
-use Viagem\Tiles\TileStore;
 
 #[AsCommand(
     name: 'ruian:import',
@@ -22,17 +21,13 @@ final class ImportCommand extends Command
 {
     /**
      * @param Closure(): DistrictImport $import
-     * @param Closure(): RuianStore $store
-     * @param Closure(): ParcelListeners $listeners
-     * @param Closure(): TileStore $tiles
-     * @param Closure(): AfterImport $afterImport
+     * @param Closure(): ParcelPublishing $publishing
+     * @param string $defaultDistrict the okres to import when --district is not given
      */
     public function __construct(
         private readonly Closure $import,
-        private readonly Closure $store,
-        private readonly Closure $listeners,
-        private readonly Closure $tiles,
-        private readonly Closure $afterImport,
+        private readonly Closure $publishing,
+        private readonly string $defaultDistrict,
     ) {
         parent::__construct();
     }
@@ -45,7 +40,7 @@ final class ImportCommand extends Command
                 'district',
                 mode: InputOption::VALUE_REQUIRED,
                 description: 'RÚIAN code of the okres whose obce to import',
-                default: (string) DistrictCatalogue::DEFAULT_DISTRICT,
+                default: $this->defaultDistrict,
             )
             ->addOption(
                 'municipality',
@@ -70,20 +65,24 @@ final class ImportCommand extends Command
         /** @var string $district */
         $district = $input->getOption('district');
 
-        ($this->store)()->exclusively(function () use ($district, $municipalities, $date, $output): void {
-            ($this->import)()->run(
-                (int) $district,
-                array_map(intval(...), $municipalities),
-                new DateTimeImmutable($date),
-                static function (string $line) use ($output): void {
-                    $output->writeln($line);
-                },
-            );
-            ($this->listeners)()->parcelsChanged();
-            $output->writeln(sprintf('%d tiles are live.', ($this->tiles)()->rebuild()));
-        });
-        // Outside the lock: the basemap comes from the network and touches no parcels.
-        ($this->afterImport)()->run($output);
+        $log = static function (string $line) use ($output): void {
+            $output->writeln($line);
+        };
+
+        ($this->publishing)()->publish(
+            function () use ($district, $municipalities, $date, $log): bool {
+                ($this->import)()->run(
+                    (int) $district,
+                    array_map(intval(...), $municipalities),
+                    new DateTimeImmutable($date),
+                    $log,
+                );
+
+                // An import replaces whole obce, so it always counts as a change, also with --municipality.
+                return true;
+            },
+            $log,
+        );
 
         return Command::SUCCESS;
     }

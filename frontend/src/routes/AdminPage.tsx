@@ -1,8 +1,10 @@
 import { type ChangeEvent, type FormEvent, useCallback, useEffect, useState } from "react";
+import { buttonClass, MapIcon } from "../ui/Button";
 import { Link } from "react-router";
-import { fetchOffers, logIn, logOut, type OfferSummary } from "../admin/api";
-import { type CampaignSummary, fetchCampaigns } from "../admin/campaignApi";
+import { deleteOfferAsAdmin, fetchOffers, logIn, type OfferSummary } from "../admin/api";
+import { type CampaignSummary, deleteCampaign, fetchCampaigns } from "../admin/campaignApi";
 import { formatArea, formatParcelCount, formatSubmittedAt } from "../admin/format";
+import { AdminLinksFor } from "../admin/AdminLinks";
 import { useAdminSession } from "../admin/useAdminSession";
 
 /** The admin's entry: the login form, or once logged in the dashboard. */
@@ -13,10 +15,11 @@ export default function AdminPage() {
 
   return (
     <main className="mx-auto flex max-w-3xl flex-col gap-6 p-6">
+      <AdminLinksFor session={session} reload={reload} className="justify-end" />
       {session.username === null || session.csrfToken === null ? (
         <LoginForm demo={session.demoCredentials} onLoggedIn={reload} />
       ) : (
-        <Dashboard username={session.username} csrfToken={session.csrfToken} onLoggedOut={reload} />
+        <Dashboard username={session.username} csrfToken={session.csrfToken} />
       )}
     </main>
   );
@@ -29,7 +32,10 @@ function LoginForm({
   demo: { username: string; password: string } | null;
   onLoggedIn: () => void;
 }) {
-  const [credentials, setCredentials] = useState({ username: "", password: "" });
+  const [credentials, setCredentials] = useState({
+    username: "",
+    password: "",
+  });
   const [error, setError] = useState<string | null>(null);
 
   const change = useCallback((event: ChangeEvent<HTMLInputElement>) => {
@@ -89,10 +95,7 @@ function LoginForm({
             {error}
           </p>
         )}
-        <button
-          type="submit"
-          className="flex min-h-11 items-center justify-center rounded-full bg-ink px-6 font-medium text-paper"
-        >
+        <button type="submit" className={buttonClass("primary")}>
           Přihlásit
         </button>
       </form>
@@ -100,25 +103,15 @@ function LoginForm({
   );
 }
 
-function Dashboard({
-  username,
-  csrfToken,
-  onLoggedOut,
-}: {
-  username: string;
-  csrfToken: string;
-  onLoggedOut: () => void;
-}) {
+function Dashboard({ username, csrfToken }: { username: string; csrfToken: string }) {
   const [offers, setOffers] = useState<OfferSummary[] | null>(null);
   const [failed, setFailed] = useState(false);
 
-  useEffect(() => {
+  const loadOffers = useCallback(() => {
     fetchOffers().then(setOffers, () => setFailed(true));
   }, []);
 
-  const logout = useCallback(() => {
-    void logOut(csrfToken).then(onLoggedOut);
-  }, [csrfToken, onLoggedOut]);
+  useEffect(loadOffers, [loadOffers]);
 
   return (
     <>
@@ -126,9 +119,6 @@ function Dashboard({
         <h1 className="text-2xl font-semibold">Nabídky k prodeji</h1>
         <div className="flex items-center gap-2">
           <span className="text-sm text-black/60">{username}</span>
-          <button type="button" onClick={logout} className="min-h-11 px-4 underline">
-            Odhlásit
-          </button>
         </div>
       </header>
       {failed && <p>Nabídky se nepodařilo načíst.</p>}
@@ -137,10 +127,10 @@ function Dashboard({
       {offers !== null && offers.length > 0 && (
         <ul aria-label="Nabídky" className="flex flex-col gap-2">
           {offers.map((offer) => (
-            <li key={offer.id}>
+            <li key={offer.id} className="flex items-stretch gap-2">
               <Link
                 to={`/admin/nabidky/${offer.id}`}
-                className="flex min-h-11 flex-col rounded-lg bg-white p-3 shadow-sm hover:bg-black/5"
+                className="flex min-h-11 flex-1 flex-col rounded-lg bg-white p-3 shadow-sm hover:bg-black/5"
               >
                 <span className="font-semibold">{offer.name}</span>
                 <span className="text-sm">
@@ -151,24 +141,77 @@ function Dashboard({
                   {[offer.email, offer.phone].filter((value) => value !== null).join(", ")}
                 </span>
               </Link>
+              <DeleteButton
+                question="Smazat nabídku natrvalo?"
+                label={`Smazat nabídku ${offer.name}`}
+                remove={deleteOfferAsAdmin}
+                id={offer.id}
+                csrfToken={csrfToken}
+                onDeleted={loadOffers}
+              />
             </li>
           ))}
         </ul>
       )}
-      <CampaignList />
-      <Link to="/mapa" className="underline">
+      <CampaignList csrfToken={csrfToken} />
+      <Link to="/mapa" className={buttonClass("secondary", "self-start")}>
+        <MapIcon />
         Mapa
       </Link>
     </>
   );
 }
 
-function CampaignList() {
+/** A small "Smazat" button that asks first, deletes, and then lets the list reload. */
+function DeleteButton({
+  question,
+  label,
+  remove,
+  id,
+  csrfToken,
+  onDeleted,
+}: {
+  question: string;
+  label: string;
+  remove: (id: number, csrfToken: string) => Promise<void>;
+  id: number;
+  csrfToken: string;
+  onDeleted: () => void;
+}) {
+  const [failed, setFailed] = useState(false);
+
+  const ask = useCallback(() => {
+    // oxlint-disable-next-line no-alert
+    if (!window.confirm(question)) return;
+    remove(id, csrfToken).then(
+      () => {
+        setFailed(false);
+        onDeleted();
+      },
+      () => setFailed(true),
+    );
+  }, [question, remove, id, csrfToken, onDeleted]);
+
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      onClick={ask}
+      className={buttonClass("danger", "shrink-0 self-center")}
+    >
+      {failed ? "Nepodařilo se" : "Smazat"}
+    </button>
+  );
+}
+
+function CampaignList({ csrfToken }: { csrfToken: string }) {
   const [campaigns, setCampaigns] = useState<CampaignSummary[] | "failed" | null>(null);
 
-  useEffect(() => {
+  const load = useCallback(() => {
     fetchCampaigns().then(setCampaigns, () => setCampaigns("failed"));
   }, []);
+
+  useEffect(load, [load]);
 
   return (
     <section aria-labelledby="campaigns" className="flex flex-col gap-2">
@@ -183,10 +226,10 @@ function CampaignList() {
         ) : (
           <ul aria-label="Kampaně" className="flex flex-col gap-2">
             {campaigns.map((campaign) => (
-              <li key={campaign.id}>
+              <li key={campaign.id} className="flex items-stretch gap-2">
                 <Link
                   to={`/admin/kampane/${campaign.id}`}
-                  className="flex min-h-11 flex-col rounded-lg bg-white p-3 shadow-sm hover:bg-black/5"
+                  className="flex min-h-11 flex-1 flex-col rounded-lg bg-white p-3 shadow-sm hover:bg-black/5"
                 >
                   <span className="font-semibold">{campaign.cadastralAreas.join(", ")}</span>
                   <span className="text-sm">
@@ -194,6 +237,14 @@ function CampaignList() {
                     {formatArea(campaign.area)}
                   </span>
                 </Link>
+                <DeleteButton
+                  question="Smazat kampaň natrvalo?"
+                  label={`Smazat kampaň ${campaign.cadastralAreas.join(", ")}`}
+                  remove={deleteCampaign}
+                  id={campaign.id}
+                  csrfToken={csrfToken}
+                  onDeleted={load}
+                />
               </li>
             ))}
           </ul>

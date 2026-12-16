@@ -1,13 +1,18 @@
 import type { Map as MapLibreMap } from "maplibre-gl";
-import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
+import { AdminContext } from "../admin/AdminContext";
 import { deleteOfferAsAdmin, fetchOffer, type OfferDetail } from "../admin/api";
-import { formatArea, formatSubmittedAt } from "../admin/format";
+import { formatArea, formatPrice, formatSubmittedAt } from "../admin/format";
+import { Totals } from "../admin/Totals";
+import { AdminLinksFor } from "../admin/AdminLinks";
 import { useAdminSession } from "../admin/useAdminSession";
 import { MapShell } from "../map/MapShell";
 import { MapView } from "../map/MapView";
 import { showOfferParcels } from "../map/layers/parcels";
-import type { SheetControls } from "../map/layers/types";
+import type { ParcelChooser } from "../map/mapMode";
+import { ParcelSheet } from "../parcels/ParcelSheet";
+import { buttonClass } from "../ui/Button";
 
 /**
  * One nabídka k prodeji for the admin: its parcels marked on the map and listed with
@@ -16,17 +21,19 @@ import type { SheetControls } from "../map/layers/types";
 export default function AdminOfferPage() {
   const { id } = useParams();
   const offerId = Number(id);
-  const { session } = useAdminSession();
+  const { session, reload } = useAdminSession();
   const [offer, setOffer] = useState<OfferDetail | null | "missing" | "failed">(null);
   const [map, setMap] = useState<MapLibreMap | null>(null);
-  const [parcelSheet, setParcelSheet] = useState<ReactNode>(null);
+  const [parcelId, setParcelId] = useState<number | null>(null);
+  const closeParcel = useCallback(() => setParcelId(null), []);
 
-  const sheet = useMemo<SheetControls>(
+  // Here a tap only ever opens the detail of a parcel.
+  const chooser = useMemo<ParcelChooser>(
     () => ({
-      open: (content) => setParcelSheet(content),
-      close: () => setParcelSheet(null),
+      choose: (parcel) => setParcelId(parcel.id),
+      chooseNothing: closeParcel,
     }),
-    [],
+    [closeParcel],
   );
 
   const loggedIn = session?.username != null;
@@ -65,10 +72,26 @@ export default function AdminOfferPage() {
   return (
     <main>
       <h1 className="sr-only">Nabídka k prodeji</h1>
-      <MapShell
-        map={<MapView sheet={sheet} onReady={setMap} />}
-        sheet={parcelSheet ?? <OfferSheet offer={offer} csrfToken={session.csrfToken ?? ""} />}
-      />
+      <AdminContext value={session.csrfToken}>
+        <MapShell
+          map={<MapView chooser={chooser} onReady={setMap} />}
+          panel={
+            parcelId !== null && map !== null ? (
+              <ParcelSheet
+                key={parcelId}
+                parcelId={parcelId}
+                map={map}
+                zoomTo={false}
+                onClose={closeParcel}
+              />
+            ) : (
+              <OfferSheet offer={offer} csrfToken={session.csrfToken ?? ""} />
+            )
+          }
+          panelKey={parcelId === null ? "offer" : `parcel-${parcelId}`}
+          topRight={<AdminLinksFor session={session} reload={reload} />}
+        />
+      </AdminContext>
     </main>
   );
 }
@@ -94,7 +117,7 @@ function OfferSheet({
 
   return (
     <article aria-label="Nabídka k prodeji" className="flex flex-col gap-3">
-      <Link to="/admin" className="self-start underline">
+      <Link to="/admin" className={buttonClass("secondary", "self-start")}>
         Všechny nabídky
       </Link>
       <h2 className="text-xl font-semibold">{offer.name}</h2>
@@ -118,16 +141,26 @@ function OfferSheet({
               <span className="block text-sm">
                 {parcel.share === null ? "celá parcela" : `podíl ${parcel.share}`}
               </span>
+              <span className="block text-sm">
+                {parcel.basePrice === null
+                  ? "z BPEJ nelze určit"
+                  : `${formatPrice(parcel.basePrice)} podle BPEJ`}
+              </span>
             </span>
           </li>
         ))}
       </ul>
+      <Totals totals={offer.totals} />
+      <p className="text-sm text-black/60">
+        Ceny jsou za celé parcely, uvedený podíl se do nich nepočítá.
+      </p>
+      {offer.cancelled > 0 && (
+        <p className="text-sm text-black/60">
+          Některé parcely katastr mezitím zrušil (počet {offer.cancelled}), v součtech nejsou.
+        </p>
+      )}
       <p className="text-sm text-black/60">Souhlas ve verzi {offer.consentVersion}</p>
-      <button
-        type="button"
-        onClick={remove}
-        className="min-h-11 self-start px-4 text-red-700 underline"
-      >
+      <button type="button" onClick={remove} className={buttonClass("danger", "self-start")}>
         Smazat nabídku
       </button>
     </article>

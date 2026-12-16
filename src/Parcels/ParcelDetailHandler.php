@@ -14,9 +14,9 @@ use Viagem\Kernel\RouteAttribute;
 use Viagem\Overlays\ParcelOverlays;
 
 /**
- * GET /api/parcels/{id}: one parcel by its RÚIAN id. What the response holds depends on
- * who asks (ADR 0004). The public gets open data, what the overlays say about the parcel
- * and a link to the cadastre.
+ * GET /api/parcels/{id}: one parcel by its RÚIAN id, open data only: what the overlays say
+ * about the parcel and a link to the cadastre. What only the admin sees is in
+ * AdminParcelHandler (ADR 0004).
  */
 final readonly class ParcelDetailHandler implements RequestHandlerInterface
 {
@@ -37,12 +37,10 @@ final readonly class ParcelDetailHandler implements RequestHandlerInterface
 
         $links = $this->cadastre->links($id);
 
-        return Json::response(match (Audience::of($request)) {
-            Audience::Public => [
-                ...$facts,
-                ...$this->overlays->find($id),
-                'cadastre' => ['url' => $links->url, 'fallbackUrl' => $links->fallbackUrl],
-            ],
-        });
+        return Json::response([
+            ...$facts,
+            ...$this->overlays->find($id),
+            'cadastre' => ['url' => $links->url, 'fallbackUrl' => $links->fallbackUrl],
+        ]);
     }
 }

@@ -122,14 +122,6 @@ it('refuses a selection it cannot read', function (array $body): void {
 it('exports a selection as CSV', function (): void {
     $app = TestApp::bootWithParcels(environment: ['APP_DEMO' => '1']);
     $admin = demo_admin($app);
-    admin_request(
-        $app,
-        'PUT',
-        sprintf('/api/admin/parcels/%d/acquisition', FIELD_PARCEL),
-        ['status' => 'negotiating'],
-        $admin,
-    );
-
     $response = admin_post($app, '/api/admin/export/csv', ['parcels' => [FIELD_PARCEL, BUILDING_PARCEL]], $admin);
 
     expect($response->getStatusCode())->toBe(200);
@@ -139,9 +131,9 @@ it('exports a selection as CSV', function (): void {
     // The byte order mark tells Excel that the file is UTF-8.
     expect($csv)->toStartWith("\u{FEFF}");
     expect(explode("\r\n", substr($csv, offset: 3)))->toBe([
-        'id_ruian;parcelni_cislo;kmenove_cislo;poddeleni;katastralni_uzemi;kod_katastralniho_uzemi;obec;vymera_m2;druh_pozemku;zakladni_cena_bpej_kc;stav_vykupu',
-        '1753233604;"st. 11/4";11;4;Jičín;659541;Jičín;1;"zastavěná plocha a nádvoří";;',
-        '1762045604;1726/1;1726;1;Jičín;659541;Jičín;36467;"orná půda";604347;"jedná se"',
+        'id_ruian;parcelni_cislo;kmenove_cislo;poddeleni;katastralni_uzemi;kod_katastralniho_uzemi;obec;vymera_m2;druh_pozemku;zakladni_cena_bpej_kc',
+        '1753233604;"st. 11/4";11;4;Jičín;659541;Jičín;1;"zastavěná plocha a nádvoří";',
+        '1762045604;1726/1;1726;1;Jičín;659541;Jičín;36467;"orná půda";604347',
         '',
     ]);
 });
@@ -176,7 +168,6 @@ it('exports a selection as GeoJSON in WGS 84', function (): void {
         'vymera_m2' => 36_467,
         'druh_pozemku' => 'orná půda',
         'zakladni_cena_bpej_kc' => 604_347,
-        'stav_vykupu' => null,
     ]);
     expect($field['geometry']['type'])->toBe('Polygon');
     $ring = $field['geometry']['coordinates'][0];

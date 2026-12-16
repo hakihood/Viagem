@@ -1,4 +1,5 @@
 import type { Bounds } from "../parcels/api";
+import type { SelectionTotals } from "./campaignApi";
 
 export interface AdminSessionState {
   username: string | null;
@@ -25,11 +26,16 @@ export interface OfferParcel {
   area: number | null;
   /** The spoluvlastnický podíl, null for the whole parcel. */
   share: string | null;
+  /** Základní cena podle BPEJ of the whole parcel in Kč, whatever the podíl. Null when it cannot be determined. */
+  basePrice: number | null;
 }
 
 export interface OfferDetail extends Omit<OfferSummary, "parcelCount" | "area"> {
   consentVersion: string;
   parcels: OfferParcel[];
+  totals: SelectionTotals;
+  /** Number of offered parcels the cadastre cancelled since the offer, not counted in `totals`. */
+  cancelled: number;
   bounds: Bounds | null;
 }
 

@@ -195,16 +195,6 @@ const ADMIN_STEPS = [
       await page.getByTestId("message").waitFor();
     },
   },
-  {
-    name: "admin-acquisition",
-    caption: "Parcels coloured by stav výkupu",
-    run: async (page) => {
-      await page.goto(`/mapa#${FIELDS.zoom}/${FIELDS.centre[1]}/${FIELDS.centre[0]}`);
-      await page.getByRole("button", { name: "Admin", exact: true }).click();
-      await page.getByRole("checkbox", { name: "Barvit podle stavu výkupu" }).check();
-      await mapSettled(page);
-    },
-  },
 ];
 
 /** Lets a cadastre lookup through only when the stack has no key, and so asks nobody. */
