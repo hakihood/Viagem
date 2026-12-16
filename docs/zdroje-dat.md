@@ -114,7 +114,7 @@ Admin vidí u zemědělské parcely základní cenu podle BPEJ. Veřejnost ji ne
 **Známé odchylky:**
 
 - Nepočítáme přirážky a srážky podle § 6 odst. 4 a přílohy 5. Část z nich je na úvaze znalce.
-- § 6 odst. 1 platí, jen když územní plán nepočítá s jiným než zemědělským využitím. Územní plán neznáme, proto cena předpokládá, že pozemek zůstane zemědělský. Detail to u ceny píše.
+- § 6 odst. 1 platí, jen když územní plán nepočítá s jiným než zemědělským využitím. Územní plán neznáme, proto cena předpokládá, že parcela zůstane zemědělská. Detail to u ceny píše.
 - Nejde o úřední ani tržní cenu.
 
 ## Třídy ochrany zemědělské půdy
@@ -417,7 +417,7 @@ Stránka `/ochrana-osobnich-udaju` a text souhlasu u nabídky k prodeji. Data ne
 **Naše rozhodnutí, ne údaje ze zákona:**
 
 - Lhůta 12 měsíců pro nabídky k prodeji. Zákon žádnou lhůtu nepředepisuje, stanovila ji specifikace. Stránka to tak i uvádí.
-- Limit 5 nabídek za hodinu z jedné IP adresy a otisk adresy držený hodinu.
+- Limit 5 nabídek za hodinu z jedné IP adresy. Otisk adresy platí hodinu a smaže se nejpozději při nočním příkazu `offers:purge`, tedy do 25 hodin od odeslání.
 - Text souhlasu a jeho verze `2026-12-15` ve `frontend/src/offers/consent.ts`.
 
 Stránku neposoudil právník. Před ostrým provozem ji musí zkontrolovat Viagem.

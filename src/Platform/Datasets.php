@@ -29,6 +29,14 @@ final readonly class Datasets
     }
 
     /**
+     * Takes a dataset back out, for data that are not consistent with any day until work in progress is done.
+     */
+    public function forget(string $name): void
+    {
+        $this->pdo->prepare('DELETE FROM dataset WHERE name = :name')->execute(['name' => $name]);
+    }
+
+    /**
      * @return DateTimeImmutable|null the day the data describe, null before the first import
      */
     public function date(string $name): ?DateTimeImmutable

@@ -8,6 +8,7 @@ import {
   fetchAdminParcel,
   fetchCadastre,
 } from "../admin/insightApi";
+import { callsNote } from "./callsNote";
 
 const whole = new Intl.NumberFormat("cs-CZ");
 const crowns = new Intl.NumberFormat("cs-CZ", {
@@ -111,7 +112,7 @@ function Valuation({ valuation }: { valuation: AdminParcel["valuation"] }) {
       {valuation.basePrice !== null && (
         <p className="text-sm text-black/60">
           Podle § 6 odst. 1 až 3 vyhlášky č. 441/2013 Sb. Bez přirážek a srážek podle přílohy 5.
-          Předpokládá, že územní plán ponechá pozemek zemědělský.
+          Předpokládá, že územní plán ponechá parcelu zemědělskou.
           {valuation.uncoveredArea > 0 &&
             ` Cena je jen za část parcely, ${area(valuation.uncoveredArea)} nemá bonitovaný díl s cenou.`}
         </p>
@@ -177,10 +178,7 @@ function Cadastre({ lookup }: { lookup: CadastreLookup | "failed" | null }) {
       <p className="text-sm text-black/60">
         Z REST API katastru
         {lookup.dataAsOf !== null && `, stav k ${dataDate.format(new Date(lookup.dataAsOf))}`}.
-        {lookup.callsMade !== null &&
-          (lookup.callLimit === null
-            ? ` Klíč v aktuálním období použil ${whole.format(lookup.callsMade)} volání.`
-            : ` Zbývá ${whole.format(Math.max(0, lookup.callLimit - lookup.callsMade))} z ${whole.format(lookup.callLimit)} volání.`)}
+        {callsNote(lookup)}
       </p>
     </>
   );

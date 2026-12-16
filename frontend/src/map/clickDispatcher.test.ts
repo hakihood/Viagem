@@ -6,6 +6,8 @@ import {
   type LayerClickHandler,
 } from "./clickDispatcher";
 
+const TAP = { lng: 15.35, lat: 50.43 };
+
 type Listener = Parameters<ClickableMap["on"]>[1];
 
 /** A layer that is added to the map only while its feature is on. */
@@ -30,7 +32,7 @@ function fakeMap(renderedTopmostFirst: ClickedFeature[]) {
       return renderedTopmostFirst.filter((feature) => options.layers.includes(feature.layer.id));
     },
   };
-  const click = () => listener?.({ point: [10, 20] });
+  const click = () => listener?.({ point: [10, 20], lngLat: TAP });
   return { map, click };
 }
 
@@ -47,7 +49,7 @@ describe("click dispatcher", () => {
 
     click();
 
-    expect(onUpper).toHaveBeenCalledWith(upperFeature);
+    expect(onUpper).toHaveBeenCalledWith(upperFeature, TAP);
     expect(onLower).not.toHaveBeenCalled();
   });
 
@@ -58,7 +60,7 @@ describe("click dispatcher", () => {
 
     click();
 
-    expect(onLower).toHaveBeenCalledWith(lowerFeature);
+    expect(onLower).toHaveBeenCalledWith(lowerFeature, TAP);
   });
 
   it("does not ask for a layer that is not on the map now", () => {
@@ -71,7 +73,7 @@ describe("click dispatcher", () => {
 
     click();
 
-    expect(onLower).toHaveBeenCalledWith(lowerFeature);
+    expect(onLower).toHaveBeenCalledWith(lowerFeature, TAP);
   });
 
   it("reports a click on no handled layer", () => {
@@ -93,5 +95,40 @@ describe("click dispatcher", () => {
     click();
 
     expect(onUpper).not.toHaveBeenCalled();
+  });
+
+  it("sends a click on no handled layer to the parcel found under the tap, when there is one", () => {
+    const { map, click } = fakeMap([]);
+    const onParcel = vi.fn<LayerClickHandler>();
+    const onNothing = vi.fn<() => void>();
+    const parcel: ClickedFeature = { id: 5, layer: { id: "parcel-layer" }, properties: {} };
+    const resolve = vi.fn<(tap: typeof TAP) => ClickedFeature | undefined>(() => parcel);
+    createClickDispatcher(map, { "parcel-layer": onParcel }, onNothing, resolve);
+
+    click();
+
+    expect(resolve).toHaveBeenCalledWith(TAP);
+    expect(onParcel).toHaveBeenCalledWith(parcel, TAP);
+    expect(onNothing).not.toHaveBeenCalled();
+  });
+
+  it("does not look under the tap when a layer took the click", () => {
+    const { map, click } = fakeMap([upperFeature]);
+    const resolve = vi.fn<(tap: typeof TAP) => ClickedFeature | undefined>();
+    createClickDispatcher(map, { "upper-layer": vi.fn<LayerClickHandler>() }, undefined, resolve);
+
+    click();
+
+    expect(resolve).not.toHaveBeenCalled();
+  });
+
+  it("reports nothing clicked when no parcel is under the tap either", () => {
+    const { map, click } = fakeMap([]);
+    const onNothing = vi.fn<() => void>();
+    createClickDispatcher(map, {}, onNothing, () => undefined);
+
+    click();
+
+    expect(onNothing).toHaveBeenCalledOnce();
   });
 });

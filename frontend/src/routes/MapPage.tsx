@@ -11,6 +11,7 @@ import {
 } from "react";
 import { AdminContext } from "../admin/AdminContext";
 import {
+  adminAttributesWanted,
   adminMatchExpression,
   type AdminFilter,
   NO_ADMIN_FILTER,
@@ -164,9 +165,15 @@ export default function MapPage() {
     [admin, adminFilter],
   );
   const filteringAsAdmin = adminMatch !== null;
+  // Price 3D reads the prices from the same attributes, so they load while it is on.
+  const [priceHeights, setPriceHeights] = useState(false);
+  const attributesWanted = adminAttributesWanted({
+    filtering: filteringAsAdmin,
+    priceHeights: admin && priceHeights,
+  });
   const mapWithAttributes = useRef<MapLibreMap | null>(null);
   useEffect(() => {
-    if (map === null || !filteringAsAdmin || mapWithAttributes.current === map) return undefined;
+    if (map === null || !attributesWanted || mapWithAttributes.current === map) return undefined;
     let current = true;
     fetchAttributes().then(
       (attributes) => {
@@ -180,7 +187,7 @@ export default function MapPage() {
     return () => {
       current = false;
     };
-  }, [map, filteringAsAdmin]);
+  }, [map, attributesWanted]);
 
   // Chips can be on before the map is ready, so the filter is applied once it is.
   useEffect(() => {
@@ -228,7 +235,14 @@ export default function MapPage() {
                 </Suspense>
               )}
               <Legend />
-              {map !== null && <ThreeDControl map={map} match={match} admin={admin} />}
+              {map !== null && (
+                <ThreeDControl
+                  map={map}
+                  match={match}
+                  admin={admin}
+                  onPriceHeights={setPriceHeights}
+                />
+              )}
               {map !== null && <LayersControl map={map} layers={mapLayers} />}
               {selection === null && !picking && (
                 <button

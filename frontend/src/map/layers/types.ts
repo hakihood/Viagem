@@ -1,6 +1,6 @@
 import type { LayerSpecification, Map as MapLibreMap, SourceSpecification } from "maplibre-gl";
 import type { ReactNode } from "react";
-import type { ClickedFeature } from "../clickDispatcher";
+import type { ClickedFeature, Tap } from "../clickDispatcher";
 import type { LayerInfo } from "../layerChoice";
 
 /** Opens and closes the bottom sheet of the map screen. */
@@ -57,7 +57,7 @@ export interface MapLayerModule {
    * Called when one of this module's layers is the topmost clicked layer that
    * reacts to clicks. A click on no reacting layer closes the sheet.
    */
-  onClick?: (feature: ClickedFeature, context: MapClickContext) => void;
+  onClick?: (feature: ClickedFeature, context: MapClickContext, tap: Tap) => void;
   /** How the module appears in the layers panel. Without it, the module is always on. */
   info?: LayerInfo;
   /** MapLibre layers shown only over our own basemap, as they would hide any other. */

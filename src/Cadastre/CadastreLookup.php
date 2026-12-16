@@ -30,7 +30,18 @@ final readonly class CadastreLookup
             $this->ownershipSheet,
             $this->plombs,
             $this->dataAsOf,
-            new ApiCalls($this->calls->made, $limit),
+            new ApiCalls($this->calls->made, $limit, $this->calls->madeAt),
+        );
+    }
+
+    public function withCallsReadAt(string $time): self
+    {
+        return new self(
+            $this->status,
+            $this->ownershipSheet,
+            $this->plombs,
+            $this->dataAsOf,
+            new ApiCalls($this->calls->made, $this->calls->limit, $time),
         );
     }
 }

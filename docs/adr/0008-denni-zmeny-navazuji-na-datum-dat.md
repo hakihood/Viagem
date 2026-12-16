@@ -10,6 +10,8 @@ Stav synchronizace si nikde zvlášť nepamatujeme. Je to datum dat RÚIAN, kter
 - Když by další potřebný soubor byl starší, než ČÚZK nabízí, importujeme celý okres rovnou.
 - Měsíční import dělá stejný příkaz s volbou `--full-import`. Po importu hned doplní změny od začátku měsíce, takže data nikdy nezůstanou o den zpět.
 - Import i synchronizace drží zámek v databázi, nikdy neběží dvě najednou.
+- Import datum zapíše až po poslední obci. Přerušený import datum nezanechá, takže další synchronizace naimportuje celý okres.
+- Dlaždice mají vlastní záznam `ruian-tiles` s datem dat, ze kterých vznikly. Když je pozadu za datem dat, například po selhání sestavení, další synchronizace je sestaví znovu.
 
 Pravidlo „není novější“ místo „je přesně ten soubor“ potřebujeme kvůli importu ze souborů obcí. Kdyby poslední den měsíce neměl soubor změn, první soubor dalšího měsíce by ukazoval na starší den. Na data k poslednímu dni měsíce by přesto navazoval.
 

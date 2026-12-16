@@ -138,6 +138,22 @@ it('gives the message as a PDF and marks the parcels as osloveno', function (): 
     expect(acquisition_of($app, FIELD_PARCEL, $admin)['status'])->toBe('contacted');
 });
 
+it('keeps the font cache of the PDF out of vendor', function (): void {
+    $app = TestApp::bootWithParcels(environment: ['APP_DEMO' => '1']);
+    $admin = demo_admin($app);
+    $id = create_campaign($app, [FIELD_PARCEL], $admin);
+    $fonts = dirname(__DIR__, 2) . '/vendor/setasign/tfpdf/font/unifont';
+    $cacheFilesInVendor = static fn(): array => [...glob($fonts . '/*.mtx.php') ?: [], ...glob($fonts . '/*.cw.dat') ?: []];
+    foreach ($cacheFilesInVendor() as $file) {
+        unlink($file);
+    }
+
+    admin_post($app, sprintf('/api/admin/campaigns/%d/pdf', $id), [], $admin);
+
+    expect($cacheFilesInVendor())->toBe([]);
+    expect(sys_get_temp_dir() . '/viagem-tfpdf/unifont/dejavusans.mtx.php')->toBeFile();
+});
+
 it('refuses a kampaň without known parcels and one that does not exist', function (): void {
     $app = TestApp::bootWithParcels(environment: ['APP_DEMO' => '1']);
     $admin = demo_admin($app);
