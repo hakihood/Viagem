@@ -7,6 +7,7 @@ import { Protocol } from "pmtiles";
 import { useEffect, useRef, useState } from "react";
 import { createClickDispatcher } from "./clickDispatcher";
 import { clickHandlersFor } from "./layerClicks";
+import { basemapArchive } from "./basemapArchive";
 import { buildStyle, mapLayers } from "./layers";
 import { TAP_TARGETS_UNTIL_ZOOM } from "./layers/boundaries";
 import type { ParcelChooser } from "./mapMode";
@@ -24,7 +25,9 @@ function parcelAreasHidden(map: MapLibreMap): boolean {
 
 setWorkerUrl(workerUrl);
 // The basemap is one PMTiles file, which MapLibre reads in parts with range requests.
-addProtocol("pmtiles", new Protocol().tile);
+const protocol = new Protocol();
+protocol.add(basemapArchive);
+addProtocol("pmtiles", protocol.tile);
 
 /**
  * Approximate centre of okres Jičín as [longitude, latitude], picked by hand and

@@ -7,11 +7,12 @@ import { drawLasso } from "./lasso";
 import { addParcelFill, removeLayer } from "./parcelFill";
 import { createParcelSelection, NOTHING, type ParcelSelection } from "./parcelSelection";
 import { publishSelection, resetSelection, useSelectionView } from "./selectionState";
+import { buttonClass } from "../ui/Button";
 
 const PICKED = "parcels-picked";
 
-const pillClass =
-  "flex min-h-11 cursor-pointer items-center justify-center rounded-full border border-black/20 px-4 hover:bg-black/5 disabled:cursor-default disabled:opacity-40 disabled:hover:bg-transparent aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-paper aria-pressed:hover:bg-ink/85";
+/** Secondary while off, primary while on, as the lasso shows whether it is on. */
+const pillClass = `${buttonClass("secondary")} aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-white aria-pressed:hover:bg-ink/85`;
 
 interface SelectionToolsProps {
   map: MapLibreMap;

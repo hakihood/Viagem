@@ -2,26 +2,23 @@ import { useCallback } from "react";
 import { Link } from "react-router";
 import { type AdminSessionState, logOut } from "./api";
 import { useAdminSession } from "./useAdminSession";
+import { buttonClass } from "../ui/Button";
 
 /**
  * The admin's links: "Admin" while logged out, "Dashboard" and "Odhlásit se" once logged in.
- * Positioned by the caller. The tone fits the background.
+ * Positioned by the caller.
  */
-export function AdminLinks(props: { tone: Tone; className?: string }) {
+export function AdminLinks(props: { className?: string }) {
   const auth = useAdminSession();
   return <AdminLinksFor {...props} {...auth} />;
 }
 
-type Tone = "map" | "landing" | "page";
-
 /** The same links for a page that already holds the session. */
 export function AdminLinksFor({
-  tone,
   className = "",
   session,
   reload,
 }: {
-  tone: Tone;
   className?: string;
   session: AdminSessionState | null;
   reload: () => void;
@@ -33,13 +30,8 @@ export function AdminLinksFor({
   }, [csrfToken, reload]);
 
   if (session === null) return null;
-  const look =
-    tone === "map"
-      ? "font-semibold text-ink [text-shadow:0_0_6px_white,0_0_3px_white]"
-      : tone === "landing"
-        ? "text-black/50 hover:text-black/80"
-        : "";
-  const link = `min-h-11 content-center px-2 underline-offset-2 hover:underline ${look}`;
+  // Buttons with a background stay readable over the map and over the landing pictures.
+  const link = buttonClass("secondary");
 
   return (
     <nav aria-label="Administrace" className={`flex items-center gap-2 ${className}`}>

@@ -36,6 +36,7 @@ import { fetchParcel } from "../parcels/api";
 import { ParcelSheet } from "../parcels/ParcelSheet";
 import { SearchBox } from "../parcels/SearchBox";
 import { OfferPanel } from "../offers/OfferPanel";
+import { buttonClass } from "../ui/Button";
 
 // Only the admin downloads the admin tools.
 const AdminMapTools = lazy(async () => import("../admin/AdminMapTools"));
@@ -157,7 +158,7 @@ export default function MapPage() {
                 <button
                   type="button"
                   onClick={store.startOffer}
-                  className="min-h-12 w-full cursor-pointer rounded-lg bg-ink px-5 font-medium text-paper hover:bg-ink/85"
+                  className={buttonClass("primary", "w-full")}
                 >
                   Nabídnout k prodeji
                 </button>
@@ -196,7 +197,7 @@ export default function MapPage() {
               </Suspense>
             ) : undefined
           }
-          topRight={<AdminLinksFor tone="map" session={session} reload={reload} />}
+          topRight={<AdminLinksFor session={session} reload={reload} />}
         />
       </main>
     </AdminContext>

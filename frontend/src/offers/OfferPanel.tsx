@@ -4,6 +4,7 @@ import { PanelHeader, RemoveParcelButton } from "../map/PanelParts";
 import { deletionLink, submitOffer, type OfferContact, type SubmitResult } from "./api";
 import { CONSENT_TEXT } from "./consent";
 import { isReadyToSend, type OfferSelection, parseShare, totalArea } from "./offerSelection";
+import { buttonClass } from "../ui/Button";
 
 const squareMetres = new Intl.NumberFormat("cs-CZ");
 
@@ -24,10 +25,8 @@ const FIELD_ERRORS: Record<string, string> = {
 const TOO_MANY = "Z tohoto připojení přišlo hodně nabídek. Zkuste to prosím za hodinu.";
 const FAILED = "Nabídku se nepodařilo odeslat. Zkuste to prosím znovu.";
 
-const buttonClass =
-  "flex min-h-11 cursor-pointer items-center justify-center rounded-full bg-ink px-6 font-medium text-paper hover:bg-ink/85 disabled:cursor-default disabled:opacity-40";
-const secondaryClass =
-  "flex min-h-11 cursor-pointer items-center justify-center rounded-full px-6 underline hover:bg-black/5";
+const primaryClass = buttonClass("primary");
+const secondaryClass = buttonClass("secondary");
 
 interface OfferPanelProps {
   selection: OfferSelection;
@@ -159,7 +158,7 @@ function SelectedParcels({
         type="button"
         onClick={onNext}
         disabled={!isReadyToSend(selection)}
-        className={buttonClass}
+        className={primaryClass}
       >
         Pokračovat
       </button>
@@ -196,7 +195,10 @@ function ContactForm({
       setSending(true);
       const parcels = selection.map((parcel) => {
         const parsed = parseShare(parcel.share);
-        return { id: parcel.id, share: parsed.valid ? parsed.share : parcel.share };
+        return {
+          id: parcel.id,
+          share: parsed.valid ? parsed.share : parcel.share,
+        };
       });
       void submitOffer(parcels, contact)
         .catch((): SubmitResult => ({ ok: false, reason: "failed" }))
@@ -279,7 +281,7 @@ function ContactForm({
           ))}
         </ul>
       )}
-      <button type="submit" disabled={sending} className={buttonClass}>
+      <button type="submit" disabled={sending} className={primaryClass}>
         Odeslat nabídku
       </button>
       <button type="button" onClick={onBack} className={secondaryClass}>
@@ -328,7 +330,7 @@ function Confirmation({ token, onClose }: { token: string; onClose: () => void }
           {copied ? "Odkaz zkopírován" : "Zkopírovat odkaz"}
         </button>
       </div>
-      <button type="button" onClick={onClose} className={buttonClass}>
+      <button type="button" onClick={onClose} className={primaryClass}>
         Zpět na mapu
       </button>
     </article>

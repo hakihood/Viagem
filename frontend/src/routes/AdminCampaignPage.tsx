@@ -10,9 +10,7 @@ import { formatParcelCount, formatSubmittedAt } from "../admin/format";
 import { ParcelList, Totals } from "../admin/Totals";
 import { AdminLinksFor } from "../admin/AdminLinks";
 import { useAdminSession } from "../admin/useAdminSession";
-
-const buttonClass =
-  "flex min-h-11 items-center justify-center rounded-full bg-ink px-6 font-medium text-paper";
+import { buttonClass, MapIcon } from "../ui/Button";
 
 /** One kampaň for the admin: its totals, its parcels and the message to copy or to print. */
 export default function AdminCampaignPage() {
@@ -40,7 +38,7 @@ export default function AdminCampaignPage() {
 
   return (
     <main className="mx-auto flex max-w-3xl flex-col gap-6 p-6">
-      <AdminLinksFor tone="page" session={session} reload={reload} className="justify-end" />
+      <AdminLinksFor session={session} reload={reload} className="justify-end" />
       <h1 className="text-2xl font-semibold">Kampaň</h1>
       {!loggedIn && <p>Kampaně vidí jen přihlášený admin.</p>}
       {loggedIn && campaign === null && <p>Načítám kampaň…</p>}
@@ -62,20 +60,17 @@ export default function AdminCampaignPage() {
             </h2>
             <ParcelList parcels={campaign.parcels} count={campaign.count} />
           </section>
-          <button
-            type="button"
-            onClick={remove}
-            className="min-h-11 self-start px-4 text-red-700 underline"
-          >
+          <button type="button" onClick={remove} className={buttonClass("danger", "self-start")}>
             Smazat kampaň
           </button>
         </>
       )}
-      <nav className="flex gap-6">
-        <Link to="/admin" className="underline">
+      <nav className="flex flex-wrap gap-2">
+        <Link to="/admin" className={buttonClass("secondary")}>
           Administrace
         </Link>
-        <Link to="/mapa" className="underline">
+        <Link to="/mapa" className={buttonClass("secondary")}>
+          <MapIcon />
           Mapa
         </Link>
       </nav>
@@ -113,10 +108,10 @@ function Message({ campaign, csrfToken }: { campaign: CampaignDetail; csrfToken:
         {campaign.message}
       </p>
       <div className="flex flex-wrap gap-2">
-        <button type="button" onClick={copy} className={buttonClass}>
+        <button type="button" onClick={copy} className={buttonClass("primary")}>
           Zkopírovat zprávu
         </button>
-        <button type="button" onClick={download} className={buttonClass}>
+        <button type="button" onClick={download} className={buttonClass("secondary")}>
           Stáhnout PDF
         </button>
       </div>

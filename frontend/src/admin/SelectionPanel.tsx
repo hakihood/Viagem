@@ -5,6 +5,7 @@ import { createCampaign } from "./campaignApi";
 import { formatParcelCount } from "./format";
 import { useSelectionView } from "./selectionState";
 import { ParcelList, Totals } from "./Totals";
+import { buttonClass } from "../ui/Button";
 
 interface SelectionPanelProps {
   csrfToken: string;
@@ -46,11 +47,7 @@ export default function SelectionPanel({ csrfToken, onClose }: SelectionPanelPro
       {!empty && (
         <>
           <Totals totals={selection} />
-          <button
-            type="button"
-            onClick={makeCampaign}
-            className="flex min-h-11 cursor-pointer items-center justify-center rounded-full bg-ink px-6 font-medium text-paper hover:bg-ink/85"
-          >
+          <button type="button" onClick={makeCampaign} className={buttonClass("primary")}>
             Vytvořit kampaň
           </button>
           {/* Folded, so the sheet leaves room on the map for more clicks. */}

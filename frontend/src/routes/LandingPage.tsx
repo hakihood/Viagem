@@ -6,6 +6,7 @@ import { fetchMosaicFacts, type MosaicFacts } from "../landing/mosaic";
 import { HEIGHT_EXAGGERATION } from "../landing/story";
 import { useStillness } from "../landing/useStillness";
 import { SceneBoundary } from "../terrain/SceneBoundary";
+import { buttonClass, MapIcon } from "../ui/Button";
 
 // three.js is most of this page's JavaScript and loads only here and in the 3D preview of a parcel.
 const LandingScene = lazy(async () => import("../landing/LandingScene"));
@@ -53,7 +54,7 @@ export function LandingPage() {
 
   return (
     <main ref={story} className="relative">
-      <AdminLinks tone="landing" className="fixed top-3 right-3 z-20" />
+      <AdminLinks className="fixed top-3 right-3 z-20" />
       {/* The scene stays in place while the story scrolls over it. */}
       <div
         aria-hidden="true"
@@ -134,10 +135,8 @@ export function LandingPage() {
 
       {/* The one button of the page, always within reach of a thumb. */}
       <div className="fixed inset-x-0 bottom-0 flex flex-col items-center gap-2 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:items-start sm:px-12 sm:pb-10">
-        <Link
-          to="/mapa"
-          className="inline-flex min-h-12 items-center justify-center rounded-full bg-ink px-8 text-lg font-medium text-paper shadow-lg"
-        >
+        <Link to="/mapa" className={buttonClass("primary", "shadow-lg")}>
+          <MapIcon />
           Otevřít mapu
         </Link>
         {drawn && (

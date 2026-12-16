@@ -1,4 +1,5 @@
 import { type ChangeEvent, type FormEvent, useCallback, useEffect, useState } from "react";
+import { buttonClass, MapIcon } from "../ui/Button";
 import { Link } from "react-router";
 import { deleteOfferAsAdmin, fetchOffers, logIn, type OfferSummary } from "../admin/api";
 import { type CampaignSummary, deleteCampaign, fetchCampaigns } from "../admin/campaignApi";
@@ -14,7 +15,7 @@ export default function AdminPage() {
 
   return (
     <main className="mx-auto flex max-w-3xl flex-col gap-6 p-6">
-      <AdminLinksFor tone="page" session={session} reload={reload} className="justify-end" />
+      <AdminLinksFor session={session} reload={reload} className="justify-end" />
       {session.username === null || session.csrfToken === null ? (
         <LoginForm demo={session.demoCredentials} onLoggedIn={reload} />
       ) : (
@@ -94,10 +95,7 @@ function LoginForm({
             {error}
           </p>
         )}
-        <button
-          type="submit"
-          className="flex min-h-11 items-center justify-center rounded-full bg-ink px-6 font-medium text-paper"
-        >
+        <button type="submit" className={buttonClass("primary")}>
           Přihlásit
         </button>
       </form>
@@ -156,7 +154,8 @@ function Dashboard({ username, csrfToken }: { username: string; csrfToken: strin
         </ul>
       )}
       <CampaignList csrfToken={csrfToken} />
-      <Link to="/mapa" className="underline">
+      <Link to="/mapa" className={buttonClass("secondary", "self-start")}>
+        <MapIcon />
         Mapa
       </Link>
     </>
@@ -198,7 +197,7 @@ function DeleteButton({
       type="button"
       aria-label={label}
       onClick={ask}
-      className="min-h-11 shrink-0 px-3 text-sm text-red-700 underline"
+      className={buttonClass("danger", "shrink-0 self-center")}
     >
       {failed ? "Nepodařilo se" : "Smazat"}
     </button>

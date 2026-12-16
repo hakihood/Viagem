@@ -12,6 +12,7 @@ import { MapView } from "../map/MapView";
 import { showOfferParcels } from "../map/layers/parcels";
 import type { ParcelChooser } from "../map/mapMode";
 import { ParcelSheet } from "../parcels/ParcelSheet";
+import { buttonClass } from "../ui/Button";
 
 /**
  * One nabídka k prodeji for the admin: its parcels marked on the map and listed with
@@ -88,7 +89,7 @@ export default function AdminOfferPage() {
             )
           }
           panelKey={parcelId === null ? "offer" : `parcel-${parcelId}`}
-          topRight={<AdminLinksFor tone="map" session={session} reload={reload} />}
+          topRight={<AdminLinksFor session={session} reload={reload} />}
         />
       </AdminContext>
     </main>
@@ -116,7 +117,7 @@ function OfferSheet({
 
   return (
     <article aria-label="Nabídka k prodeji" className="flex flex-col gap-3">
-      <Link to="/admin" className="self-start underline">
+      <Link to="/admin" className={buttonClass("secondary", "self-start")}>
         Všechny nabídky
       </Link>
       <h2 className="text-xl font-semibold">{offer.name}</h2>
@@ -159,11 +160,7 @@ function OfferSheet({
         </p>
       )}
       <p className="text-sm text-black/60">Souhlas ve verzi {offer.consentVersion}</p>
-      <button
-        type="button"
-        onClick={remove}
-        className="min-h-11 self-start px-4 text-red-700 underline"
-      >
+      <button type="button" onClick={remove} className={buttonClass("danger", "self-start")}>
         Smazat nabídku
       </button>
     </article>
