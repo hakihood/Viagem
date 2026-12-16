@@ -28,6 +28,12 @@ export interface StartedMap {
   map: MapLibreMap;
   /** Keeps the view as it is, because the URL already names one. */
   keepView: () => void;
+  /**
+   * Settles once the map has loaded for the first time. MapLibre tells that only once, which on
+   * the landing page is before the map page listens, and map.loaded() is false again whenever
+   * tiles are on their way.
+   */
+  loaded: Promise<void>;
 }
 
 /** Builds the map in its own element, which the caller places on the page. */
@@ -46,6 +52,9 @@ export function startMap(fitOkres: boolean): StartedMap {
       compact: true,
       customAttribution: '<a href="/zdroje-dat">Zdroje dat</a>',
     },
+  });
+  const loaded = new Promise<void>((resolve) => {
+    map.once("load", () => resolve());
   });
   let fit = fitOkres;
   void fetchOkresView().then((view) => {
@@ -67,6 +76,7 @@ export function startMap(fitOkres: boolean): StartedMap {
   });
   return {
     map,
+    loaded,
     keepView: () => {
       fit = false;
     },

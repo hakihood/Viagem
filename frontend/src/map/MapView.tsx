@@ -4,7 +4,7 @@ import { createClickDispatcher } from "./clickDispatcher";
 import { clickHandlersFor } from "./layerClicks";
 import { mapLayers } from "./layers";
 import { TAP_TARGETS_UNTIL_ZOOM } from "./layers/boundaries";
-import { followUrlHash, startMap, viewFromHash } from "./mapEngine";
+import { followUrlHash, type StartedMap, startMap, viewFromHash } from "./mapEngine";
 import type { ParcelChooser } from "./mapMode";
 import { makeRoomForRightPanel } from "./panRoom";
 import { parcelUnderTap } from "./parcelUnderTap";
@@ -34,6 +34,7 @@ interface MapViewProps {
 export function MapView({ chooser, onReady, onSourceError, onDrawn }: MapViewProps) {
   const container = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<MapLibreMap | null>(null);
+  const [loadedMap, setLoadedMap] = useState<MapLibreMap | null>(null);
   const rightPanelOpen = useContext(RightPanelOpen);
 
   // Before the effect that owns the map, so on leaving the page it ends while the map still is.
@@ -52,7 +53,7 @@ export function MapView({ chooser, onReady, onSourceError, onDrawn }: MapViewPro
     let removed = false;
     let created: MapLibreMap | null = null;
     let stopHash = () => {};
-    const place = ({ map: built, keepView }: ReturnType<typeof startMap>) => {
+    const place = ({ map: built, keepView, loaded }: StartedMap) => {
       if (removed) {
         built.remove();
         built.getContainer().remove();
@@ -64,6 +65,9 @@ export function MapView({ chooser, onReady, onSourceError, onDrawn }: MapViewPro
       stopHash = followUrlHash(built);
       created = built;
       setMap(built);
+      void loaded.then(() => {
+        if (!removed) setLoadedMap(built);
+      });
     };
     const warm = takeWarmMap();
     if (warm === null) place(startMap(!viewInUrl));
@@ -73,6 +77,7 @@ export function MapView({ chooser, onReady, onSourceError, onDrawn }: MapViewPro
       removed = true;
       stopHash();
       setMap(null);
+      setLoadedMap(null);
       // MapLibre empties its element but leaves it, and a map built again would land below it.
       created?.remove();
       created?.getContainer().remove();
@@ -93,14 +98,8 @@ export function MapView({ chooser, onReady, onSourceError, onDrawn }: MapViewPro
   }, [map, onDrawn]);
 
   useEffect(() => {
-    if (map === null || onReady === undefined) return undefined;
-    const ready = () => onReady(map);
-    if (map.loaded()) ready();
-    else map.once("load", ready);
-    return () => {
-      map.off("load", ready);
-    };
-  }, [map, onReady]);
+    if (loadedMap !== null) onReady?.(loadedMap);
+  }, [loadedMap, onReady]);
 
   useEffect(() => {
     if (map === null || onSourceError === undefined) return undefined;

@@ -59,6 +59,25 @@ test("the landing page tells its story over the real terrain and mosaic", async 
   expect(errors).toEqual([]);
 });
 
+test("a map built ahead works when taken over while it still loads tiles", async ({ page }) => {
+  await page.goto("/");
+  const link = page.getByRole("link", { name: "Otevřít mapu" });
+  // Hovering builds the map out of sight, and its first load finishes before the click.
+  await link.hover();
+  await page.waitForLoadState("networkidle");
+
+  // Tiles the new view asks for from now on arrive late.
+  await page.route(/\/api\/tiles\/|\/data\/basemap/, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 4000));
+    await route.continue().catch(() => {});
+  });
+  await page.setViewportSize({ width: 1500, height: 1000 });
+  await link.click();
+
+  // The zoom button only appears once the map page has the map ready.
+  await expect(page.getByRole("button", { name: "Přiblížit" })).toBeVisible({ timeout: 10_000 });
+});
+
 test("reduced motion stops the animation of the landing page", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await recordContexts(page);
