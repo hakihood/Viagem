@@ -2,6 +2,8 @@
 
 Celý okres Jičín na jedné mapě. **271 714 parcel, 111 obcí, 240 katastrálních území.** Kliknete na parcelu a hned vidíte, co je zač.
 
+**Vyzkoušejte online: [viagem-umber-alpha.vercel.app](https://viagem-umber-alpha.vercel.app/)**
+
 ![Přiblížení z celého okresu na parcelu a její detail](docs/gif/mapa.gif)
 
 ## Jak to funguje
@@ -116,6 +118,15 @@ Víc možností: [spuštění](docs/spusteni.md), [nasazení na server](docs/nas
 Podrobnosti jsou v [zápisníku](docs/zapisnik.md).
 
 ## Navíc
+
+### Nasazená aplikace
+
+Aplikaci si můžete projít rovnou v prohlížeči, bez instalace: [viagem-umber-alpha.vercel.app](https://viagem-umber-alpha.vercel.app/)
+
+- **Vercel:** běží na něm celá aplikace v kontejneru, PHP backend i frontend
+- **Supabase:** databáze PostgreSQL s PostGIS, parcely i hotové dlaždice mapy
+
+Online verze má kopii dat. Noční aktualizace níže běží ve verzi s Dockerem.
 
 ### Data se aktualizují sama
 
