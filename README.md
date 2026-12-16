@@ -9,7 +9,7 @@ Celý okres Jičín na jedné mapě. **271 714 parcel, 111 obcí, 240 katastrál
 ## Jak to funguje
 
 1. **Otevřete mapu.** Vidíte celý okres a každou parcelu v něm.
-2. **Najdete parcelu.** Přiblížením, nebo hledáním podle čísla, obce či adresy.
+2. **Najdete parcelu.** Přiblížením nebo hledáním podle čísla, obce či adresy.
 3. **Kliknete na ni.** Ukáže se výměra, druh pozemku, BPEJ a odkaz do katastru.
 4. **Zapnete si vrstvy.** Zemědělská půda, záplavy, chráněná území, ortofoto.
 5. **Majitel nabídne pozemek.** Označí své parcely na mapě a pošle nabídku.
