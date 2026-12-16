@@ -1,8 +1,10 @@
 import type { Map as MapLibreMap } from "maplibre-gl";
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
+import { AdminContext } from "../admin/AdminContext";
 import { deleteOfferAsAdmin, fetchOffer, type OfferDetail } from "../admin/api";
-import { formatArea, formatSubmittedAt } from "../admin/format";
+import { formatArea, formatPrice, formatSubmittedAt } from "../admin/format";
+import { Totals } from "../admin/Totals";
 import { useAdminSession } from "../admin/useAdminSession";
 import { MapShell } from "../map/MapShell";
 import { MapView } from "../map/MapView";
@@ -65,10 +67,12 @@ export default function AdminOfferPage() {
   return (
     <main>
       <h1 className="sr-only">Nabídka k prodeji</h1>
-      <MapShell
-        map={<MapView sheet={sheet} onReady={setMap} />}
-        sheet={parcelSheet ?? <OfferSheet offer={offer} csrfToken={session.csrfToken ?? ""} />}
-      />
+      <AdminContext value={session.csrfToken}>
+        <MapShell
+          map={<MapView sheet={sheet} onReady={setMap} />}
+          sheet={parcelSheet ?? <OfferSheet offer={offer} csrfToken={session.csrfToken ?? ""} />}
+        />
+      </AdminContext>
     </main>
   );
 }
@@ -118,10 +122,19 @@ function OfferSheet({
               <span className="block text-sm">
                 {parcel.share === null ? "celá parcela" : `podíl ${parcel.share}`}
               </span>
+              <span className="block text-sm">
+                {parcel.basePrice === null
+                  ? "z BPEJ nelze určit"
+                  : `${formatPrice(parcel.basePrice)} podle BPEJ`}
+              </span>
             </span>
           </li>
         ))}
       </ul>
+      <Totals totals={offer.totals} />
+      <p className="text-sm text-black/60">
+        Ceny jsou za celé parcely, uvedený podíl se do nich nepočítá.
+      </p>
       <p className="text-sm text-black/60">Souhlas ve verzi {offer.consentVersion}</p>
       <button
         type="button"

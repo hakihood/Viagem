@@ -47,7 +47,7 @@ it('shows an offer with its parcels and the stated podíl', function (): void {
     $response = admin_request($app, 'GET', '/api/admin/offers/' . $list['offers'][0]['id'], session: $admin);
 
     expect($response->getStatusCode())->toBe(200);
-    /** @var array{parcels: list<array<string, mixed>>, consentVersion: string, bounds: list<float>} $offer */
+    /** @var array{parcels: list<array<string, mixed>>, totals: array<string, mixed>, consentVersion: string, bounds: list<float>} $offer */
     $offer = json_body($response);
     expect($offer['consentVersion'])->toBe('2026-12-15');
     expect($offer['parcels'])->toHaveCount(2);
@@ -57,12 +57,17 @@ it('shows an offer with its parcels and the stated podíl', function (): void {
         'cadastralArea' => 'Jičín',
         'area' => 36_467,
         'share' => '1/4',
+        // The whole parcel, the podíl is not applied: 2 738 × 18,08 + 33 497 × 16,52 + 232 × 6,35
+        'basePrice' => 604_346.68,
     ]);
     expect($offer['parcels'][1])->toMatchArray([
         'id' => BUILDING_PARCEL,
         'number' => 'st. 11/4',
         'share' => null,
+        'basePrice' => null,
     ]);
+    // A stavební parcela has no price from BPEJ, so one of two parcels is undetermined.
+    expect($offer['totals'])->toBe(['count' => 2, 'area' => 36_468, 'basePrice' => 604_346.68, 'undetermined' => 1]);
     // Both parcels lie in Jičín.
     [$west, $south, $east, $north] = $offer['bounds'];
     expect($west)->toBeBetween(15.3, 15.4)->and($east)->toBeBetween(15.3, 15.4);
