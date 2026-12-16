@@ -104,6 +104,20 @@ describe("removing a parcel from the offer's list", () => {
   });
 });
 
+describe("logging out on the map", () => {
+  it("ends the admin's selection, so a tap opens the detail as for the public", () => {
+    const mode = store({ admin: true });
+    mode.choose(parcel, "map");
+
+    mode.setAdmin(false);
+    const afterLogout = mode.getMode();
+    mode.choose(parcel, "map");
+
+    expect(afterLogout).toEqual({ kind: "browse", parcel: null });
+    expect(mode.getMode()).toEqual({ kind: "browse", parcel: { id: parcel.id, zoomTo: false } });
+  });
+});
+
 describe("starting and closing a mode", () => {
   it("starts only from browse and closes back to browse with nothing open", () => {
     const mode = store({ admin: true });

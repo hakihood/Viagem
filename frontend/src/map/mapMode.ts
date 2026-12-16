@@ -46,6 +46,7 @@ interface Ports {
 export interface MapModeStore extends ParcelChooser {
   getMode: () => MapMode;
   subscribe: (listener: () => void) => () => void;
+  /** A logout ends the admin's selection, while an offer in progress stays. */
   setAdmin: (admin: boolean) => void;
   /** Only from browse. */
   startOffer: () => void;
@@ -102,6 +103,9 @@ export function createMapMode({ parcelFacts }: Ports): MapModeStore {
     },
     setAdmin: (next) => {
       admin = next;
+      if (admin || mode.kind !== "campaignSelection") return;
+      waiting = [];
+      set(BROWSE);
     },
     choose: ({ id, number, area }, source, { zoomTo = false } = {}) => {
       switch (mode.kind) {

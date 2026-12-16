@@ -1,5 +1,5 @@
 import type { Map as MapLibreMap } from "maplibre-gl";
-import { type ChangeEvent, type FormEvent, useCallback, useState } from "react";
+import { type ChangeEvent, type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { showBlocks } from "../map/layers/parcels";
 import type { AdminFilter } from "./adminFilter";
 import { type FarmlandBlock, fetchBlocks } from "./insightApi";
@@ -109,6 +109,17 @@ function BlockFinder({ map }: { map: MapLibreMap }) {
   const [hectaresWanted, setHectaresWanted] = useState(5);
   const [state, setState] = useState<FarmlandBlock[] | "loading" | "failed" | null>(null);
 
+  // The outlines are on the map itself, so a logout has to take them away, and blocks that
+  // arrive after it are not drawn.
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      showBlocks(map, []);
+    };
+  }, [map]);
+
   const changeArea = useCallback(
     (event: ChangeEvent<HTMLInputElement>) => setHectaresWanted(event.currentTarget.valueAsNumber),
     [],
@@ -120,6 +131,7 @@ function BlockFinder({ map }: { map: MapLibreMap }) {
       setState("loading");
       fetchBlocks(Math.max(1, Math.round(hectaresWanted * 10_000))).then(
         (blocks) => {
+          if (!mounted.current) return;
           showBlocks(
             map,
             blocks.flatMap((block) => block.parcels),
