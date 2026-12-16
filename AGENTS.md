@@ -23,6 +23,10 @@ Single-context: GLOSSARY.md + docs/adr/ at the repo root. See `docs/agents/domai
 
 ## Work in progress
 
-Spec #1 is unfinished. Before any work on it, read the "Handoff" comments: `gh issue view 1 --json comments`, and the same for #10 and #11. The unmerged work is in branches `fix-map-rendering`, `ticket-10` and `ticket-11`, also checked out in `.claude/worktrees/`. Continue there and do not restart the tickets.
+Spec #1 is unfinished. Before any work on it, read the "Handoff" comment on #1 (`gh issue view 1 --json comments`) and follow its Next steps.
 
-The last agent ran out of time for the tests and pushed these branches without the pre-push hook. Run the full checks and tests on a branch before merging it into `spec-1-parcel-map`. Remove this section once PR #15 is ready for review.
+- `spec-1-parcel-map` is ahead of GitHub. It holds #10, two small fixes and the first part of #12, all merged locally and not pushed.
+- `fix-map-rendering` and `ticket-11` are tested and ready to merge, but not merged. They are checked out in `.claude/worktrees/`. Continue there and do not restart the tickets.
+- Merge commits skip the pre-commit hook, and a new PHP dependency needs `composer install` in the checkout. Run the checks after every merge.
+
+Remove this section once PR #15 is ready for review.
