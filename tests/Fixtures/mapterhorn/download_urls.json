@@ -1,0 +1,41 @@
+{
+  "version": "0.0.13",
+  "items": [
+    {
+      "name": "planet.pmtiles",
+      "url": "https://download.mapterhorn.com/planet.pmtiles",
+      "md5sum": "4bf586b043f7619d9a9442b43c163f36",
+      "size": 355579263191,
+      "min_lon": -180.0,
+      "min_lat": -85.0511287798066,
+      "max_lon": 180.0,
+      "max_lat": 85.0511287798066,
+      "min_zoom": 0,
+      "max_zoom": 12
+    },
+    {
+      "name": "6-33-22.pmtiles",
+      "url": "https://download.mapterhorn.com/6-33-22.pmtiles",
+      "md5sum": "56471fac1aa4b09cf9fe0a1d089bc21c",
+      "size": 614918478203,
+      "min_lon": 5.625,
+      "min_lat": 45.089035564831015,
+      "max_lon": 11.25,
+      "max_lat": 48.92249926375824,
+      "min_zoom": 13,
+      "max_zoom": 18
+    },
+    {
+      "name": "6-34-21.pmtiles",
+      "url": "https://download.mapterhorn.com/6-34-21.pmtiles",
+      "md5sum": "b875866c2ce364cda97bad501c63f7ec",
+      "size": 60266264703,
+      "min_lon": 11.25,
+      "min_lat": 48.92249926375824,
+      "max_lon": 16.875,
+      "max_lat": 52.48278022207821,
+      "min_zoom": 13,
+      "max_zoom": 16
+    }
+  ]
+}

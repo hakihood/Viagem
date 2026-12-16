@@ -6,7 +6,6 @@ namespace Viagem\Basemap;
 
 use Closure;
 use DateTimeImmutable;
-use PDO;
 use Viagem\Platform\Datasets;
 
 /**
@@ -16,24 +15,12 @@ use Viagem\Platform\Datasets;
 final readonly class BasemapExtract
 {
     /**
-     * About 10 to 17 km around the imported obce. The map lets the view go 0.1° past them
-     * (frontend/src/map/okresView.ts), so the basemap never ends inside the view.
-     */
-    private const float MARGIN_DEGREES = 0.15;
-
-    /**
-     * A basemap whose edges are this close to where they should be still fits the territory.
-     */
-    private const float TOLERANCE_DEGREES = 0.01;
-
-    /**
-     * @param Closure(): PDO $pdo
      * @param Closure(): Datasets $datasets
      * @param string $directory where the web server finds basemap.pmtiles
      * @param string|null $source URL or path of a Protomaps build, null for the newest daily build
      */
     public function __construct(
-        private Closure $pdo,
+        private ExtractBounds $bounds,
         private Closure $datasets,
         private string $directory,
         private ?string $source,
@@ -46,11 +33,11 @@ final readonly class BasemapExtract
      */
     public function refresh(): ?string
     {
-        $bounds = $this->bounds();
+        $bounds = $this->bounds->wanted();
         if ($bounds === null) {
             return null;
         }
-        if (is_file($this->target()) && self::fits(new PmtilesArchive($this->target())->bounds(), $bounds)) {
+        if (ExtractBounds::fit($this->target(), $bounds)) {
             return 'The basemap still fits the imported territory.';
         }
 
@@ -65,7 +52,7 @@ final readonly class BasemapExtract
      */
     public function extract(?string $source = null): ?string
     {
-        $bounds = $this->bounds();
+        $bounds = $this->bounds->wanted();
         if ($bounds === null) {
             return null;
         }
@@ -76,7 +63,7 @@ final readonly class BasemapExtract
         }
         $target = $this->target();
         $partial = $target . '.partial';
-        ProtomapsBuild::extract($source, $partial, $bounds);
+        Pmtiles::extract($source, $partial, $bounds);
         $metadata = new PmtilesArchive($partial)->metadata();
         rename($partial, $target);
 
@@ -96,45 +83,5 @@ final readonly class BasemapExtract
     private function target(): string
     {
         return $this->directory . '/basemap.pmtiles';
-    }
-
-    /**
-     * @param array{float, float, float, float} $actual
-     * @param array{float, float, float, float} $wanted
-     */
-    private static function fits(array $actual, array $wanted): bool
-    {
-        return array_all(
-            $wanted,
-            static fn(float $value, int $index): bool => abs($actual[$index] - $value) <= self::TOLERANCE_DEGREES,
-        );
-    }
-
-    /**
-     * @return array{float, float, float, float}|null west, south, east and north of the imported
-     *     obce with the margin, in degrees
-     */
-    private function bounds(): ?array
-    {
-        $statement = ($this->pdo)()->prepare('
-            SELECT
-                ST_XMin(box) - :margin,
-                ST_YMin(box) - :margin,
-                ST_XMax(box) + :margin,
-                ST_YMax(box) + :margin
-            FROM (
-                SELECT ST_Transform(ST_SetSRID(ST_Extent(geom_3857)::geometry, 3857), 4326) AS box
-                FROM municipality
-            ) AS extent
-            WHERE box IS NOT NULL
-        ');
-        $statement->execute(['margin' => self::MARGIN_DEGREES]);
-        /** @var array{float|string, float|string, float|string, float|string}|false $row */
-        $row = $statement->fetch(PDO::FETCH_NUM);
-        if ($row === false) {
-            return null;
-        }
-
-        return [(float) $row[0], (float) $row[1], (float) $row[2], (float) $row[3]];
     }
 }

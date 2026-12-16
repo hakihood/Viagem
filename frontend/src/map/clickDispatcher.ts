@@ -21,6 +21,7 @@ interface ClickEvent {
 export interface ClickableMap {
   on(type: "click", listener: (event: ClickEvent) => void): unknown;
   off(type: "click", listener: (event: ClickEvent) => void): unknown;
+  getLayer(id: string): unknown;
   queryRenderedFeatures(point: PointLike, options: { layers: string[] }): ClickedFeature[];
 }
 
@@ -34,9 +35,9 @@ export function createClickDispatcher(
   handlers: Partial<Record<string, LayerClickHandler>>,
   onNothingClicked?: () => void,
 ): () => void {
-  const layers = Object.keys(handlers);
-
   const listener = (event: ClickEvent) => {
+    // Some layers are on the map only while a feature such as the 3D view is on.
+    const layers = Object.keys(handlers).filter((id) => map.getLayer(id) !== undefined);
     const [topmost] = layers.length === 0 ? [] : map.queryRenderedFeatures(event.point, { layers });
     if (topmost === undefined) {
       onNothingClicked?.();

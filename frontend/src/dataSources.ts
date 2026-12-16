@@ -44,6 +44,15 @@ export const DATA_SOURCES = {
     dataset: "basemap",
     note: "Silnice a vodní plochy se nemusí krýt s hranicemi parcel z katastru.",
   },
+  terrain: {
+    title: "Terén Mapterhorn",
+    publisher: "Mapterhorn z výškového modelu DMR 4G od ČÚZK",
+    url: "https://mapterhorn.com/data-access/",
+    licence: "Model DMR 4G má licenci CC BY 4.0, Mapterhorn vlastní nepřidává.",
+    attribution: "© Mapterhorn a ČÚZK, rok",
+    dataset: "terrain",
+    note: "Datum je den, kdy Mapterhorn data vydal. Výšky jsou přibližné a ve 3D zvětšené.",
+  },
   codeLists: {
     title: "Názvy druhů pozemku, způsobů využití a ochrany",
     publisher: "Český úřad zeměměřický a katastrální",
