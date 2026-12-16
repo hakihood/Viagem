@@ -1,4 +1,13 @@
-import { lazy, type ReactNode, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import {
+  lazy,
+  type ReactNode,
+  type RefObject,
+  Suspense,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { Link } from "react-router";
 import { AdminLinks } from "../admin/AdminLinks";
 import { formatDataDate, fetchDatasets } from "../datasets";
@@ -7,6 +16,9 @@ import { HEIGHT_EXAGGERATION } from "../landing/story";
 import { useStillness } from "../landing/useStillness";
 import { SceneBoundary } from "../terrain/SceneBoundary";
 import { buttonClass, MapIcon } from "../ui/Button";
+import { useFirstInput } from "../ui/useFirstInput";
+import { downloadMap, warmUpMap } from "../map/warmMap";
+import { loadMapPage } from "./loadMapPage";
 
 // three.js is most of this page's JavaScript and loads only here and in the 3D preview of a parcel.
 const LandingScene = lazy(async () => import("../landing/LandingScene"));
@@ -49,8 +61,12 @@ export function LandingPage() {
   const story = useRef<HTMLDivElement>(null);
   const still = useStillness();
   const { facts, date } = useMosaicFacts();
+  // Building the scene holds up the main thread, so it starts once a person is on the page.
+  const sceneWanted = useFirstInput();
   const [drawn, setDrawn] = useState(false);
   const onDrawn = useCallback(() => setDrawn(true), []);
+  const lastStep = useRef<HTMLDivElement>(null);
+  useMapAhead(drawn, lastStep);
 
   return (
     <main ref={story} className="relative">
@@ -62,7 +78,7 @@ export function LandingPage() {
         data-drawn={drawn}
         className={`pointer-events-none fixed inset-0 transition-opacity duration-700 motion-reduce:transition-none ${drawn ? "" : "opacity-0"}`}
       >
-        {facts !== null && (
+        {facts !== null && sceneWanted && (
           <SceneBoundary>
             <Suspense>
               {/* A new scene when the wish for stillness changes, so it starts over from its first view. */}
@@ -119,7 +135,7 @@ export function LandingPage() {
           </p>
           <p className="mt-2 text-lg">Na mapě si terén zapnete tlačítkem 3D.</p>
         </Step>
-        <Step>
+        <Step ref={lastStep}>
           <h2 className="text-3xl font-semibold">Vlastníte tu parcelu?</h2>
           <p className="mt-3 text-lg">Najděte ji na mapě a nabídněte ji Viagemu k prodeji.</p>
           <p className="mt-6 text-sm">
@@ -135,7 +151,13 @@ export function LandingPage() {
 
       {/* The one button of the page, always within reach of a thumb. */}
       <div className="fixed inset-x-0 bottom-0 flex flex-col items-center gap-2 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:items-start sm:px-12 sm:pb-10">
-        <Link to="/mapa" className={buttonClass("primary", "shadow-lg")}>
+        <Link
+          to="/mapa"
+          className={buttonClass("primary", "shadow-lg")}
+          onPointerEnter={warmUpMap}
+          onTouchStart={warmUpMap}
+          onFocus={warmUpMap}
+        >
           <MapIcon />
           Otevřít mapu
         </Link>
@@ -149,10 +171,62 @@ export function LandingPage() {
   );
 }
 
+/**
+ * Gets the map ready while the story is read. MapLibre is fetched once the scene is drawn,
+ * which costs the screen nothing. The map is built once the last screen holds still, because
+ * building it holds up the main thread and would stall the scene mid scroll.
+ */
+function useMapAhead(sceneDrawn: boolean, lastStep: RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    if (sceneDrawn)
+      return whenIdle(() => {
+        downloadMap();
+        void loadMapPage();
+      });
+    return undefined;
+  }, [sceneDrawn]);
+  useEffect(() => {
+    const step = lastStep.current;
+    if (step === null) return undefined;
+    let inView = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const settle = () => {
+      clearTimeout(timer);
+      if (inView) timer = setTimeout(warmUpMap, STILL_FOR_MS);
+    };
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        inView = entry?.isIntersecting ?? false;
+        settle();
+      },
+      { threshold: 0.6 },
+    );
+    observer.observe(step);
+    window.addEventListener("scroll", settle, { passive: true });
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("scroll", settle);
+      clearTimeout(timer);
+    };
+  }, [lastStep]);
+}
+
+/** How long the page must not scroll before the map is built behind it. */
+const STILL_FOR_MS = 400;
+
 /** One screen of the story. Its text stays readable over the scene. */
-function Step({ children, first = false }: { children: ReactNode; first?: boolean }) {
+function Step({
+  children,
+  first = false,
+  ref,
+}: {
+  children: ReactNode;
+  first?: boolean;
+  ref?: RefObject<HTMLDivElement | null>;
+}) {
   return (
     <section
+      ref={ref}
       className={`flex h-svh flex-col p-4 sm:justify-center sm:px-12 ${first ? "pt-12 sm:pt-4" : "pt-8 sm:pt-4"}`}
     >
       <div className={`max-w-md rounded-3xl ${first ? "p-1" : "bg-paper/85 p-5"}`}>{children}</div>

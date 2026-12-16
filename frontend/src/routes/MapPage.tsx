@@ -31,12 +31,14 @@ import { applyParcelFilter, parcelFeature, showOfferParcels } from "../map/layer
 import { type MapMode, type MapModeStore, useMapMode } from "../map/mapMode";
 import { NO_FILTER, type ParcelFilter } from "../map/parcelFilter";
 import { fetchOkresView } from "../map/okresView";
+import { downloadMap, mapWarming } from "../map/warmMap";
 import { parcelFromUrl } from "../map/parcelUrl";
 import { fetchParcel } from "../parcels/api";
 import { ParcelSheet } from "../parcels/ParcelSheet";
 import { SearchBox } from "../parcels/SearchBox";
 import { OfferPanel } from "../offers/OfferPanel";
 import { buttonClass } from "../ui/Button";
+import { useFirstInput } from "../ui/useFirstInput";
 
 // Only the admin downloads the admin tools.
 const AdminMapTools = lazy(async () => import("../admin/AdminMapTools"));
@@ -50,20 +52,16 @@ const MapView = lazy(async () =>
 );
 
 export default function MapPage() {
-  // MapLibre starts loading only once the controls are on screen, so the first paint never
-  // waits for it. The view of the okres is asked for meanwhile, so the map starts with it.
-  const [mapWanted, setMapWanted] = useState(false);
+  // MapLibre is fetched at once but built only when a person shows up: a move of the mouse,
+  // a touch, a scroll or a key. Building it takes the main thread for a while, and so the page
+  // stays light until someone uses it. A map built ahead on the landing page is taken at once.
+  const mapWanted = useFirstInput(mapWarming());
   useEffect(() => {
     void fetchOkresView();
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const frame = requestAnimationFrame(() => {
-      timer = setTimeout(() => setMapWanted(true));
-    });
-    return () => {
-      cancelAnimationFrame(frame);
-      clearTimeout(timer);
-    };
+    downloadMap();
   }, []);
+  const [drawn, setDrawn] = useState(false);
+  const onDrawn = useCallback(() => setDrawn(true), []);
   const [map, setMap] = useState<MapLibreMap | null>(null);
   const [filter, setFilter] = useState<ParcelFilter>(NO_FILTER);
   const [failed, setFailed] = useState<string | null>(null);
@@ -136,11 +134,19 @@ export default function MapPage() {
         <h1 className="sr-only">Mapa parcel okresu Jičín</h1>
         <MapShell
           map={
-            mapWanted && (
-              <Suspense>
-                <MapView chooser={store} onReady={setMap} onSourceError={onSourceError} />
-              </Suspense>
-            )
+            <>
+              {mapWanted && (
+                <Suspense>
+                  <MapView
+                    chooser={store}
+                    onReady={setMap}
+                    onSourceError={onSourceError}
+                    onDrawn={onDrawn}
+                  />
+                </Suspense>
+              )}
+              {!drawn && <MapLoading />}
+            </>
           }
           search={
             <>
@@ -243,5 +249,17 @@ function ModePanel({ mode, store, map }: { mode: MapMode; store: MapModeStore; m
       zoomTo={mode.parcel.zoomTo}
       onClose={store.close}
     />
+  );
+}
+
+/** Stands in for the map until it has drawn its first view, so the page never looks stuck. */
+function MapLoading() {
+  return (
+    <output className="pointer-events-none absolute inset-0 flex items-center justify-center bg-paper">
+      <div className="flex flex-col items-center gap-3">
+        <span className="size-10 animate-spin rounded-full border-4 border-black/10 border-t-black/60 motion-reduce:animate-none" />
+        <span className="text-sm">Načítám mapu</span>
+      </div>
+    </output>
   );
 }

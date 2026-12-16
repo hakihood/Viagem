@@ -2,12 +2,15 @@ import { lazy, Suspense } from "react";
 import { BrowserRouter, Route, Routes } from "react-router";
 import { DataSourcesPage } from "./routes/DataSourcesPage";
 import { LandingPage } from "./routes/LandingPage";
-// The map page itself is small and comes with the app, so its controls paint at once.
-// MapLibre, which is most of its weight, it loads on its own after the first paint.
-import MapPage from "./routes/MapPage";
+import { loadMapPage } from "./routes/loadMapPage";
 import { NotFoundPage } from "./routes/NotFoundPage";
 import { OfferDeletionPage } from "./routes/OfferDeletionPage";
 import { PrivacyPage } from "./routes/PrivacyPage";
+
+// The map page comes on its own, so the landing page does not run its code at start. A visit
+// straight to the map asks for it before React renders, and the landing page fetches it ahead.
+if (window.location.pathname.startsWith("/mapa")) void loadMapPage();
+const MapPage = lazy(loadMapPage);
 
 // The public never downloads the admin pages.
 const AdminPage = lazy(async () => import("./routes/AdminPage"));
@@ -19,7 +22,14 @@ export function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<LandingPage />} />
-        <Route path="/mapa" element={<MapPage />} />
+        <Route
+          path="/mapa"
+          element={
+            <Suspense>
+              <MapPage />
+            </Suspense>
+          }
+        />
         <Route path="/zdroje-dat" element={<DataSourcesPage />} />
         <Route path="/nabidka/smazani" element={<OfferDeletionPage />} />
         <Route path="/ochrana-osobnich-udaju" element={<PrivacyPage />} />
