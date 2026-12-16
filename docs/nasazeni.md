@@ -9,7 +9,7 @@ Produkční profil je stejný Compose jako pro vývoj, jen s druhým souborem `c
 - s nastavenou doménou aplikace běží přes HTTPS s certifikátem Let's Encrypt
 - aplikace poslouchá na portech 80 a 443
 
-Ukázkový režim, heslo databáze a HTTPS hlídá test `node --test tests/deployment`, který se spouští před každým pushem. Odkud pochází údaje v tomto návodu, je v [zdroje-dat.md](zdroje-dat.md#nasazení).
+Ukázkový režim, heslo databáze a HTTPS hlídá test `node --test tests/deployment`, který spustíte ručně z kořene repozitáře. Žádný hook ho nespouští. Odkud pochází údaje v tomto návodu, je v [zdroje-dat.md](zdroje-dat.md#nasazení).
 
 ## Co server potřebuje
 

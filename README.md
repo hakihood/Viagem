@@ -2,6 +2,15 @@
 
 Webová aplikace pro výkup pozemků. Ukáže všechny parcely okresu Jičín na mapě a pomůže najít ty, které stojí za oslovení majitele. Pojmy jsou vysvětlené v [GLOSSARY.md](GLOSSARY.md), rozhodnutí v [docs/adr](docs/adr), původ dat v [docs/zdroje-dat.md](docs/zdroje-dat.md).
 
+## Rychlý start
+
+1. Spusťte služby: `docker compose up --build`
+2. Naimportujte parcely okresu: `docker compose exec app php bin/console ruian:import`
+3. Naimportujte vrstvy: `docker compose exec app php bin/console overlays:import --lpis-date=2026-12-12`
+4. Otevřete http://localhost:8080/mapa
+
+Podrobnosti jsou níž. Nasazení na server s HTTPS popisuje [docs/nasazeni.md](docs/nasazeni.md).
+
 ## Požadavky
 
 - Docker s Docker Compose v2
@@ -107,6 +116,10 @@ Testovací parcely nahrajte před testy v prohlížeči. Jsou to skutečná data
 Playwright používá nainstalovaný Google Chrome. Firefox pro něj stáhne `npx playwright install firefox`.
 
 Projekt nemá CI. Hooky lefthook spustí při commitu formát, lint a statickou analýzu. Před pushem spustí zbylé kontroly PHP. Testy žádný hook nespouští. Pest, Vitest a test v prohlížeči spusťte ručně přes `composer test`, `npm test` a `npm run e2e`.
+
+### Prohlídka aplikace
+
+Skill `walkthrough` v `.claude/skills/walkthrough` projde aplikaci v prohlížeči jako návštěvník i jako admin, změří výkon proti cílové větvi a napíše text pull requestu. Postup je v souboru `SKILL.md` a skripty v `frontend/scripts/walkthrough`. Údaje z API katastru do ní nikdy nepatří.
 
 ### Nový modul
 
