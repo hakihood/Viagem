@@ -1,6 +1,7 @@
 import type { Map as MapLibreMap } from "maplibre-gl";
 import { type ChangeEvent, type FormEvent, useCallback, useId, useState } from "react";
 import { showBlocks } from "../map/layers/parcels";
+import { AcquisitionColours } from "./AcquisitionColours";
 import type { AdminFilter } from "./adminFilter";
 import { type FarmlandBlock, fetchBlocks } from "./insightApi";
 
@@ -12,13 +13,15 @@ interface AdminMapToolsProps {
   map: MapLibreMap;
   filter: AdminFilter;
   onChange: (filter: AdminFilter) => void;
+  /** Starts selecting parcels for a kampaň, missing while parcels are being selected. */
+  onSelect: (() => void) | undefined;
 }
 
 /**
- * The admin filters by základní cena podle BPEJ, BPEJ and třída ochrany, and the finder of
+ * Colouring by stav výkupu, the selection of parcels, the admin filters by základní cena podle BPEJ, BPEJ and třída ochrany, and the finder of
  * blocks of contiguous farmland. Matching parcels stay bright, blocks get an outline.
  */
-export function AdminMapTools({ map, filter, onChange }: AdminMapToolsProps) {
+export default function AdminMapTools({ map, filter, onChange, onSelect }: AdminMapToolsProps) {
   const [open, setOpen] = useState(false);
   const panel = useId();
   const toggle = useCallback(() => setOpen((shown) => !shown), []);
@@ -53,6 +56,7 @@ export function AdminMapTools({ map, filter, onChange }: AdminMapToolsProps) {
           aria-label="Nástroje admina"
           className="flex max-h-[60vh] w-72 flex-col gap-3 overflow-y-auto rounded-2xl bg-white p-3 text-sm shadow-lg"
         >
+          <AcquisitionColours map={map} />
           <h2 className="font-semibold">Zvýraznit zemědělskou půdu</h2>
           <label className="flex flex-col gap-1">
             Základní cena podle BPEJ od (Kč)
@@ -93,6 +97,15 @@ export function AdminMapTools({ map, filter, onChange }: AdminMapToolsProps) {
           </fieldset>
           <BlockFinder map={map} />
         </section>
+      )}
+      {onSelect !== undefined && (
+        <button
+          type="button"
+          onClick={onSelect}
+          className="min-h-11 rounded-full bg-amber-100 px-4 font-medium shadow-lg"
+        >
+          Vybrat parcely
+        </button>
       )}
       <button
         type="button"
