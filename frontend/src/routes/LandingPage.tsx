@@ -133,7 +133,6 @@ export function LandingPage() {
             Terén vychází z výškového modelu ČÚZK. Výšky jsou tady {HEIGHT_EXAGGERATION}× zvětšené,
             aby kopce vynikly.
           </p>
-          <p className="mt-2 text-xl">Na mapě si terén zapnete tlačítkem 3D.</p>
         </Step>
         <Step ref={lastStep}>
           <h2 className="text-[2.125rem] font-semibold">Vlastníte tu parcelu?</h2>
