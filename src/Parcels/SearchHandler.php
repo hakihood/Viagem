@@ -9,6 +9,7 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use Viagem\Kernel\Json;
+use Viagem\Kernel\SharedCache;
 
 /**
  * GET /api/search?q=: suggestions for what has been typed so far.
@@ -24,6 +25,9 @@ final readonly class SearchHandler implements RequestHandlerInterface
     {
         $query = $request->getQueryParams()['q'] ?? '';
 
-        return Json::response(['results' => is_string($query) ? $this->search->suggest($query) : []]);
+        // The database refuses text that is not valid UTF-8, and nothing is called that anyway.
+        $readable = is_string($query) && mb_check_encoding($query, encoding: 'UTF-8');
+
+        return SharedCache::allow(Json::response(['results' => $readable ? $this->search->suggest($query) : []]));
     }
 }

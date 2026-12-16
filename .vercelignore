@@ -1,0 +1,31 @@
+# Only what the two services build from goes up, because the Hobby plan takes at most 100 MB.
+/*
+!/.dockerignore
+!/Dockerfile
+!/vercel.json
+!/composer.json
+!/composer.lock
+!/bin
+!/config
+!/docker
+!/frontend
+!/public
+!/src
+!/deploy
+/deploy/*
+!/deploy/vercel
+/deploy/vercel/*
+!/deploy/vercel/map
+!/deploy/vercel/map.sh
+
+# The build cuts the terrain itself.
+/deploy/vercel/map/terrain.pmtiles
+
+/frontend/.lighthouseci
+/frontend/dist
+/frontend/e2e
+/frontend/playwright-report
+/frontend/test-results
+*.test.*
+.env*
+node_modules

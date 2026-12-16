@@ -11,6 +11,7 @@ use Psr\Http\Server\RequestHandlerInterface;
 use Viagem\Cadastre\CadastreGateway;
 use Viagem\Kernel\Json;
 use Viagem\Kernel\RouteAttribute;
+use Viagem\Kernel\SharedCache;
 use Viagem\Overlays\ParcelOverlays;
 
 /**
@@ -37,10 +38,10 @@ final readonly class ParcelDetailHandler implements RequestHandlerInterface
 
         $links = $this->cadastre->links($id);
 
-        return Json::response([
+        return SharedCache::allow(Json::response([
             ...$facts,
             ...$this->overlays->find($id),
             'cadastre' => ['url' => $links->url, 'fallbackUrl' => $links->fallbackUrl],
-        ]);
+        ]));
     }
 }

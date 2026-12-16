@@ -8,3 +8,7 @@ node_modules/
 .phpunit.cache/
 .phpstan-cache/
 /data/
+/deploy/vercel/map/
+
+.vercel
+.env*

@@ -11,6 +11,7 @@ use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use Viagem\Kernel\Json;
 use Viagem\Kernel\RouteAttribute;
+use Viagem\Kernel\SharedCache;
 
 /**
  * GET /api/parcels/{id}/shape: the boundary of one parcel as a GeoJSON polygon in degrees,
@@ -36,6 +37,6 @@ final readonly class ParcelShapeHandler implements RequestHandlerInterface
             return Json::response(['error' => 'not_found'], 404);
         }
 
-        return Json::response(json_decode($shape, associative: true, flags: JSON_THROW_ON_ERROR));
+        return SharedCache::allow(Json::response(json_decode($shape, associative: true, flags: JSON_THROW_ON_ERROR)));
     }
 }

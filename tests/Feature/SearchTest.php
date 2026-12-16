@@ -115,4 +115,5 @@ it('answers an empty or unknown query with no results', function (string $query)
     'blank' => '   ',
     'unknown' => 'Kocourkov',
     'unknown katastrální území' => 'Kocourkov 11/4',
+    'invalid UTF-8' => "Ji\xE8\xEDn",
 ]);

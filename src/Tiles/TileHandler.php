@@ -14,11 +14,12 @@ use Viagem\Kernel\RouteAttribute;
 
 /**
  * GET /api/tiles/{version}/{layer}/{z}/{x}/{y}: one vector tile. The version in the URL
- * changes with the data, so browsers may keep the tile forever.
+ * changes with the data, so browsers and shared caches may keep
+ * the tile forever.
  */
 final readonly class TileHandler implements RequestHandlerInterface
 {
-    private const string FOREVER = 'public, max-age=31536000, immutable';
+    private const string FOREVER = 'public, max-age=31536000, s-maxage=31536000, immutable';
 
     public function __construct(
         private TileStore $store,
@@ -54,10 +55,7 @@ final readonly class TileHandler implements RequestHandlerInterface
         if ($data === null) {
             return Json::response(['error' => 'not_found'], 404)->withHeader('Cache-Control', 'no-store');
         }
-        if ($data === '') {
-            return new Response(204, ['Cache-Control' => self::FOREVER]);
-        }
-
+        // An empty tile is a 200 like any other, because CDNs do not keep a 204.
         $headers = [
             'Content-Type' => 'application/vnd.mapbox-vector-tile',
             'Cache-Control' => self::FOREVER,
@@ -68,6 +66,7 @@ final readonly class TileHandler implements RequestHandlerInterface
         $accepted = $request->getHeaderLine('Accept-Encoding');
 
         return match (true) {
+            $data === '' => new Response(200, $headers),
             str_contains($accepted, 'br') => new Response(200, [...$headers, 'Content-Encoding' => 'br'], $data),
             str_contains($accepted, 'gzip') => new Response(
                 200,

@@ -74,3 +74,12 @@ COPY docker/scheduler/crontab /app/docker/scheduler/crontab
 HEALTHCHECK NONE
 ENTRYPOINT []
 CMD ["supercronic", "-passthrough-logs", "/app/docker/scheduler/crontab"]
+
+# The API as a container on Vercel, the service `api` in vercel.json. The CDN of Vercel serves the
+# frontend and the map files, see deploy/vercel/map.sh. Migrations do not run at the start, because
+# instances start and stop with the traffic.
+FROM app AS vercel
+# Only the proxy of Vercel reaches the container, and it overwrites X-Forwarded-For.
+ENV TRUSTED_PROXIES="0.0.0.0/0 ::/0"
+ENTRYPOINT []
+CMD ["sh", "-c", "SERVER_NAME=:${PORT:-80} exec frankenphp run --config /etc/frankenphp/Caddyfile"]

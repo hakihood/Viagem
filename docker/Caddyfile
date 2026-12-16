@@ -5,6 +5,11 @@
 	frankenphp {
 		worker /app/public/index.php
 	}
+
+	servers {
+		# Whose X-Forwarded-For tells the address of the client. Nobody's by default.
+		trusted_proxies static {$TRUSTED_PROXIES}
+	}
 }
 
 # Plain HTTP on port 80 inside the container. The production profile sets SERVER_NAME to the
@@ -18,13 +23,16 @@
 
 	@api path /api/*
 	handle @api {
-		php_server
+		php_server {
+			env REMOTE_ADDR {client_ip}
+		}
 	}
 
 	# Vite emits content hashed file names, so built assets never change. The build compressed
-	# them already, see frontend/scripts/precompress.mjs.
+	# them already, see frontend/scripts/precompress.mjs. A missing one must not stay in a cache.
 	handle /assets/* {
-		header Cache-Control "public, max-age=31536000, immutable"
+		@built file
+		header @built Cache-Control "public, max-age=31536000, s-maxage=31536000, immutable"
 		file_server {
 			precompressed br gzip
 		}
@@ -41,6 +49,8 @@
 	# Everything else is the single page app: real files first, then index.html.
 	handle {
 		header Cache-Control "no-cache"
+		# The worker lies among the real files, but its source is not a page.
+		rewrite /index.php /index.html
 		try_files {path} /index.html
 		file_server {
 			precompressed br gzip

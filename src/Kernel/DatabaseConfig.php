@@ -13,6 +13,7 @@ use SensitiveParameter;
  */
 final readonly class DatabaseConfig
 {
+    // @mago-expect lint:excessive-parameter-list
     public function __construct(
         public string $host,
         public int $port,
@@ -20,6 +21,7 @@ final readonly class DatabaseConfig
         public string $user,
         #[SensitiveParameter]
         public string $password,
+        public bool $sharedConnections = false,
     ) {}
 
     /**
@@ -33,12 +35,15 @@ final readonly class DatabaseConfig
             database: $environment['DB_NAME'] ?? 'viagem',
             user: $environment['DB_USER'] ?? 'viagem',
             password: $environment['DB_PASSWORD'] ?? '',
+            // Behind a pooler in transaction mode every transaction may run on another connection.
+            // Only the web app may use one, console commands hold locks of a session.
+            sharedConnections: ($environment['DB_POOL_MODE'] ?? '') === 'transaction',
         );
     }
 
     public function withDatabase(string $database): self
     {
-        return new self($this->host, $this->port, $database, $this->user, $this->password);
+        return new self($this->host, $this->port, $database, $this->user, $this->password, $this->sharedConnections);
     }
 
     public function connect(): Pgsql
@@ -51,6 +56,8 @@ final readonly class DatabaseConfig
                 PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
                 PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
                 PDO::ATTR_EMULATE_PREPARES => false,
+                // A prepared statement stays on the connection that prepared it.
+                Pgsql::ATTR_DISABLE_PREPARES => $this->sharedConnections,
             ],
         );
     }

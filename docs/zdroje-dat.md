@@ -433,6 +433,8 @@ Stránku neposoudil právník. Před ostrým provozem ji musí zkontrolovat Viag
 - `postgresql@18` je keg-only a založí cluster příkazem `initdb` bez volby `--auth`: https://github.com/Homebrew/homebrew-core/blob/main/Formula/p/postgresql@18.rb. Bez ní initdb povolí místní přihlášení metodou trust: https://www.postgresql.org/docs/18/app-initdb.html
 - FrankenPHP z Homebrew (`dunglas/frankenphp/frankenphp` 1.14.1) závisí na `shivammathur/php/php-zts`, které je PHP 8.6.0: https://github.com/dunglas/homebrew-frankenphp a https://github.com/shivammathur/homebrew-php
 - Rozšíření brotli 0.21.1 na PECL: https://pecl.php.net/package/brotli
+- Kontejner na Vercelu: https://vercel.com/docs/functions/runtimes/container. Více služeb v jednom projektu: https://vercel.com/docs/services. Mezipaměť a hlavička `CDN-Cache-Control`: https://vercel.com/docs/caching/cdn-cache. Použití tarifu Hobby: https://vercel.com/legal/terms
+- Supabase: limit 500 MB https://supabase.com/docs/guides/platform/database-size, pozastavení projektu https://supabase.com/docs/guides/platform/free-project-pausing, porty a režimy připojení https://supabase.com/docs/guides/database/connecting-to-postgres. Limit 15 spojení ukázala chybová hláška poolingu při provozu ukázky.
 
 ## Knihovny a nástroje
 

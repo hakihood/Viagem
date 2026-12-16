@@ -17,8 +17,8 @@ final readonly class Search
 {
     private const int LIMIT = 10;
 
-    /** Optional katastrální území, optional "st." and the number with its optional subdivision. */
-    private const string PARCEL_NUMBER = '~^(?:(?<area>.*?)\s+)?(?<building>st\.?\s*)?(?<number>\d+)(?<slash>/(?<subdivision>\d*))?$~u';
+    /** Optional katastrální území, optional "st." and the number, which fits an integer, with its optional subdivision. */
+    private const string PARCEL_NUMBER = '~^(?:(?<area>.*?)\s+)?(?<building>st\.?\s*)?(?<number>\d{1,9})(?<slash>/(?<subdivision>\d*))?$~u';
 
     public function __construct(
         private PDO $pdo,
@@ -125,17 +125,23 @@ final readonly class Search
                 LEFT JOIN street s ON s.code = a.street_code
                 -- A few disputed addresses have no point, so there is nothing to show
                 WHERE a.geom IS NOT NULL
+            ),
+            -- The parcel of an address is slow to find, so only for those that are shown
+            shown AS (
+                SELECT *, house_number::text = ANY (:numbers::text[]) AS exact
+                FROM address
+                WHERE fold(label || ' ' || municipality) LIKE ALL (:patterns::text[])
+                ORDER BY exact DESC, label
+                LIMIT 8
             )
-            SELECT 'address' AS type, label, municipality AS context, parcel.id AS parcel_id, address.geom
-            FROM address
+            SELECT 'address' AS type, label, municipality AS context, parcel.id AS parcel_id, shown.geom
+            FROM shown
             LEFT JOIN LATERAL (
                 SELECT id FROM parcel
-                WHERE ST_Intersects(parcel.geom_3857, ST_Transform(address.geom, 3857))
+                WHERE ST_Intersects(parcel.geom_3857, ST_Transform(shown.geom, 3857))
                 LIMIT 1
             ) parcel ON true
-            WHERE fold(label || ' ' || municipality) LIKE ALL (:patterns::text[])
-            ORDER BY house_number::text = ANY (:numbers::text[]) DESC, label
-            LIMIT 8", [
+            ORDER BY exact DESC, label", [
             'patterns' => $this->textArray(array_map(
                 fn(string $word): string => '%' . $this->escapeLike($word) . '%',
                 $words,

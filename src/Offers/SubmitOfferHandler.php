@@ -50,7 +50,7 @@ final readonly class SubmitOfferHandler implements RequestHandlerInterface
     }
 
     /**
-     * FrankenPHP serves the app with no proxy in front, so the peer address is the client's.
+     * The address of the client, also behind a trusted proxy, see docker/Caddyfile.
      */
     private static function clientIp(ServerRequestInterface $request): string
     {

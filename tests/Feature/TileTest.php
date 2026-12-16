@@ -28,7 +28,7 @@ it('serves the imported parcels as brotli compressed vector tiles that never cha
         ->and($response->getHeaderLine('Vary'))
         ->toBe('Accept-Encoding')
         ->and($response->getHeaderLine('Cache-Control'))
-        ->toBe('public, max-age=31536000, immutable');
+        ->toBe('public, max-age=31536000, s-maxage=31536000, immutable');
 
     $layers = MvtDecoder::decode((string) brotli_uncompress((string) $response->getBody()));
     expect(array_keys($layers))->toBe(['parcels']);
@@ -82,12 +82,17 @@ it('tells browsers that there is nothing to load before the first import', funct
     expect(tile_json($app, layer: 'parcels')['bounds'])->toBe([0, 0, 0, 0]);
 });
 
-it('answers a tile without parcels with no content', function (): void {
+it('answers a tile without parcels with an empty one that a CDN may keep', function (): void {
     $app = TestApp::bootWithParcels();
 
     $response = fetch_tile($app, tile_json($app, layer: 'parcels')['tiles'][0], [16, 0, 0]);
 
-    expect($response->getStatusCode())->toBe(204);
+    expect($response->getStatusCode())
+        ->toBe(200)
+        ->and((string) $response->getBody())
+        ->toBe('')
+        ->and($response->getHeaderLine('Cache-Control'))
+        ->toContain('s-maxage');
 });
 
 it('repacks the tile with gzip for a browser that does not accept brotli', function (): void {

@@ -89,6 +89,40 @@ Všechna data jsou v databázi. Soubor podkladové mapy jde kdykoli vyříznout 
 docker compose exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -Fc "$POSTGRES_DB"' > viagem.dump
 ```
 
+## Na Vercelu a Supabase
+
+Živá ukázka běží na Vercelu a její databáze na Supabase, obojí v tarifu zdarma. Stránky a mapové soubory posílá síť Vercelu, API běží v kontejneru ze stupně `vercel` v souboru `Dockerfile`. Popisuje to `vercel.json`.
+
+### Databáze
+
+1. V novém projektu Supabase spusťte v SQL editoru `deploy/supabase/setup.sql` a roli `viagem_app` nastavte vlastní heslo.
+2. Do souboru `~/.viagem/supabase.env` zapište `DB_HOST`, `DB_PORT=5432`, `DB_NAME=postgres`, `DB_USER`, `DB_PASSWORD`, `PGSSLMODE=require` a `APP_DEMO=0`. Adresu a uživatele ukáže Supabase u připojení Session pooler.
+3. Tabulky založí migrace: `docker run --rm --entrypoint php --env-file ~/.viagem/supabase.env viagem-app bin/console migrate`
+4. Data z místní databáze zkopíruje `deploy/supabase/copy-data.sh`. Cíl čte z proměnných popsaných na jeho začátku. Účty, kampaně a nabídky nepřenáší.
+
+Aplikace na Vercelu používá port 6543 a `DB_POOL_MODE=transaction`, protože na portu 5432 má tarif zdarma jen 15 spojení. Příkazy `bin/console` patří na port 5432, drží si zámky po celou dobu spojení.
+
+Účet admina založí stejné spuštění kontejneru s volbou `-it` a příkazem `bin/console admin:create-user jmeno`.
+
+### Aplikace
+
+Soubory `basemap.pmtiles`, `mosaic.json` a `mosaic.png` ze složky `/app/data` patří do `deploy/vercel/map`. Terén se vyřízne při sestavení.
+
+```sh
+node deploy/vercel/connect.mjs
+npx vercel deploy --prod
+node deploy/vercel/warm-tiles.mjs https://viagem-umber-alpha.vercel.app
+```
+
+Poslední příkaz uloží dlaždice do mezipaměti Vercelu. Po každém nasazení je prázdná.
+
+### Omezení
+
+- noční úkoly z RÚIAN ani mazání starých nabídek tu neběží, spouští se ručně
+- databáze může mít nejvýš 500 MB, pak ji Supabase přepne jen na čtení
+- Supabase projekt bez provozu po týdnu pozastaví
+- tarif Hobby na Vercelu je jen pro osobní nebo nekomerční použití
+
 ## Bez Dockeru, s Homebrew
 
 Na Macu s Homebrew jde aplikace spustit i bez kontejnerů. Tento postup jsme sestavili z formulí Homebrew, ale na čistém počítači jsme ho celý nevyzkoušeli. Automaticky je ověřený jen soubor `deploy/homebrew/Caddyfile`.
