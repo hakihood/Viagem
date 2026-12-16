@@ -10,6 +10,10 @@ use Viagem\Platform\Datasets;
 
 /**
  * The full import: the monthly files of every obec in an okres, or of single obce.
+ *
+ * The date of the data is taken away when the import starts and recorded only when every
+ * obec is in. An import that stops halfway leaves no date, so the next sync imports the
+ * okres in full (ADR 0008).
  */
 final readonly class DistrictImport
 {
@@ -31,6 +35,8 @@ final readonly class DistrictImport
             $log(sprintf('Okres %d: %d obce', $district, count($municipalities)));
         }
 
+        $this->datasets->forget('ruian');
+        $datasetDate = null;
         foreach ($municipalities as $code) {
             $report = $this->importer->importMunicipality($code, $date);
             $log(sprintf(
@@ -42,7 +48,10 @@ final readonly class DistrictImport
                 $report->datasetDate->format('Y-m-d'),
                 $report->roundedParcels,
             ));
-            $this->datasets->record('ruian', $report->datasetDate);
+            $datasetDate = $report->datasetDate;
+        }
+        if ($datasetDate instanceof DateTimeImmutable) {
+            $this->datasets->record('ruian', $datasetDate);
         }
     }
 }

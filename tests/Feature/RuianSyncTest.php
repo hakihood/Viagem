@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Nyholm\Psr7\ServerRequest;
+use Symfony\Component\Console\Tester\ApplicationTester;
 use Viagem\Kernel\Application;
 use Viagem\Tests\Support\FrozenClock;
 use Viagem\Tests\Support\MvtDecoder;
@@ -131,6 +132,26 @@ it('imports the whole okres when a change file in the chain is missing', functio
         ->toBe('2026-12-01')
         ->and(synced_parcel($app, NEW_PARCEL))
         ->not->toBeNull();
+});
+
+it('imports the whole okres when an earlier import stopped halfway', function (): void {
+    $app = sync_app('2026-12-02');
+    TestApp::importParcels($app, KOPIDLNO, LIBUN);
+    // Obec 1 has no file, so the import fails after Kopidlno is in.
+    $console = new ApplicationTester($app->console());
+    $console->run([
+        'command' => 'ruian:import',
+        '--municipality' => [(string) KOPIDLNO, '1'],
+        '--date' => '2026-11-30',
+    ]);
+    expect($console->getStatusCode())->not->toBe(0);
+
+    $output = TestApp::run($app, ['command' => 'ruian:sync']);
+
+    expect($output)
+        ->toContain('Okres 3604: 4 obce')
+        ->and(ruian_date($app))
+        ->toBe('2026-12-01');
 });
 
 it('imports the whole okres first on an empty database', function (): void {
