@@ -1,12 +1,14 @@
 import type { Map as MapLibreMap } from "maplibre-gl";
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { createClickDispatcher } from "./clickDispatcher";
 import { clickHandlersFor } from "./layerClicks";
 import { mapLayers } from "./layers";
 import { TAP_TARGETS_UNTIL_ZOOM } from "./layers/boundaries";
 import { followUrlHash, startMap, viewFromHash } from "./mapEngine";
 import type { ParcelChooser } from "./mapMode";
+import { makeRoomForRightPanel } from "./panRoom";
 import { parcelUnderTap } from "./parcelUnderTap";
+import { RightPanelOpen } from "./rightPanel";
 import { takeWarmMap } from "./warmMap";
 
 /** Whether the parcel areas are not drawn and so cannot be tapped, as over a photo. */
@@ -32,6 +34,13 @@ interface MapViewProps {
 export function MapView({ chooser, onReady, onSourceError, onDrawn }: MapViewProps) {
   const container = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<MapLibreMap | null>(null);
+  const rightPanelOpen = useContext(RightPanelOpen);
+
+  // Before the effect that owns the map, so on leaving the page it ends while the map still is.
+  useEffect(() => {
+    if (map === null || !rightPanelOpen) return undefined;
+    return makeRoomForRightPanel(map);
+  }, [map, rightPanelOpen]);
 
   // The map is created once, or taken over from the landing page that built it ahead.
   // Rebuilding the click routing must never rebuild it.

@@ -1,5 +1,6 @@
 import { type ReactNode, useCallback, useState } from "react";
 import { leftPanelStartsOpen } from "./leftPanel";
+import { RightPanelOpen } from "./rightPanel";
 import { Link } from "react-router";
 
 interface MapShellProps {
@@ -52,7 +53,7 @@ export function MapShell({
 
   return (
     <div className="fixed inset-0 overflow-hidden">
-      {map}
+      <RightPanelOpen value={rightShown}>{map}</RightPanelOpen>
       {notice !== undefined && (
         <div className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center p-3 *:pointer-events-auto">
           {notice}
