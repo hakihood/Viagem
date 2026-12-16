@@ -34,3 +34,6 @@ pre-push:
     - name: ts unit tests
       root: frontend/
       run: npm test
+
+    - name: production profile
+      run: node --test tests/deployment/
