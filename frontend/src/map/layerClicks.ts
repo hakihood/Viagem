@@ -1,10 +1,10 @@
-import type { ClickedFeature, LayerClickHandler } from "./clickDispatcher";
+import type { ClickedFeature, LayerClickHandler, Tap } from "./clickDispatcher";
 
 /** The parts of a map layer module that decide where its clicks go. */
 interface ClickableModule<Context> {
   layers: readonly { id: string }[];
   addedLayers?: readonly string[];
-  onClick?: (feature: ClickedFeature, context: Context) => void;
+  onClick?: (feature: ClickedFeature, context: Context, tap: Tap) => void;
 }
 
 /**
@@ -19,7 +19,7 @@ export function clickHandlersFor<Context>(
   for (const { layers, addedLayers = [], onClick } of modules) {
     if (onClick === undefined) continue;
     for (const id of [...layers.map((layer) => layer.id), ...addedLayers]) {
-      handlers[id] = (feature) => onClick(feature, context);
+      handlers[id] = (feature, tap) => onClick(feature, context, tap);
     }
   }
   return handlers;

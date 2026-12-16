@@ -9,7 +9,7 @@ import type { MapLayerModule } from "./types";
 const CADASTRAL_AREAS_FROM_ZOOM = 10.5;
 
 /** Above this zoom the parcels are large enough to be tapped themselves. */
-const TAP_TARGETS_UNTIL_ZOOM = 14;
+export const TAP_TARGETS_UNTIL_ZOOM = 14;
 
 const INK = "#3d3830";
 
