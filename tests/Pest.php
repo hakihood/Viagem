@@ -9,6 +9,7 @@ require_once __DIR__ . '/Support/admin.php';
 require_once __DIR__ . '/Support/campaigns.php';
 require_once __DIR__ . '/Support/offers.php';
 require_once __DIR__ . '/Support/pmtiles.php';
+require_once __DIR__ . '/Support/tiles.php';
 
 /*
  * Feature tests drive the app through its outer interface (HTTP and console, in

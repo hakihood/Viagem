@@ -25,12 +25,22 @@ final class TileLayers
                     FROM dataset WHERE name = 'lpis'),
                 'LPIS, Ministerstvo zemědělství ČR'
             )",
+            // A díl too small for the grid, which ST_AsMVTGeom drops, is drawn as a square of
+            // one grid unit in the tile where it lies, so no díl disappears from afar.
             features: "SELECT
                     id,
-                    ST_AsMVTGeom(geom_3857, envelope, extent, buffer) AS geom,
+                    coalesce(
+                        ST_AsMVTGeom(geom_3857, envelope, extent, buffer),
+                        ST_ForcePolygonCCW(ST_MakeEnvelope(ST_X(point), ST_Y(point), ST_X(point) + 1, ST_Y(point) + 1))
+                    ) AS geom,
                     culture,
                     square || ' ' || code AS block
-                FROM lpis_block JOIN tile ON geom_3857 && buffered",
+                FROM lpis_block
+                    JOIN tile ON geom_3857 && buffered
+                    CROSS JOIN LATERAL ST_AsMVTGeom(ST_PointOnSurface(geom_3857), envelope, extent, 0) AS point",
+            // Measured on okres Jičín: with 4096 units the tiles of zoom 9 and 10 had 234 and
+            // 306 kB. One unit of the coarser grid is at most a pixel.
+            extents: [0 => 1_024, 11 => 4_096],
         );
     }
 

@@ -61,6 +61,24 @@ it('serves the díly as tiles with the kultura and without the uživatel půdy',
     }
 });
 
+it('draws every díl at every zoom, even one smaller than the grid of the tile', function (): void {
+    $app = TestApp::bootWithParcels();
+    TestApp::importOverlays($app);
+    $tileJson = tile_json($app, layer: 'lpis');
+
+    foreach (range($tileJson['minzoom'], $tileJson['maxzoom']) as $z) {
+        $drawn = [];
+        foreach (tiles_covering($tileJson['bounds'], $z) as $tile) {
+            foreach (decoded_tile($app, $tileJson['tiles'][0], $tile)['lpis'] ?? [] as $block) {
+                expect($block['type'])->toBe('Polygon');
+                $drawn[] = $block['id'];
+            }
+        }
+        // All 317 díly of the fixture, see the import test above.
+        expect(array_unique($drawn))->toHaveCount(317, sprintf('zoom %d', $z));
+    }
+});
+
 it('credits LPIS with the day of the export', function (): void {
     $app = TestApp::bootWithParcels();
     TestApp::importOverlays($app);

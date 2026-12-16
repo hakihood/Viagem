@@ -18,6 +18,9 @@ export const PARCEL_HEIGHTS_LAYER = "parcels-heights";
 const BLOCK_LAYER = "parcels-block";
 const BLOCK_COLOUR = "#b45309";
 
+/** Leaves out the points of close tiles, which only carry the parcel numbers. */
+const SHAPES: FilterSpecification = ["!=", ["geometry-type"], "Point"];
+
 /** How much of its colour a parcel keeps when the filter chips leave it out. */
 const DIMMED_OPACITY = 0.2;
 
@@ -36,6 +39,11 @@ export const colorByLandType: ExpressionSpecification = [
  * mosaic of colours, closer in their outlines fade in, and close up they show their numbers.
  * The feature id is the RÚIAN id of the parcel. Every tile carries land_type and area,
  * close tiles (zoom 15 and more) also the number and a label point for every parcel.
+ *
+ * MapLibre prepares every parcel a layer's filter lets through, seen or not, and that decides
+ * how fast the map shows up. So a layer that marks some parcels starts with NOTHING_SELECTED
+ * and gets a filter with their ids. Never hide parcels by opacity or feature state instead.
+ *
  * A click opens the parcel's detail, or in the selection mode of a nabídka k prodeji
  * selects the parcel.
  */
@@ -49,6 +57,7 @@ export const parcels: MapLayerModule = {
       type: "fill",
       source: "parcels",
       "source-layer": "parcels",
+      filter: SHAPES,
       // Without antialiasing the hairlines between thousands of tiny parcels do not shimmer.
       paint: { "fill-color": colorByLandType, "fill-antialias": false },
     },
@@ -58,6 +67,7 @@ export const parcels: MapLayerModule = {
       source: "parcels",
       "source-layer": "parcels",
       minzoom: 13,
+      filter: SHAPES,
       paint: {
         "line-color": "#6b6459",
         "line-width": ["interpolate", ["linear"], ["zoom"], 13, 0.3, 17, 1],
@@ -101,11 +111,8 @@ export const parcels: MapLayerModule = {
       type: "line",
       source: "parcels",
       "source-layer": "parcels",
-      paint: {
-        "line-color": BLOCK_COLOUR,
-        "line-width": 2,
-        "line-opacity": ["case", ["boolean", ["feature-state", "block"], false], 1, 0],
-      },
+      filter: NOTHING_SELECTED,
+      paint: { "line-color": BLOCK_COLOUR, "line-width": 2 },
     },
     {
       id: SELECTED_PARCEL_LAYER,
@@ -142,6 +149,18 @@ export function showOfferParcels(map: MapLibreMap, ids: readonly number[]): void
     ids.length === 0 ? NOTHING_SELECTED : ["in", ["id"], ["literal", [...ids]]];
   map.setFilter(OFFER_FILL_LAYER, filter);
   map.setFilter(OFFER_OUTLINE_LAYER, filter);
+}
+
+/**
+ * Outlines the parcels of the blocks of contiguous farmland. An empty list outlines none.
+ * There can be thousands of them, and "match" looks an id up at once where "in" would go
+ * through the whole list for every parcel.
+ */
+export function showBlocks(map: Pick<MapLibreMap, "setFilter">, ids: readonly number[]): void {
+  map.setFilter(
+    BLOCK_LAYER,
+    ids.length === 0 ? NOTHING_SELECTED : ["match", ["id"], [...ids], true, false],
+  );
 }
 
 /**

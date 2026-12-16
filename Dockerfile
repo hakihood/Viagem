@@ -44,7 +44,7 @@ WORKDIR /frontend
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci --ignore-scripts
 COPY frontend ./
-RUN npm run build
+RUN npm run build && node scripts/precompress.mjs
 
 # The web app: FrankenPHP in worker mode serving the API and the built frontend.
 FROM php-base AS app

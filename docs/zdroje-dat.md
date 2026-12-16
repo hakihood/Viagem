@@ -186,6 +186,8 @@ Díly půdních bloků ukazujeme jako vrstvu mapy a v detailu parcely s kulturou
 - Bereme `ID_DPB`, `CTVEREC`, `ZKOD_DPB`, `KULTURA`, `KULTURANAZ`, `VYMERA` a `KU_KOD`.
 - `ID_UZ`, číslo uživatele půdy, ukládáme jen do databáze. Do dlaždic ani do veřejných odpovědí se nedostane.
 - Importujeme celý okres, ve kterém leží importované obce. V exportu z 12. 12. 2026 je v okrese Jičín 9 740 dílů.
+- Dlaždice do přiblížení 10 mají hrubší mřížku, aby se vešly do 200 kB. Její krok je na zemi asi 97 m v přiblížení 8, 49 m v přiblížení 9 a 24 m v přiblížení 10. Od přiblížení 11 je to nejvýš asi 3 m. Tvar dílu na mapě je proto přibližný.
+- Díl menší než mřížka kreslíme jako čtvereček o jednom kroku mřížky, aby z mapy nezmizel. Na mapě je pak větší než ve skutečnosti.
 - Průnik dílu s parcelou počítáme v S-JTSK. Průnik pod 10 m² nebo pod 1 % výměry parcely z katastru nebereme v úvahu. Takové průniky vznikají tím, že LPIS a katastr kreslí hranice každý jinak.
 
 **Známé odchylky:**

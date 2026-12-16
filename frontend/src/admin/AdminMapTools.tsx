@@ -1,6 +1,6 @@
 import type { Map as MapLibreMap } from "maplibre-gl";
 import { type ChangeEvent, type FormEvent, useCallback, useId, useState } from "react";
-import { parcelFeature } from "../map/layers/parcels";
+import { showBlocks } from "../map/layers/parcels";
 import { AcquisitionColours } from "./AcquisitionColours";
 import type { AdminFilter } from "./adminFilter";
 import { type FarmlandBlock, fetchBlocks } from "./insightApi";
@@ -134,10 +134,10 @@ function BlockFinder({ map }: { map: MapLibreMap }) {
       setState("loading");
       fetchBlocks(Math.max(1, Math.round(hectaresWanted * 10_000))).then(
         (blocks) => {
-          map.removeFeatureState({ source: "parcels", sourceLayer: "parcels" }, "block");
-          for (const block of blocks) {
-            for (const id of block.parcels) map.setFeatureState(parcelFeature(id), { block: true });
-          }
+          showBlocks(
+            map,
+            blocks.flatMap((block) => block.parcels),
+          );
           setState(blocks);
         },
         () => setState("failed"),
@@ -147,7 +147,7 @@ function BlockFinder({ map }: { map: MapLibreMap }) {
   );
 
   const clear = useCallback(() => {
-    map.removeFeatureState({ source: "parcels", sourceLayer: "parcels" }, "block");
+    showBlocks(map, []);
     setState(null);
   }, [map]);
 
