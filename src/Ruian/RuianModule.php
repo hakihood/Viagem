@@ -20,6 +20,12 @@ use Viagem\Tiles\TileStore;
  */
 final class RuianModule implements Module
 {
+    /**
+     * The dataset that holds the day of the data the live parcel tiles were built from. A
+     * sync whose data day is a later one finds the tiles behind, for example after a failed build.
+     */
+    public const string TILES_DATASET = 'ruian-tiles';
+
     #[Override]
     public function wire(Container $container): void
     {
@@ -80,6 +86,8 @@ final class RuianModule implements Module
     #[Override]
     public function commands(Container $container): array
     {
+        $district = $container->get(Environment::class)->get('RUIAN_DISTRICT', (string) DistrictCatalogue::DEFAULT_DISTRICT);
+
         return [
             new ImportCommand(
                 static fn(): DistrictImport => $container->get(DistrictImport::class),
@@ -87,12 +95,16 @@ final class RuianModule implements Module
                 static fn(): ParcelListeners => $container->get(ParcelListeners::class),
                 static fn(): TileStore => $container->get(TileStore::class),
                 static fn(): AfterImport => $container->get(AfterImport::class),
+                static fn(): Datasets => $container->get(Datasets::class),
+                $district,
             ),
             new SyncCommand(
                 static fn(): ChangeSync => $container->get(ChangeSync::class),
                 static fn(): RuianStore => $container->get(RuianStore::class),
                 static fn(): ParcelListeners => $container->get(ParcelListeners::class),
                 static fn(): TileStore => $container->get(TileStore::class),
+                static fn(): Datasets => $container->get(Datasets::class),
+                $district,
             ),
         ];
     }

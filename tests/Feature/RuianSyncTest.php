@@ -4,7 +4,12 @@ declare(strict_types=1);
 
 use Nyholm\Psr7\ServerRequest;
 use Symfony\Component\Console\Tester\ApplicationTester;
+use League\Route\Router;
 use Viagem\Kernel\Application;
+use Viagem\Kernel\Container;
+use Viagem\Kernel\Module;
+use Viagem\Kernel\RegisteredModules;
+use Viagem\Ruian\ParcelListeners;
 use Viagem\Tests\Support\FrozenClock;
 use Viagem\Tests\Support\MvtDecoder;
 use Viagem\Tests\Support\TestApp;
@@ -190,6 +195,54 @@ it('leaves the tiles alone when no change file is new', function (): void {
     $output = TestApp::run($app, ['command' => 'ruian:sync']);
 
     expect($output)->toContain('No parcel changed')->and(sync_tile_template($app))->toBe($tiles);
+});
+
+it('rebuilds the tiles on the next sync when the first build failed', function (): void {
+    $failures = new ArrayObject(['left' => 1]);
+    // A module whose listener fails once, as a failing build of the tiles would.
+    $flaky = new class($failures) implements Module {
+        public function __construct(
+            private readonly ArrayObject $failures,
+        ) {}
+
+        public function wire(Container $container): void
+        {
+            $container->get(ParcelListeners::class)->add(function (): void {
+                if ($this->failures['left']-- > 0) {
+                    throw new RuntimeException('The build failed.');
+                }
+            });
+        }
+
+        public function routes(Router $router, Container $container): void {}
+
+        public function commands(Container $container): array
+        {
+            return [];
+        }
+
+        public function migrationsDirectory(): ?string
+        {
+            return null;
+        }
+    };
+    $app = TestApp::boot(
+        modules: [...RegisteredModules::load(), $flaky],
+        clock: new FrozenClock('2026-12-02T01:00:00+01:00'),
+    );
+    TestApp::run($app, ['command' => 'migrate']);
+    TestApp::importParcels($app, KOPIDLNO, LIBUN);
+    $before = sync_tile_template($app);
+
+    $console = new ApplicationTester($app->console());
+    $console->run(['command' => 'ruian:sync']);
+    expect($console->getStatusCode())->not->toBe(0)->and(sync_tile_template($app))->toBe($before);
+
+    $output = TestApp::run($app, ['command' => 'ruian:sync']);
+
+    expect($output)->toContain('tiles are live')->not->toContain('No parcel changed');
+    expect(sync_tile_template($app))->not->toBe($before);
+    expect(TestApp::run($app, ['command' => 'ruian:sync']))->toContain('No parcel changed');
 });
 
 it('rebuilds the tiles and the links to díly půdních bloků after a change', function (): void {

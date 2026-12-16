@@ -12,6 +12,7 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
+use Viagem\Platform\Datasets;
 use Viagem\Tiles\TileStore;
 
 #[AsCommand(
@@ -26,6 +27,8 @@ final class ImportCommand extends Command
      * @param Closure(): ParcelListeners $listeners
      * @param Closure(): TileStore $tiles
      * @param Closure(): AfterImport $afterImport
+     * @param Closure(): Datasets $datasets
+     * @param string $defaultDistrict the okres to import when --district is not given
      */
     public function __construct(
         private readonly Closure $import,
@@ -33,6 +36,8 @@ final class ImportCommand extends Command
         private readonly Closure $listeners,
         private readonly Closure $tiles,
         private readonly Closure $afterImport,
+        private readonly Closure $datasets,
+        private readonly string $defaultDistrict,
     ) {
         parent::__construct();
     }
@@ -45,7 +50,7 @@ final class ImportCommand extends Command
                 'district',
                 mode: InputOption::VALUE_REQUIRED,
                 description: 'RÚIAN code of the okres whose obce to import',
-                default: (string) DistrictCatalogue::DEFAULT_DISTRICT,
+                default: $this->defaultDistrict,
             )
             ->addOption(
                 'municipality',
@@ -71,6 +76,9 @@ final class ImportCommand extends Command
         $district = $input->getOption('district');
 
         ($this->store)()->exclusively(function () use ($district, $municipalities, $date, $output): void {
+            $datasets = ($this->datasets)();
+            // Until the tiles are built, the next sync must not take them for current.
+            $datasets->forget(RuianModule::TILES_DATASET);
             ($this->import)()->run(
                 (int) $district,
                 array_map(intval(...), $municipalities),
@@ -81,6 +89,10 @@ final class ImportCommand extends Command
             );
             ($this->listeners)()->parcelsChanged();
             $output->writeln(sprintf('%d tiles are live.', ($this->tiles)()->rebuild()));
+            $dataDay = $datasets->date('ruian');
+            if ($dataDay instanceof DateTimeImmutable) {
+                $datasets->record(RuianModule::TILES_DATASET, $dataDay);
+            }
         });
         // Outside the lock: the basemap comes from the network and touches no parcels.
         ($this->afterImport)()->run($output);
