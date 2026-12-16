@@ -6,12 +6,13 @@ namespace Viagem\Campaigns;
 
 use DateTimeImmutable;
 use DateTimeZone;
+use Viagem\Parcels\ParcelList;
 
 /**
  * The message of a kampaň, written from one template. It never names a price, the offer comes
  * from a person.
  *
- * @phpstan-import-type SelectedParcel from SelectedParcels
+ * @phpstan-import-type SelectedParcel from ParcelList
  */
 final class CampaignMessage
 {
@@ -43,7 +44,7 @@ final class CampaignMessage
             sprintf(
                 'Celkem %s, %s.',
                 self::parcelCount(count($parcels)),
-                self::squareMetres(Totals::of($parcels)['area']),
+                self::squareMetres(array_sum(array_column($parcels, 'area'))),
             ),
             'Pokud o prodeji uvažujete, ozvěte se nám prosím. Připravíme vám konkrétní nabídku.',
             "S pozdravem\nViagem",

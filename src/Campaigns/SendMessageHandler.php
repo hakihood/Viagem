@@ -14,6 +14,7 @@ use Viagem\Admin\AdminSession;
 use Viagem\Kernel\Clock;
 use Viagem\Kernel\Json;
 use Viagem\Kernel\RouteAttribute;
+use Viagem\Parcels\ParcelLists;
 
 /**
  * POST /api/admin/campaigns/{id}/contacted and /pdf: the message leaves the app, copied by the
@@ -24,7 +25,7 @@ final readonly class SendMessageHandler implements RequestHandlerInterface
 {
     public function __construct(
         private Campaigns $campaigns,
-        private SelectedParcels $parcels,
+        private ParcelLists $parcels,
         private AcquisitionStatuses $statuses,
         private Clock $clock,
     ) {}
@@ -40,7 +41,7 @@ final readonly class SendMessageHandler implements RequestHandlerInterface
         // The PDF first, so a letter that failed marks nothing.
         $pdf = RouteAttribute::text($request, 'way') === 'pdf'
             ? MessagePdf::render(CampaignMessage::write(
-                $this->parcels->find($campaign->parcelIds),
+                $this->parcels->find($campaign->parcelIds)->parcels,
                 $this->clock->now(),
             ))
             : null;

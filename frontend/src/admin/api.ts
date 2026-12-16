@@ -34,6 +34,8 @@ export interface OfferDetail extends Omit<OfferSummary, "parcelCount" | "area"> 
   consentVersion: string;
   parcels: OfferParcel[];
   totals: SelectionTotals;
+  /** Number of offered parcels the cadastre cancelled since the offer, not counted in `totals`. */
+  cancelled: number;
   bounds: Bounds | null;
 }
 

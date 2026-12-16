@@ -135,6 +135,11 @@ function OfferSheet({
       <p className="text-sm text-black/60">
         Ceny jsou za celé parcely, uvedený podíl se do nich nepočítá.
       </p>
+      {offer.cancelled > 0 && (
+        <p className="text-sm text-black/60">
+          Některé parcely katastr mezitím zrušil (počet {offer.cancelled}), v součtech nejsou.
+        </p>
+      )}
       <p className="text-sm text-black/60">Souhlas ve verzi {offer.consentVersion}</p>
       <button
         type="button"

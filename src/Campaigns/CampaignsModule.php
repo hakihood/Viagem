@@ -12,6 +12,7 @@ use Viagem\Admin\AdminOnly;
 use Viagem\Kernel\Clock;
 use Viagem\Kernel\Container;
 use Viagem\Kernel\Module;
+use Viagem\Parcels\ParcelLists;
 
 /**
  * Campaigns: the admin's selection of parcels with its totals and exports, and kampaně with
@@ -32,13 +33,16 @@ final class CampaignsModule implements Module
         );
         $container->set(
             SelectionHandler::class,
-            static fn(Container $c): SelectionHandler => new SelectionHandler($c->get(SelectedParcels::class)),
+            static fn(Container $c): SelectionHandler => new SelectionHandler(
+                $c->get(SelectedParcels::class),
+                $c->get(ParcelLists::class),
+            ),
         );
         $container->set(
             ExportHandler::class,
-            static fn(Container $c): ExportHandler => new ExportHandler(new ParcelExport($c->get(
-                SelectedParcels::class,
-            ))),
+            static fn(Container $c): ExportHandler => new ExportHandler(
+                new ParcelExport($c->get(ParcelLists::class), $c->get(SelectedParcels::class)),
+            ),
         );
         $container->set(
             CampaignsHandler::class,
@@ -48,7 +52,7 @@ final class CampaignsModule implements Module
             CampaignHandler::class,
             static fn(Container $c): CampaignHandler => new CampaignHandler(
                 $c->get(Campaigns::class),
-                $c->get(SelectedParcels::class),
+                $c->get(ParcelLists::class),
                 $c->get(Clock::class),
             ),
         );
@@ -56,7 +60,7 @@ final class CampaignsModule implements Module
             SendMessageHandler::class,
             static fn(Container $c): SendMessageHandler => new SendMessageHandler(
                 $c->get(Campaigns::class),
-                $c->get(SelectedParcels::class),
+                $c->get(ParcelLists::class),
                 $c->get(AcquisitionStatuses::class),
                 $c->get(Clock::class),
             ),

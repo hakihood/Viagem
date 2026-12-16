@@ -74,6 +74,29 @@ it('shows an offer with its parcels and the stated podíl', function (): void {
     expect($south)->toBeBetween(50.4, 50.5)->and($north)->toBeBetween(50.4, 50.5);
 });
 
+it('leaves a parcel the cadastre cancelled out of the totals of an offer and counts it apart', function (): void {
+    $app = TestApp::boot(clock: new FrozenClock('2026-12-02T01:00:00+01:00'), environment: ['APP_DEMO' => '1']);
+    TestApp::run($app, ['command' => 'migrate']);
+    // Jičín, and Kopidlno with 26 in KÚ Pševes, which the change file of 2026-12-01 cancels.
+    TestApp::importParcels($app, TestApp::MUNICIPALITY, 573_060);
+    $cancelled = 1_855_156_604;
+    submit_offer($app, offer([
+        'parcels' => [['id' => FIELD_PARCEL, 'share' => null], ['id' => $cancelled, 'share' => null]],
+    ]));
+    TestApp::run($app, ['command' => 'ruian:sync']);
+    $admin = demo_admin($app);
+    /** @var array{offers: list<array{id: int}>} $list */
+    $list = json_body(admin_request($app, 'GET', '/api/admin/offers', session: $admin));
+
+    /** @var array{parcels: list<array<string, mixed>>, totals: array<string, mixed>, cancelled: int} $offer */
+    $offer = json_body(admin_request($app, 'GET', '/api/admin/offers/' . $list['offers'][0]['id'], session: $admin));
+
+    // The offer still lists it, but nothing is known of it any more.
+    expect($offer['parcels'][1])->toMatchArray(['id' => $cancelled, 'number' => null, 'basePrice' => null]);
+    expect($offer['totals'])->toBe(['count' => 1, 'area' => 36_467, 'basePrice' => 604_346.68, 'undetermined' => 0]);
+    expect($offer['cancelled'])->toBe(1);
+});
+
 it('answers 404 for an offer that does not exist', function (): void {
     $app = TestApp::bootWithParcels(environment: ['APP_DEMO' => '1']);
 

@@ -26,7 +26,10 @@ final class ValuationModule implements Module
         );
         $container->set(
             ParcelAttributes::class,
-            static fn(Container $c): ParcelAttributes => new ParcelAttributes($c->get(PDO::class)),
+            static fn(Container $c): ParcelAttributes => new ParcelAttributes(
+                $c->get(PDO::class),
+                $c->get(ParcelValuation::class),
+            ),
         );
         $container->set(
             AttributesHandler::class,

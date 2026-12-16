@@ -22,6 +22,7 @@ final readonly class ParcelAttributes
 {
     public function __construct(
         private PDO $pdo,
+        private ParcelValuation $valuation,
     ) {}
 
     /**
@@ -31,30 +32,37 @@ final readonly class ParcelAttributes
      */
     public function all(): array
     {
-        $statement = $this->pdo->prepare(sprintf("
+        $statement = $this->pdo->prepare("
             WITH parcel_attributes AS (
                 SELECT
                     p.id,
-                    CASE WHEN p.land_type IN (%s) THEN round(sum(b.area * pr.price))::bigint END AS base_price,
                     coalesce(string_agg(DISTINCT pc.class::text, '' ORDER BY pc.class::text), '') AS classes,
                     string_agg(b.bpej, ',' ORDER BY b.position) AS bpej
                 FROM parcel p
                 JOIN bpej_part b ON b.parcel_id = p.id
-                LEFT JOIN bpej_price pr ON pr.code = b.bpej
                 LEFT JOIN bpej_protection_class pc ON pc.code = b.bpej
                 GROUP BY p.id
             )
             SELECT json_build_object(
                 'ids', coalesce(json_agg(id ORDER BY id), '[]'),
-                'basePrice', coalesce(json_agg(base_price ORDER BY id), '[]'),
                 'protectionClasses', coalesce(json_agg(classes ORDER BY id), '[]'),
                 'bpej', coalesce(json_agg(bpej ORDER BY id), '[]')
             )
             FROM parcel_attributes
-        ", ParcelValuation::PRICED_LAND_TYPES));
+        ");
         $statement->execute();
 
-        /** @var Attributes */
-        return json_decode((string) $statement->fetchColumn(), associative: true, flags: JSON_THROW_ON_ERROR);
+        /** @var array{ids: list<int>, protectionClasses: list<string>, bpej: list<string>} $attributes */
+        $attributes = json_decode((string) $statement->fetchColumn(), associative: true, flags: JSON_THROW_ON_ERROR);
+        $prices = $this->valuation->basePrices(null, decimals: 0);
+
+        return [
+            'ids' => $attributes['ids'],
+            'basePrice' => array_map(static fn(int $id): ?int => isset($prices[$id])
+                ? (int) $prices[$id]
+                : null, $attributes['ids']),
+            'protectionClasses' => $attributes['protectionClasses'],
+            'bpej' => $attributes['bpej'],
+        ];
     }
 }
