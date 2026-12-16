@@ -19,7 +19,7 @@ interface SelectionPanelProps {
 export default function SelectionPanel({ csrfToken, onClose }: SelectionPanelProps) {
   const navigate = useNavigate();
   const { selection, drawing, loading, problem, actions } = useSelectionView();
-  const { remove, setProblem } = actions;
+  const { remove, save, setProblem } = actions;
   const makeCampaign = useCallback(() => {
     createCampaign(selection.ids, csrfToken).then(
       (id) => navigate(`/admin/kampane/${id}`),
@@ -27,6 +27,8 @@ export default function SelectionPanel({ csrfToken, onClose }: SelectionPanelPro
     );
   }, [selection, csrfToken, navigate, setProblem]);
 
+  const saveCsv = useCallback(() => save("csv"), [save]);
+  const saveGeoJson = useCallback(() => save("geojson"), [save]);
   const empty = selection.count === 0;
 
   return (
@@ -57,6 +59,19 @@ export default function SelectionPanel({ csrfToken, onClose }: SelectionPanelPro
             </summary>
             <ParcelList parcels={selection.parcels} count={selection.count} onRemove={remove} />
           </details>
+          <section aria-labelledby="save-as" className="flex flex-col gap-2">
+            <h3 id="save-as" className="text-sm text-black/60">
+              Uložit jako
+            </h3>
+            <div className="flex gap-2">
+              <button type="button" onClick={saveCsv} className={buttonClass()}>
+                CSV
+              </button>
+              <button type="button" onClick={saveGeoJson} className={buttonClass()}>
+                GeoJSON
+              </button>
+            </div>
+          </section>
         </>
       )}
     </article>

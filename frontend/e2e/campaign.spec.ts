@@ -49,7 +49,7 @@ test("the admin makes a kampaň with a lasso and deletes it", async ({ page }) =
   const panel = page.getByRole("article", { name: "Výběr parcel" });
 
   // The lasso asks the server, so it does not need the tiles to be drawn.
-  await panel.getByRole("button", { name: "Laso" }).click();
+  await page.getByRole("button", { name: "Laso" }).click();
   await expect(page.getByTestId("lasso")).toBeVisible();
   const [start, ...rest] = LASSO.map(onScreen);
   if (start === undefined) throw new Error("The lasso has no points");
